@@ -40,13 +40,17 @@ Commands:
 
 Options for scan and fix:
   --godot <ver>     Target Godot version (default: the one in project.godot)
-  --only <ids>      Run only these rules (V010, V*, D00?), comma separated
+  --only <ids>      Run only these rules (V010, V*, D00?), comma separated (--rules means the same)
   --skip <ids>      Skip these rules
   --tier <name>     fix: auto (default) or review, which adds the fixes that need a look
   --dry-run         fix: print the diff and change nothing
   --allow-dirty     fix: write even when git has uncommitted changes and no backup exists
   --backup          fix: make a backup first when one is needed
   --files <paths>   scan and fix: only these files, comma separated
+  --changed         scan: only the files git says changed since the last commit
+  --min-confidence <c>  scan: hide findings that are less sure than high, medium, context or judgment
+  --fail-on <level> scan: exit 1 for error (default), warning, advisory or never
+  --all             scan: ignore the ignore and paths_exclude of .unslop.toml
   --json            scan, check, report: machine-readable output
   --binary <path>   check: the Godot executable to use (default: the one that matches the project)
   --strict          check: also turn on the warnings that find typed-code mistakes

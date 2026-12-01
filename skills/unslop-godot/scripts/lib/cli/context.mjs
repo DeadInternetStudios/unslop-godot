@@ -31,6 +31,7 @@ export function targetNote(project) {
   switch (project.target.source) {
     case 'project.godot': return '(from project.godot)';
     case 'flag': return '(from --godot)';
+    case 'unslop.toml': return '(from .unslop.toml)';
     case 'godot3': return '(a Godot 3 project: checked against the newest Godot 4)';
     default: return '(project.godot names no version: newest facts)';
   }

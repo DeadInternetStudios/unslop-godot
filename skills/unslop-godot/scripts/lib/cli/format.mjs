@@ -74,6 +74,7 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   }
 
   lines.push(c.dim(`Checking against Godot ${ctx.targetLabel}${ctx.targetNote ? ` ${ctx.targetNote}` : ''}.`));
+  if (ctx.scopeNote) lines.push(c.dim(ctx.scopeNote));
   lines.push('');
 
   const loud = result.findings.filter((f) => f.severity !== 'advisory');
@@ -115,8 +116,14 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   const shaders = result.stats.shaders ? ` ${c.dim('·')} ${pluralize(result.stats.shaders, 'shader')}` : '';
   lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes}${shaders} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
 
-  const fixes = fixCounts(result.findings);
   const call = ctx.command ?? 'unslop-godot';
+  const { hidden, minConfidence, config, excluded } = result.stats;
+  if (hidden) lines.push(c.dim(`${pluralize(hidden, 'finding')} below "${minConfidence}" confidence ${hidden === 1 ? 'is' : 'are'} hidden. --min-confidence judgment shows every one.`));
+  if (config && (config.ignore.length || config.paths_exclude.length)) {
+    const parts = [config.ignore.length ? `ignoring ${config.ignore.join(', ')}` : null, config.paths_exclude.length ? `leaving out ${config.paths_exclude.join(', ')}${excluded ? ` (${pluralize(excluded, 'file')})` : ''}` : null].filter(Boolean);
+    lines.push(c.dim(`.unslop.toml: ${parts.join('; ')}. --all sets this aside.`));
+  }
+  const fixes = fixCounts(result.findings);
   if (fixes.auto) {
     const one = fixes.auto === 1;
     lines.push(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${c.cyan(`${call} fix --dry-run`)} previews the change.`);

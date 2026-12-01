@@ -1,4 +1,5 @@
 import { scanProject } from '../../engine/scan.mjs';
+import { changedFiles } from '../../fix/git.mjs';
 import { documentJson } from '../../schema.mjs';
 import { recordScan } from '../../state.mjs';
 import { parseArgs } from '../args.mjs';
@@ -8,18 +9,45 @@ import { formatText, pluralize, useColor } from '../format.mjs';
 import { previewEntries } from './fix.mjs';
 import { io } from '../io.mjs';
 
+const CONFIDENCE = ['high', 'medium', 'context', 'judgment'];
+const FAIL_ON = ['error', 'warning', 'advisory', 'never'];
+const SEVERITY_RANK = { error: 0, warning: 1, advisory: 2 };
+
+/** The value of a choice option, or an Error that lists the choices. */
+function choice(args, key, allowed, fallback) {
+  const value = args.opts[key] ?? fallback;
+  if (value === undefined || value === null) return null;
+  if (!allowed.includes(value)) throw new Error(`--${key.replace(/_/g, '-')} takes ${allowed.slice(0, -1).join(', ')} or ${allowed.at(-1)}, not "${value === true ? '' : value}".`);
+  return value;
+}
+
+/** The files `--changed` names: what git says differs from the last commit, as the scanner knows them. */
+function changedScope(project, args, scope) {
+  if (project.loose) throw new Error('--changed needs a Godot project (a folder with project.godot) that is in a git repository.');
+  if (args.opts.files?.length || scope) throw new Error('--changed picks the files itself. Leave out --files and the file path, or leave out --changed.');
+  const changed = changedFiles(project.root);
+  if (changed === null) throw new Error('--changed needs the project to be in a git repository, and git to be installed.');
+  const known = new Set([...project.scripts.values(), ...project.scenes.values(), ...project.shaders.values()].map((f) => f.rel));
+  return changed.filter((rel) => known.has(rel));
+}
+
 export async function scan(argv, { preview = false } = {}) {
-  const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color'], multi: ['only', 'skip', 'files'] });
+  const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color', 'all', 'changed'], multi: ['only', 'rules', 'skip', 'files'] });
   const { project, ctx, scope } = openFromArgs(args, { loose: true });
-  const files = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : scope;
-  const result = scanProject(project, { only: args.opts.only, skip: args.opts.skip, files });
-  recordScan(project, result, { full: !args.opts.only && !args.opts.skip && !files });
+  const minConfidence = choice(args, 'min_confidence', CONFIDENCE);
+  const failOn = choice(args, 'fail_on', FAIL_ON, project.userConfig?.failOn ?? 'error');
+  const changed = args.opts.changed ? changedScope(project, args, scope) : null;
+  const files = changed ?? (args.opts.files?.length ? projectFiles(project.root, args.opts.files) : scope);
+  const only = [...(args.opts.only ?? []), ...(args.opts.rules ?? [])];
+  const result = scanProject(project, { only, skip: args.opts.skip, files, minConfidence, all: !!args.opts.all });
+  recordScan(project, result, { full: !only.length && !args.opts.skip && !files && !minConfidence });
   const colorize = useColor(process.stdout, args.opts);
   if (args.opts.json) {
     const doc = documentJson({ tool: packageVersion(), project, scan: result, verification: 'statically-verified', extra: { internal_errors: result.internalErrors.map((e) => ({ rule: e.rule, file: e.file, message: e.message })), unused_suppressions: result.unusedSuppressions } });
     io.out(`${JSON.stringify(doc, null, 2)}\n`);
   } else {
-    io.out(`${formatText(result, ctx, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short })}\n`);
+    const note = changed ? `Scanning the ${pluralize(changed.length, 'file')} that git says changed${changed.length ? '' : ': nothing differs from the last commit'}.` : null;
+    io.out(`${formatText(result, { ...ctx, scopeNote: note }, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short })}\n`);
     if ((preview || args.opts.preview) && !args.opts.short) {
       const entries = previewEntries(project, result.findings);
       const n = entries.reduce((sum, e) => sum + e.labels.length, 0);
@@ -29,5 +57,5 @@ export async function scan(argv, { preview = false } = {}) {
     }
   }
   for (const e of result.internalErrors.slice(0, 5)) io.err(`internal error in ${e.rule}${e.file ? ` on ${e.file}` : ''}: ${e.message}\n`);
-  return result.findings.some((f) => f.severity === 'error') ? 1 : 0;
+  return failOn !== 'never' && result.findings.some((f) => SEVERITY_RANK[f.severity] <= SEVERITY_RANK[failOn]) ? 1 : 0;
 }

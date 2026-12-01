@@ -9,6 +9,7 @@ import { io } from '../io.mjs';
 const FROM = {
   'project.godot': 'from project.godot',
   flag: 'from --godot',
+  'unslop.toml': 'from .unslop.toml',
   godot3: 'a Godot 3 project',
   default: 'project.godot names no version: the newest facts',
 };
@@ -19,7 +20,8 @@ export function versionReport(args, start = process.cwd()) {
   const root = findProjectRoot(wanted);
   const project = root ? openProject(root, { godot: args.opts.godot }) : null;
   // `--binary` names the one engine to use: nothing else is looked for.
-  const binaries = findGodotBinaries({ explicit: args.opts.binary, search: !args.opts.binary });
+  const named = args.opts.binary ?? project?.userConfig?.godotPath;
+  const binaries = findGodotBinaries({ explicit: named, search: !named });
   const facts = project?.facts ?? Facts.load({ target: args.opts.godot });
   const found = resolveVersions({ project, binaries });
   return { tool: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found };

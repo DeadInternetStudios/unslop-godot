@@ -79,7 +79,8 @@ export async function check(argv) {
   const { project, ctx } = openFromArgs(args);
   const say = (text) => io.out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);
-  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: args.opts.binary, search: !args.opts.binary }) });
+  const named = args.opts.binary ?? project.userConfig?.godotPath;
+  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named }) });
 
   if (found.project.godot3) {
     fail(`This is a Godot 3 project. unslop-godot checks Godot 4 projects with a Godot 4 engine, so there is nothing to run. ${ctx.command} scan still works on it.`);
@@ -102,7 +103,7 @@ export async function check(argv) {
     binary: found.chosen,
     relation: found.relation,
     scan,
-    strict: !!args.opts.strict,
+    strict: args.opts.strict ?? project.userConfig?.strict ?? false,
     deep: !!args.opts.deep,
     files,
     timeoutMs,

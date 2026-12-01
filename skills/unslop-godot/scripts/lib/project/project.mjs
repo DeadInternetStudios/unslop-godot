@@ -13,6 +13,7 @@ import { SceneFile } from './scene-file.mjs';
 import { ShaderFile } from './shader-file.mjs';
 import { SceneTrees } from './scene-tree.mjs';
 import { sha1, TextFile } from './text-file.mjs';
+import { readUnslopConfig } from './unslop-config.mjs';
 
 const SKIP_DIRS = new Set(['.git', '.godot', '.import', '.mono', '.vs', '.idea', '.vscode', 'node_modules', '.svn', '.hg', '.100x', '.unslop', '.claude', '.cursor', '.agents', 'build', 'export']);
 export const TEXT_EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cs', '.godot', '.cfg', '.import', '.gdextension']);
@@ -105,6 +106,7 @@ export class Project {
     this.loose = !!options.loose;
     this.configText = this.loose ? '' : readFileSync(join(root, 'project.godot'), 'utf8');
     this.config = readProject(this.configText);
+    this.userConfig = this.loose ? null : readUnslopConfig(root); // .unslop.toml, or null
     this.allFiles = options.fileList ? Object.assign([...options.fileList], { ignoredDirs: [] }) : listFiles(root);
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
@@ -149,6 +151,7 @@ export class Project {
       if (!v) throw new Error(`not a Godot version: ${godot}`);
       return { version: v.text, source: 'flag' };
     }
+    if (this.userConfig?.target) return { version: parseVersion(this.userConfig.target).text, source: 'unslop.toml' };
     if (this.config.isGodot3) return { version: null, source: 'godot3' };
     if (this.config.version) return { version: this.config.version, source: 'project.godot' };
     return { version: null, source: 'default' };

@@ -3,11 +3,13 @@
 
 import { annotateFile } from '../analysis/infer.mjs';
 import { Resolver } from '../analysis/resolver.mjs';
+import { checkIgnore, CONFIG_NAME } from '../project/unslop-config.mjs';
 import { allRules, idMatches } from '../rules/registry.mjs';
 import { indexFile } from './index.mjs';
 import { parseSuppressions } from './suppress.mjs';
 
 const SEVERITY_ORDER = { error: 0, warning: 1, advisory: 2 };
+const CONFIDENCE_ORDER = { high: 0, medium: 1, context: 2, judgment: 3 };
 
 class FileContext {
   constructor(scan, file) {
@@ -94,6 +96,10 @@ export class Scan {
   constructor(project, options = {}) {
     this.project = project;
     this.options = options;
+    checkIgnore(project.userConfig, allRules());
+    this.config = options.all ? null : project.userConfig; // `all` sets the project's .unslop.toml filters aside
+    this.wanted = options.files ? new Set(options.files) : null;
+    this.minConfidence = options.minConfidence ?? this.config?.minConfidence ?? null;
     this.resolver = new Resolver(project);
     this.findings = [];
     this.internalErrors = [];
@@ -118,7 +124,13 @@ export class Scan {
     return ctx;
   }
 
+  /** True for a file that `.unslop.toml` leaves out, unless a person named it. */
+  excluded(rel) {
+    return !!this.config?.pathsExclude.length && !this.wanted?.has(rel) && this.config.excluded(rel);
+  }
+
   add(file, finding) {
+    if (this.excluded(file.rel)) return;
     const key = `${finding.id}|${finding.file}|${finding.line}|${finding.col}|${finding.message}`;
     if (this._seen.has(key)) return;
     this._seen.add(key);
@@ -165,10 +177,11 @@ export class Scan {
   }
 
   selectRules() {
-    const { only, skip } = this.options;
+    const { only } = this.options;
+    const skip = [...(this.options.skip ?? []), ...(this.config?.ignore ?? [])];
     return allRules().filter((r) => {
       if (only?.length && !only.some((p) => idMatches(p, r.id))) return false;
-      if (skip?.length && skip.some((p) => idMatches(p, r.id))) return false;
+      if (skip.length && skip.some((p) => idMatches(p, r.id))) return false;
       if (r.needsProject && this.project.loose) return false; // it reads project.godot or files a pasted script does not bring
       return true;
     });
@@ -180,9 +193,16 @@ export class Scan {
     const sceneRules = rules.filter((r) => typeof r.checkScene === 'function');
     const shaderRules = rules.filter((r) => typeof r.checkShader === 'function');
     const projectRules = rules.filter((r) => typeof r.checkProject === 'function');
-    const wanted = this.options.files ? new Set(this.options.files) : null;
+    const { wanted } = this;
     let files = this.project.ownScripts();
     if (wanted) files = files.filter((f) => wanted.has(f.rel));
+    const skipped = new Set();
+    const kept = (file) => {
+      if (!this.excluded(file.rel)) return true;
+      skipped.add(file.rel);
+      return false;
+    };
+    files = files.filter(kept);
     const started = Date.now();
     for (const file of files) {
       try {
@@ -203,6 +223,7 @@ export class Scan {
     if (sceneRules.length) {
       scenes = this.project.ownScenes();
       if (wanted) scenes = scenes.filter((f) => wanted.has(f.rel));
+      scenes = scenes.filter(kept);
       for (const scene of scenes) {
         const ctx = this.context(scene);
         for (const rule of sceneRules) {
@@ -218,6 +239,7 @@ export class Scan {
     if (shaderRules.length) {
       shaders = this.project.ownShaders();
       if (wanted) shaders = shaders.filter((f) => wanted.has(f.rel));
+      shaders = shaders.filter(kept);
       for (const shader of shaders) {
         const ctx = this.context(shader);
         for (const rule of shaderRules) {
@@ -237,6 +259,13 @@ export class Scan {
       }
     }
     this.dropSuperseded();
+    let hidden = 0;
+    if (this.minConfidence) {
+      const limit = CONFIDENCE_ORDER[this.minConfidence];
+      const shown = this.findings.filter((f) => CONFIDENCE_ORDER[f.confidence] <= limit);
+      hidden = this.findings.length - shown.length;
+      this.findings = shown;
+    }
     this.findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.col - b.col || SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.id.localeCompare(b.id));
     for (const [file, sup] of this._suppress) {
       for (const unused of sup.unused()) this.unusedSuppressions.push({ file: file.rel, ...unused });
@@ -246,7 +275,7 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, rules: rules.length, ms: Date.now() - started },
+      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
     };
   }
 }

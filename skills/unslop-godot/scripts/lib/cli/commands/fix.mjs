@@ -38,7 +38,7 @@ export function previewEntries(project, findings) {
 }
 
 export async function fix(argv) {
-  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'skip', 'tier', 'files'] });
+  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'rules', 'skip', 'tier', 'files'] });
   const { project, ctx, scope: named } = openFromArgs(args, { loose: true });
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
@@ -46,7 +46,7 @@ export async function fix(argv) {
   const scope = listed ? new Set(listed) : null;
   const result = applyFixes(project.root, {
     tiers,
-    only: args.opts.only,
+    only: [...(args.opts.only ?? []), ...(args.opts.rules ?? [])],
     skip: args.opts.skip,
     godot: args.opts.godot,
     open: project.openOptions,
