@@ -78,8 +78,8 @@ defineRule({
   severity: 'warning',
   confidence: 'high',
   tier: 'review',
-  summary: '`position.x += 2`, `rotation += 0.1`, `rotate(0.05)`, `modulate.a -= 0.01` in _process or _physics_process: the motion depends on the frame rate.',
-  why: 'A constant added every frame moves twice as far at 120 FPS as at 60 FPS. Multiply by delta, and scale the constant by 60 to keep the current speed at 60 FPS.',
+  summary: '`position.x += 2`, `rotation += 0.1`, `rotate(0.05)`, `modulate.a -= 0.01` in _process: the motion follows the frame rate. In _physics_process it follows the tick rate, which is fixed at 60 unless the project changes it, so it is only an advisory there.',
+  why: 'A constant added every frame moves twice as far at 120 FPS as at 60 FPS. Multiply by delta, and scale the constant by 60 to keep the current speed at 60 FPS. In _physics_process the step happens a fixed number of times per second, so the speed is steady, but it is tied to physics_ticks_per_second and cannot be tuned in units per second.',
   check(ctx, rule) {
     for (const fn of ctx.nodes('FuncDecl')) {
       if (!PROCESS_FUNCS.has(fn.name)) continue;
@@ -135,20 +135,24 @@ defineRule({
 
 function report(ctx, rule, fn, stmt, stepNode, what, step, dname, isCall = false) {
   const other = fn.params.length === 0;
+  const physics = fn.name === '_physics_process';
   let edits;
   let note = `Multiply the step by ${dname} and scale the constant by 60 so the speed at 60 FPS stays the same.`;
   if (step.kind === 'number' && !other) {
     edits = [{ s: stepNode.s, e: stepNode.e, text: `${fmt(step.value * 60)} * ${dname}` }];
-    note = `Use \`${fmt(step.value * 60)} * ${dname}\`: the same speed at 60 FPS, and the same speed at any other frame rate.`;
+    note = `Use \`${fmt(step.value * 60)} * ${dname}\`: the same speed at 60 ${physics ? 'ticks' : 'FPS'}, and the same speed at any other ${physics ? 'tick' : 'frame'} rate.`;
   } else if (step.kind === 'vector' && !other) {
     const args = stepNode.args.map((a) => fmt(numberValue(a) * 60));
     edits = [{ s: stepNode.s, e: stepNode.e, text: `${stepNode.callee.name}(${args.join(', ')}) * ${dname}` }];
-    note = `Scale the vector by 60 and multiply it by ${dname}: same speed at 60 FPS, frame-rate independent.`;
+    note = `Scale the vector by 60 and multiply it by ${dname}: same speed at 60 ${physics ? 'ticks' : 'FPS'}, and ${physics ? 'tick' : 'frame'}-rate independent.`;
   }
   if (other) note += ` ${fn.name}() takes no delta yet: add the parameter (see T012).`;
   ctx.report(rule, {
     s: stmt.s, e: stmt.e,
-    message: `${tick(what)} changes by a fixed amount every frame, so it runs faster at higher frame rates.`,
+    severity: physics ? 'advisory' : undefined,
+    message: physics
+      ? `${tick(what)} changes by a fixed amount every physics tick, so the speed is tied to the tick rate (60 per second unless the project sets another).`
+      : `${tick(what)} changes by a fixed amount every frame, so it runs faster at higher frame rates.`,
     fix: { tier: 'review', note, edits },
     facts: { property: what, function: fn.name, call: isCall },
   });

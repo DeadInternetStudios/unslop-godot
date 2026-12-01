@@ -207,9 +207,9 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_%40gdscript.html
 
 Severity warning, confidence high, fix tier review: a fix exists, and it changes what the code does, so read it first.
 
-`position.x += 2`, `rotation += 0.1`, `rotate(0.05)`, `modulate.a -= 0.01` in _process or _physics_process: the motion depends on the frame rate.
+`position.x += 2`, `rotation += 0.1`, `rotate(0.05)`, `modulate.a -= 0.01` in _process: the motion follows the frame rate. In _physics_process it follows the tick rate, which is fixed at 60 unless the project changes it, so it is only an advisory there.
 
-**Why it breaks.** A constant added every frame moves twice as far at 120 FPS as at 60 FPS. Multiply by delta, and scale the constant by 60 to keep the current speed at 60 FPS.
+**Why it breaks.** A constant added every frame moves twice as far at 120 FPS as at 60 FPS. Multiply by delta, and scale the constant by 60 to keep the current speed at 60 FPS. In _physics_process the step happens a fixed number of times per second, so the speed is steady, but it is tied to physics_ticks_per_second and cannot be tuned in units per second.
 
 **Example.**
 
