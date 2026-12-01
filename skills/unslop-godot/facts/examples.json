@@ -305,6 +305,29 @@
         ]
       }
     },
+    "I004": {
+      "file": "player.gd",
+      "line": 5,
+      "code": [
+        "func _physics_process(_delta: float) -> void:",
+        "\tlook_at(get_viewport().get_mouse_position())",
+        "\tvar mouse := get_viewport().get_mouse_position()"
+      ],
+      "message": "`get_viewport().get_mouse_position()` is a point in the window, but it is used as a position in the world, and this project has a Camera2D that moves the world under the window: the node ends up where the camera is not looking.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_canvasitem.html#class-canvasitem-method-get-global-mouse-position",
+        "https://docs.godotengine.org/en/4.3/tutorials/2d/2d_transforms.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tlook_at(get_viewport().get_mouse_position())"
+        ],
+        "after": [
+          "\tlook_at(get_global_mouse_position())"
+        ]
+      }
+    },
     "K007": {
       "file": "bad.gd",
       "line": 3,
@@ -1026,6 +1049,28 @@
         ],
         "after": [
           "var scores: Dictionary = {}"
+        ]
+      }
+    },
+    "Y001": {
+      "file": "bad.gd",
+      "line": 19,
+      "code": [
+        "\tfor i in range(32):",
+        "\t\tset_collision_mask_value(i, true)",
+        "\tfor layer in 8:"
+      ],
+      "message": "`set_collision_mask_value(i, true)` gets `i` as the layer number, and the loop counts from 0: the first round passes `0`, which the engine refuses (\"Collision layer number must be between 1 and 32 inclusive.\").",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/physics/physics_introduction.html#collision-layers-and-masks"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\t\tset_collision_mask_value(i, true)"
+        ],
+        "after": [
+          "\t\tset_collision_mask_value(i + 1, true)"
         ]
       }
     }
