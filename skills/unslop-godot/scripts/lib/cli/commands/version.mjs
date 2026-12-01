@@ -24,7 +24,7 @@ export function versionReport(args, start = process.cwd()) {
   const binaries = findGodotBinaries({ explicit: named, search: !named });
   const facts = project?.facts ?? Facts.load({ target: args.opts.godot });
   const found = resolveVersions({ project, binaries });
-  return { tool: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found };
+  return { tool: 'unslop-godot', version: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found };
 }
 
 export function version(argv) {
@@ -35,7 +35,7 @@ export function version(argv) {
     return 0;
   }
   const out = [];
-  out.push(`unslop-godot ${r.tool}`);
+  out.push(`unslop-godot ${r.version}`);
   out.push('');
   const p = r.project;
   if (!p) {

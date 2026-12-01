@@ -1,0 +1,46 @@
+// `mcp`: the same commands as a Model Context Protocol server on standard input and output, for
+// agents that take tools through MCP. Only protocol messages go to standard output.
+
+import { createServer, serve } from '../../mcp/rpc.mjs';
+import { buildTools } from '../../mcp/tools.mjs';
+import { parseArgs } from '../args.mjs';
+import { invocation, packageVersion } from '../context.mjs';
+import { io } from '../io.mjs';
+
+export const INSTRUCTIONS = [
+  'unslop-godot repairs Godot code that an AI wrote. It does not write features.',
+  'Start with unslop_version: every answer depends on the Godot version the project targets, which is the one in project.godot.',
+  'Before you write a Godot class, method, property or annotation you are not sure of, ask unslop_lookup. Never invent a name.',
+  'After you edit .gd, .tscn, .tres or .gdshader files, run unslop_scan with the files you changed, and unslop_fix to see the safe fixes (nothing is written until apply is true).',
+  'unslop_check and unslop_probe start a real Godot on a copy of the project; they need a Godot binary, which unslop_version reports.',
+  'Say which check ran when you report: engine-verified, statically-verified or unverified.',
+].join(' ');
+
+export function serverFor(tools = buildTools()) {
+  return createServer({
+    info: { name: 'unslop-godot', title: 'unslop-godot', version: packageVersion() },
+    instructions: INSTRUCTIONS,
+    tools,
+  });
+}
+
+export async function mcp(argv, { input = process.stdin, output = process.stdout, tools } = {}) {
+  const args = parseArgs(argv, { flags: ['list'], known: ['list'] });
+  const server = serverFor(tools);
+  if (args.opts.list) {
+    io.out(`${server.listing().map((t) => `${t.name}  ${t.title}`).join('\n')}\n`);
+    return 0;
+  }
+  if (input === process.stdin && process.stdin.isTTY) {
+    io.err(`unslop-godot mcp speaks the Model Context Protocol on standard input and output. Add it to an agent's MCP settings as the command: ${invocation()} mcp\n`);
+  }
+  // Anything that prints by mistake must not land in the protocol stream.
+  const saved = io.out;
+  io.out = (text) => process.stderr.write(text);
+  try {
+    await serve(server, input, output);
+  } finally {
+    io.out = saved;
+  }
+  return 0;
+}

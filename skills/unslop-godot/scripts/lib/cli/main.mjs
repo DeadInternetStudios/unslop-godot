@@ -3,9 +3,13 @@
 import { findProjectRoot } from '../project/project.mjs';
 import { backup, restore } from './commands/backup.mjs';
 import { check } from './commands/check.mjs';
+import { doctor } from './commands/doctor.mjs';
 import { explain } from './commands/explain.mjs';
 import { fix } from './commands/fix.mjs';
+import { hook } from './commands/hook.mjs';
+import { init } from './commands/init.mjs';
 import { lookup } from './commands/lookup.mjs';
+import { mcp } from './commands/mcp.mjs';
 import { probe } from './commands/probe.mjs';
 import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
@@ -39,13 +43,17 @@ Commands:
   explain <ID>      Why a rule exists, with an example and its fix
   lookup <name>     Does this class, member, annotation or function exist? Since when?
   version [path]    The project's Godot version, the Godot binaries found, and how they match
+  init [path]       Set a project up so an agent uses this tool: settings, agent hooks, a copy of the skill
+  doctor [path]     Is the tool ready here? Node, facts, Godot binaries, git and the agent setup
+  mcp               Serve these commands to an agent over the Model Context Protocol (standard input and output)
+  hook <event>      For agent hooks: session-start or post-edit, with the host's JSON on standard input
 
 Options for scan and fix:
   --godot <ver>     Target Godot version (default: the one in project.godot)
   --only <ids>      Run only these rules (V010, V*, D00?), comma separated (--rules means the same)
   --skip <ids>      Skip these rules
   --tier <name>     fix: auto (default) or review, which adds the fixes that need a look
-  --dry-run         fix: print the diff and change nothing
+  --dry-run         fix, init: print what would change and change nothing
   --allow-dirty     fix: write even when git has uncommitted changes and no backup exists
   --backup          fix: make a backup first when one is needed
   --files <paths>   scan and fix: only these files, comma separated
@@ -66,6 +74,12 @@ Options for scan and fix:
   --track <names>   probe: follow these nodes (names or classes) instead of every scripted node
   --raw <folder>    probe: save what each engine run printed, to look at or to report a problem
   --keep            report: do not end the session
+  --copy            init: copy the skill into the project (.agents/skills) and point the hooks at the copy
+  --update          init --copy: replace an older copy
+  --claude, --cursor  init: set up this agent's hook even when its folder is not there yet
+  --workspace <dir> init: where the agent files go (default: the git repository, else the project)
+  --host <name>     hook: claude or cursor (default: told apart from the JSON)
+  --list            mcp: print the tools and exit
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
   --preview         scan: also show the diff of the safe fixes
@@ -106,6 +120,10 @@ export async function main(argv) {
     case 'lookup': return lookup(rest);
     case 'explain': return explain(rest);
     case 'version': return version(rest);
+    case 'init': return init(rest);
+    case 'doctor': return doctor(rest);
+    case 'mcp': return mcp(rest);
+    case 'hook': return hook(rest);
     default:
       io.err(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
       return 2;

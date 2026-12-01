@@ -49,3 +49,12 @@ export function changedFiles(root) {
     return null;
   }
 }
+
+/** The top folder of the git repository that holds `dir`, or null when there is none. */
+export function repoRoot(dir) {
+  try {
+    return git(dir, ['rev-parse', '--show-toplevel']).trim() || null;
+  } catch {
+    return null;
+  }
+}

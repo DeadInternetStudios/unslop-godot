@@ -1,0 +1,219 @@
+// The tools the MCP server offers. Each one runs the command line's own command in this process and
+// hands back what that command printed, so the server and the terminal can never disagree.
+
+import { check } from '../cli/commands/check.mjs';
+import { explain } from '../cli/commands/explain.mjs';
+import { fix } from '../cli/commands/fix.mjs';
+import { lookup } from '../cli/commands/lookup.mjs';
+import { probe } from '../cli/commands/probe.mjs';
+import { report } from '../cli/commands/report.mjs';
+import { scan } from '../cli/commands/scan.mjs';
+import { version } from '../cli/commands/version.mjs';
+import { io } from '../cli/io.mjs';
+
+/** Run `fn` with the commands' output collected instead of printed. */
+export async function capture(fn) {
+  const out = [];
+  const err = [];
+  const saved = { out: io.out, err: io.err };
+  io.out = (chunk) => { out.push(String(chunk)); return true; };
+  io.err = (chunk) => { err.push(String(chunk)); return true; };
+  try {
+    const code = await fn();
+    return { code, out: out.join(''), err: err.join('') };
+  } catch (err2) {
+    return { code: 2, out: out.join(''), err: `${err.join('')}${err2?.message ?? err2}\n` };
+  } finally {
+    io.out = saved.out;
+    io.err = saved.err;
+  }
+}
+
+const str = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+const strings = (value) => (Array.isArray(value) ? value.map(String).filter(Boolean) : typeof value === 'string' && value.trim() ? [value.trim()] : []);
+const csv = (flag, value) => {
+  const list = strings(value);
+  return list.length ? [`--${flag}`, list.join(',')] : [];
+};
+const flag = (name, on) => (on === true ? [`--${name}`] : []);
+const option = (name, value) => (value === undefined || value === null || value === '' ? [] : [`--${name}`, String(value)]);
+
+const PROJECT = { type: 'string', description: 'The Godot project folder (the one with project.godot), or a file in it. Default: the folder the server was started in.' };
+const GODOT = { type: 'string', description: 'Answer for this Godot version, for example "4.3". Default: the version in project.godot.' };
+const FORMAT = { type: 'string', enum: ['text', 'json'], description: 'text (default) is written to be read; json is the machine-readable document.' };
+const TIMEOUT = { type: 'number', description: 'Seconds to wait for each engine run. Default: 120 for check, 60 for probe.' };
+const BINARY = { type: 'string', description: 'The Godot executable to use. Default: the one that matches the project.' };
+
+// The command line's advice names flags; a model calling a tool has arguments.
+const FOR_TOOLS = [
+  [/Run the same command again with --backup \(it copies the files first\), or pass --allow-dirty\./, 'Call this tool again with backup set to true: it copies the files first, so nothing is lost.'],
+];
+const inToolWords = (text) => FOR_TOOLS.reduce((t, [pattern, words]) => t.replace(pattern, words), text);
+
+/** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. */
+function result(done, format) {
+  const failed = done.code === 2 || (done.code !== 0 && done.code !== 1);
+  const text = inToolWords((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'));
+  if (format === 'json' && !failed) {
+    try {
+      const structured = JSON.parse(done.out);
+      return { text: done.out.trim(), structured, isError: false, code: done.code };
+    } catch {
+      // not JSON after all: fall through to the text
+    }
+  }
+  return { text: failed ? text : `${text}${done.code === 1 ? '\n(exit code 1: the command found something)' : ''}`, isError: failed, code: done.code };
+}
+
+function tool(spec, build, command) {
+  return {
+    ...spec,
+    async run(args) {
+      const format = args.format === 'json' ? 'json' : 'text';
+      const argv = build(args);
+      if (argv.error) return { text: argv.error, isError: true };
+      const done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
+      return result(done, format);
+    },
+  };
+}
+
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+export function buildTools() {
+  return [
+    tool({
+      name: 'unslop_version',
+      title: 'Godot version of the project',
+      description: 'The Godot version a project targets (from project.godot, not from any binary on the machine), the Godot binaries found, and whether they match. Call it first: every other answer depends on the target version.',
+      inputSchema: { type: 'object', properties: { project: PROJECT, godot: GODOT, format: FORMAT }, additionalProperties: false },
+      annotations: { title: 'Godot version of the project', ...READ_ONLY },
+    }, (a) => [...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))], version),
+
+    tool({
+      name: 'unslop_scan',
+      title: 'Scan Godot code for mistakes',
+      description: 'Find the mistakes AI assistants make in Godot code: APIs that do not exist or are newer than the project, Godot 3 code in a Godot 4 project, frame-rate and delta bugs, physics changes in signal callbacks, missing input actions and node paths, and more. Each finding says where, why it breaks and the fix. Use `files` after an edit to look at what changed. Keeps its notes in the project\'s .unslop folder; the code is not touched.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: PROJECT,
+          files: { type: 'array', items: { type: 'string' }, description: 'Only these files, relative to the project (res:// paths work too).' },
+          changed: { type: 'boolean', description: 'Only the files git says changed since the last commit.' },
+          only: { type: 'array', items: { type: 'string' }, description: 'Run only these rules or families, for example ["V010", "D*"].' },
+          skip: { type: 'array', items: { type: 'string' }, description: 'Skip these rules.' },
+          min_confidence: { type: 'string', enum: ['high', 'medium', 'context', 'judgment'], description: 'Hide findings the scanner is less sure of than this.' },
+          verbose: { type: 'boolean', description: 'Give the reason on every finding, not once per rule.' },
+          godot: GODOT,
+          format: FORMAT,
+        },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Scan Godot code for mistakes', ...READ_ONLY },
+    }, (a) => [
+      ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip),
+      ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
+      '--fail-on', 'never',
+    ], scan),
+
+    tool({
+      name: 'unslop_fix',
+      title: 'Fix what the scan found',
+      description: 'Apply the safe fixes of a scan (renames, typed-code repairs and the like), or show them. By default nothing is written: you get the diff. Set apply to true to write. tier "review" adds the fixes that change behaviour (delta, signals); make those one at a time and say why. It refuses to write when git has uncommitted changes unless backup is true, and it never touches addons/, .godot/, *.import, *.uid or project.godot.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: PROJECT,
+          files: { type: 'array', items: { type: 'string' }, description: 'Only fix these files.' },
+          only: { type: 'array', items: { type: 'string' }, description: 'Only these rules, for example ["V001"].' },
+          skip: { type: 'array', items: { type: 'string' }, description: 'Skip these rules.' },
+          tier: { type: 'string', enum: ['auto', 'review'], description: 'auto (default) is mechanical and keeps behaviour; review also applies fixes that change behaviour.' },
+          apply: { type: 'boolean', description: 'Write the fixes. Default false: only show the diff.' },
+          backup: { type: 'boolean', description: 'Copy the files into .unslop/backups first, so a dirty git tree is no obstacle.' },
+          godot: GODOT,
+          format: FORMAT,
+        },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Fix what the scan found', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    }, (a) => [
+      ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip), ...option('tier', str(a.tier)),
+      ...(a.apply === true ? [] : ['--dry-run']), ...flag('backup', a.backup), ...option('godot', str(a.godot)),
+    ], fix),
+
+    tool({
+      name: 'unslop_check',
+      title: 'Have a real Godot load the project',
+      description: 'Copy the project, let a real Godot engine load every script and scene of the copy, and report what the engine said. No window opens and the project is not touched. Needs a Godot binary (unslop_version says whether one was found). strict turns on the warnings that catch typed-code mistakes; deep also builds each scene.',
+      inputSchema: {
+        type: 'object',
+        properties: { project: PROJECT, strict: { type: 'boolean' }, deep: { type: 'boolean' }, files: { type: 'array', items: { type: 'string' } }, binary: BINARY, timeout: TIMEOUT, godot: GODOT, format: FORMAT },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Have a real Godot load the project', ...READ_ONLY },
+    }, (a) => [
+      ...(str(a.project) ? [str(a.project)] : []), ...flag('strict', a.strict), ...flag('deep', a.deep), ...csv('files', a.files),
+      ...option('binary', str(a.binary)), ...option('timeout', a.timeout), ...option('godot', str(a.godot)),
+    ], check),
+
+    tool({
+      name: 'unslop_probe',
+      title: 'Play a scene at other frame rates',
+      description: 'Play a scene on a copy of the project for a few seconds of game time, four times: at two frame rates and at two physics tick rates, with scripted key presses. It reports each node that ended up somewhere else, which means its speed depends on the frame rate or the tick rate, and names the rule that likely explains it. Use it when a game feels faster or slower on another computer. Needs a Godot binary.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: PROJECT,
+          scene: { type: 'string', description: 'The scene to play, for example res://levels/level_1.tscn. Default: the main scene.' },
+          seconds: { type: 'number', description: 'Game time to play, 1 to 30. Default 3.' },
+          fps: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'The two frame rates to compare. Default [30, 144].' },
+          ticks: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'The two physics tick rates to compare. Default [30, 120].' },
+          actions: { type: 'string', description: 'Keys to press as input actions: "move_right:0-2,jump:0.5" holds move_right from 0 to 2 s and taps jump at 0.5 s. Default: hold the move-right action.' },
+          track: { type: 'array', items: { type: 'string' }, description: 'Follow only these nodes (names or classes).' },
+          binary: BINARY,
+          timeout: TIMEOUT,
+          godot: GODOT,
+          format: FORMAT,
+        },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Play a scene at other frame rates', ...READ_ONLY },
+    }, (a) => {
+      const two = (name, value) => (Array.isArray(value) && value.length === 2 ? [`--${name}`, value.join(',')] : []);
+      return [
+        ...(str(a.project) ? [str(a.project)] : []), ...option('scene', str(a.scene)), ...option('seconds', a.seconds), ...two('fps', a.fps), ...two('ticks', a.ticks),
+        ...option('actions', str(a.actions)), ...csv('track', a.track), ...option('binary', str(a.binary)), ...option('timeout', a.timeout), ...option('godot', str(a.godot)),
+        '--fail-on', 'never',
+      ];
+    }, probe),
+
+    tool({
+      name: 'unslop_lookup',
+      title: 'Does this Godot name exist?',
+      description: 'Look up a class, member, annotation or function of Godot: whether it exists in the project\'s version, since which version, what replaced it if it was removed, and the nearest names when it is misspelled. Use it before you write a Godot API you are not sure of. Your memory mixes Godot 3, several Godot 4 versions and things that never existed.',
+      inputSchema: {
+        type: 'object',
+        properties: { name: { type: 'string', description: 'For example "move_and_slide", "CharacterBody2D.up_direction", "@export_range".' }, project: PROJECT, godot: GODOT, format: FORMAT },
+        required: ['name'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Does this Godot name exist?', ...READ_ONLY },
+    }, (a) => (str(a.name) ? [str(a.name), ...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))] : { error: 'name is needed: the Godot class, member or annotation to look up.' }), lookup),
+
+    tool({
+      name: 'unslop_explain',
+      title: 'Explain a rule',
+      description: 'Why a rule exists, what it finds, an example of the mistake and its fix. Pass the id a scan printed, for example "V013".',
+      inputSchema: { type: 'object', properties: { rule: { type: 'string', description: 'A rule id such as V013 or D002.' }, format: FORMAT }, required: ['rule'], additionalProperties: false },
+      annotations: { title: 'Explain a rule', ...READ_ONLY },
+    }, (a) => (str(a.rule) ? [str(a.rule)] : { error: 'rule is needed: a rule id such as V013.' }), explain),
+
+    tool({
+      name: 'unslop_report',
+      title: 'Report what was fixed and what needs a person',
+      description: 'The closing report of a session: what was fixed, what needs the user, and how it was checked (engine-verified, statically-verified or unverified). Paste it as it is and add at most two sentences. It ends the session unless keep is true.',
+      inputSchema: { type: 'object', properties: { project: PROJECT, keep: { type: 'boolean', description: 'Do not end the session.' }, godot: GODOT, format: FORMAT }, additionalProperties: false },
+      annotations: { title: 'Report what was fixed', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    }, (a) => [...(str(a.project) ? ['--project', str(a.project)] : []), ...flag('keep', a.keep), ...option('godot', str(a.godot))], report),
+  ];
+}
