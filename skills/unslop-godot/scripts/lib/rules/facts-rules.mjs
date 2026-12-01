@@ -12,12 +12,45 @@
 
 import { plainNote } from '../facts.mjs';
 import { defineRule } from './registry.mjs';
+import { adviceFor } from './godot3-advice.mjs';
 import { hintFor } from './hints.mjs';
-import { isKnownRename } from './renames-data.mjs';
+import { godot3Classes, isKnownRename } from './renames-data.mjs';
 import { classDocsUrl } from './util.mjs';
 import { editDistance } from '../util/distance.mjs';
 
 const tick = (s) => `\`${s}\``;
+
+/**
+ * Was this name real in Godot 3.6? `{ owner, kind }` (the Godot 3 class that declared it) when
+ * it was, null when the reference has never heard of it. A name that is in no Godot 4 version
+ * but was in Godot 3.6 is old code, not an invention.
+ */
+function godot3Evidence(facts, { kind, cls, name, loose = false }) {
+  const g3 = facts.godot3;
+  if (!g3) return null;
+  if (kind === 'class') return g3.hasClass(name) ? { owner: null, kind: 'class' } : null;
+  if (kind === 'name' && /^[A-Z]/.test(name) && g3.hasClass(name)) return { owner: null, kind: 'class' };
+  const bases = cls ? godot3Classes(g3, cls, facts) : [];
+  if (kind === 'name') bases.push('@GDScript', '@GlobalScope');
+  for (const c of bases) {
+    const hit = g3.member(c, name);
+    if (hit) return hit;
+  }
+  // The receiver may be any subclass (`$AnimationPlayer` is a `Node` to the analysis). A name that is in
+  // no Godot 4 class at all but was in some Godot 3 class is still old code; prefer the class with advice.
+  if (loose && !facts.memberExists(name)) {
+    const owners = g3.classesWithMember(name);
+    const pick = owners.find((o) => adviceFor(o.owner, name)) ?? owners[0];
+    return pick ? { ...pick, loose: true } : null;
+  }
+  return null;
+}
+
+/**
+ * V001 to V006 own the names the rename tables know: `--skip V001` must not bring the same
+ * report back under another id. V013 speaks for a table name only when it has advice the table lacks.
+ */
+const ownedByRenames = (name, g3) => isKnownRename(name) && !adviceFor(g3?.owner ?? null, name);
 
 /** Types whose members are looked up at runtime: whatever a script, a plugin or a JavaScript page defines. */
 const DYNAMIC_CLASSES = new Set(['Object', 'Variant', 'GDScript', 'JavaScriptObject', 'JNISingleton']);
@@ -58,6 +91,7 @@ function collectRefs(ctx) {
   ctx._symbolRefs = refs;
   const { facts, resolver } = ctx;
   const foreign = projectHasForeignClasses(ctx);
+  const loose = ctx.project.loose; // pasted files: autoloads and classes of the rest of the project are not here
 
   // ---- classes -----------------------------------------------------------
   const classRef = (name, s, e, where) => {
@@ -71,8 +105,13 @@ function collectRefs(ctx) {
     const h = facts.history(name);
     const judged = judgeHistory(facts, h);
     if (judged) { refs.push({ ...judged, kind: 'class', cls: name, symbol: name, s, e, where }); return; }
-    if (isKnownRename(name) || foreign) return;
-    if (where === 'type' || where === 'extends') refs.push({ status: 'missing', kind: 'class', cls: name, symbol: name, s, e, where });
+    if (foreign) return;
+    const typed = where === 'type' || where === 'extends';
+    const g3 = typed ? godot3Evidence(facts, { kind: 'class', name }) : null;
+    if (g3 && !ownedByRenames(name, g3)) { refs.push({ status: 'godot3', kind: 'class', cls: name, symbol: name, s, e, where, g3 }); return; }
+    if (isKnownRename(name)) return;
+    if (loose) return; // a class_name of a script that was not pasted
+    if (typed) refs.push({ status: 'missing', kind: 'class', cls: name, symbol: name, s, e, where });
   };
 
   for (const t of ctx.nodes('TypeRef')) {
@@ -132,7 +171,8 @@ function collectRefs(ctx) {
     }
     if (h.known) continue; // present at the target through some path we did not resolve
     // Nothing named this on that class, in any version.
-    if (isKnownRename(n.name)) continue;
+    const g3 = godot3Evidence(facts, { kind: 'member', cls, name: n.name, loose: flags.open || flags.weak || flags.fromPath });
+    if (g3 ? ownedByRenames(n.name, g3) : isKnownRename(n.name)) continue;
     let scriptName = null;
     if (flags.scriptClass) {
       // The receiver is one script class: a member that class lacks is a bug unless a subclass adds it.
@@ -149,7 +189,7 @@ function collectRefs(ctx) {
       if (/^[A-Z][A-Za-z0-9]*[a-z]/.test(n.name)) continue; // PascalCase: C# or GDExtension, see A005
       if ((flags.weak || flags.fromPath) && facts.memberExists(n.name)) continue;
     }
-    refs.push({ status: 'missing', kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags, called: n._p?.type === 'Call' && n._p.callee === n, argc: n._p?.type === 'Call' && n._p.callee === n ? n._p.args.length : undefined });
+    refs.push({ status: g3 ? 'godot3' : 'missing', g3, kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags, called: n._p?.type === 'Call' && n._p.callee === n, argc: n._p?.type === 'Call' && n._p.callee === n ? n._p.args.length : undefined });
   }
 
   // ---- bare names ---------------------------------------------------------------
@@ -185,11 +225,20 @@ function collectRefs(ctx) {
         break;
       }
       if (judged) { refs.push({ ...judged, kind: 'name', cls: native, member: name, symbol, s: n.s, e: n.e }); continue; }
-      if (isKnownRename(name)) continue;
+      const g3 = godot3Evidence(facts, { kind: 'name', cls: native, name });
+      if (g3 ? ownedByRenames(name, g3) : isKnownRename(name)) continue;
       if (declaredInProject(ctx, name)) continue;
       if (foreign && /^[A-Z]/.test(name)) continue;
+      if (loose && !g3 && /^[A-Z]/.test(name)) continue; // an autoload or class_name of the project this code came from
       if (facts.classes[name] && !facts.hasClass(name)) continue; // judged above as a class
-      refs.push({ status: 'missing', kind: 'name', cls: native, member: name, symbol: name, s: n.s, e: n.e, called: n._p?.type === 'Call' && n._p.callee === n });
+      refs.push({ status: g3 ? 'godot3' : 'missing', g3, kind: 'name', cls: native, member: name, symbol: name, s: n.s, e: n.e, called: n._p?.type === 'Call' && n._p.callee === n });
+    } else if (ref.kind === 'unknown' && /^[A-Z]/.test(name) && !foreign) {
+      // The base class is unknown (a Godot 3 `extends KinematicBody2D`), so no member can be judged yet.
+      // A class that only Godot 3 had is not inherited from anything: say so now, not after the next fix.
+      const g3 = godot3Evidence(facts, { kind: 'class', name });
+      if (g3 && !ownedByRenames(name, g3) && !declaredInProject(ctx, name)) {
+        refs.push({ status: 'godot3', g3, kind: 'name', cls: null, member: name, symbol: name, s: n.s, e: n.e, called: n._p?.type === 'Call' && n._p.callee === n });
+      }
     }
   }
 
@@ -300,6 +349,50 @@ defineRule({
         message: `${tick(ref.symbol)} is deprecated in Godot ${ctx.facts.target.label}${note ? `: ${note}` : '.'}`,
         fix: { tier: 'manual', note: note || 'See the class reference for the replacement.' },
         facts: { symbol: ref.symbol, note },
+      });
+    }
+  },
+});
+
+defineRule({
+  id: 'V013',
+  family: 'V',
+  title: 'Godot 3 API that Godot 4 removed',
+  severity: 'error',
+  confidence: 'high',
+  tier: 'review',
+  summary: 'A class, method, property, signal or constant that was in Godot 3.6 and is in no Godot 4 version: File, OS.window_size, Camera2D.current, Tween.start.',
+  why: 'Godot 4 redesigned this part of the API, so there is no new name to swap in: the fix is a different call. The line fails when it runs, or when the script loads if it is a type.',
+  yieldsTo: ['V001', 'V002', 'V003', 'V004', 'V005', 'V006'],
+  check(ctx, rule) {
+    const { facts } = ctx;
+    const uses = new Map();
+    for (const ref of collectRefs(ctx)) if (ref.status === 'godot3' && (ref.kind === 'class' || ref.kind === 'name')) uses.set(ref.symbol, (uses.get(ref.symbol) ?? 0) + 1);
+    const reported = new Set();
+    for (const ref of collectRefs(ctx)) {
+      if (ref.status !== 'godot3') continue;
+      if (ref.kind === 'class' || ref.kind === 'name') {
+        if (reported.has(ref.symbol)) continue; // once per file; the count goes in the message
+        reported.add(ref.symbol);
+      }
+      const more = (ref.kind === 'class' || ref.kind === 'name') && uses.get(ref.symbol) > 1 ? ` It is used ${uses.get(ref.symbol)} times in this file.` : '';
+      const { owner, kind } = ref.g3;
+      const symbol = ref.g3.loose ? `${owner}.${ref.member}` : ref.symbol; // the receiver is only a guess: name the Godot 3 class that had it
+      const noun = owner === '@GlobalScope' && kind === 'property' ? 'singleton' : owner?.startsWith('@') && kind === 'method' ? 'function' : kind;
+      const name = ref.member ?? ref.symbol;
+      const advice = adviceFor(owner, name);
+      const hint = ref.cls && ref.member ? hintFor(facts, ref.cls, ref.member) : null;
+      const near = hint?.use.length ? hint.use : ref.cls && ref.member && ref.kind === 'member' ? facts.suggest(ref.cls, ref.member, 3, ref.called) : [];
+      const note = advice ?? hint?.note ?? (near.length ? `Use ${near.map(tick).join(' or ')}.` : 'Find what replaced it in the Godot 4 class reference. Do not guess a new name.');
+      const flags = ref.flags ?? {};
+      const sure = ref.g3.kind === 'class' || (ref.kind === 'member' && flags.final && !flags.weak && !flags.fromPath);
+      ctx.report(rule, {
+        s: ref.s, e: ref.e,
+        confidence: sure ? 'high' : 'medium',
+        message: `${tick(symbol)} is a Godot 3 ${noun} that Godot 4 does not have.${more}`,
+        fix: { tier: 'review', note },
+        facts: { symbol, godot3: { owner, kind, tag: facts.godot3?.tag }, suggestions: near },
+        docs: ref.cls && ref.kind !== 'class' && facts.hasClass(ref.cls) ? [classDocsUrl(facts.target.label, ref.cls)] : undefined,
       });
     }
   },

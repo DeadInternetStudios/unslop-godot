@@ -121,7 +121,7 @@ export function scanFiles(files, { skip, only } = {}) {
   return withProject(files, (project) => {
     const result = scanProject(project, { skip, only });
     return {
-      findings: result.findings.map((f) => ({ file: f.file, line: f.line, id: f.id, message: f.message, severity: f.severity })),
+      findings: result.findings.map((f) => ({ file: f.file, line: f.line, id: f.id, message: f.message, severity: f.severity, fix: f.fix })),
       internalErrors: result.internalErrors,
     };
   });

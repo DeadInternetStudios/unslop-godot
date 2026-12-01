@@ -95,3 +95,23 @@ test('--json gives one object for one name and a list for several', async () => 
   const many = JSON.parse((await runCli(['lookup', 'Node2D', 'Node3D', '--godot', '4.3', '--json'])).out);
   assert.equal(many.length, 2);
 });
+
+test('every command takes --no-color and --color, so adding one is never an error', async () => {
+  for (const argv of [['rules'], ['lookup', 'KinematicBody2D'], ['explain', 'T001'], ['version', '--godot', '4.2']]) {
+    for (const flag of ['--no-color', '--color']) {
+      const r = await runCli([...argv, flag]);
+      assert.equal(r.code, 0, `${argv.join(' ')} ${flag}: ${r.err}`);
+    }
+  }
+});
+
+test('--help after any command prints the help instead of running it', async () => {
+  for (const command of ['scan', 'check', 'fix', 'report', 'backup', 'restore', 'rules', 'lookup', 'explain', 'version']) {
+    for (const flag of ['--help', '-h']) {
+      const r = await runCli([command, flag]);
+      assert.equal(r.code, 0, `${command} ${flag}: ${r.err}`);
+      assert.match(r.out, /^unslop-godot \d/);
+      assert.match(r.out, /Commands:/);
+    }
+  }
+});

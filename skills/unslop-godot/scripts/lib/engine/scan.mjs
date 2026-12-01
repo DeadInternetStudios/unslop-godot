@@ -145,6 +145,8 @@ export class Scan {
         dominators.get(victim).add(rule.id);
       }
     }
+    const yields = new Map(); // id -> ids it gives way to when they speak for the same spot
+    for (const rule of allRules()) if (rule.yieldsTo?.length) yields.set(rule.id, new Set(rule.yieldsTo));
     const byFile = new Map();
     for (const f of this.findings) {
       if (!byFile.has(f.file)) byFile.set(f.file, []);
@@ -154,6 +156,8 @@ export class Scan {
     const replaced = (f) => {
       const others = (byFile.get(f.file) ?? []).filter((g) => g.id !== f.id);
       const by = dominators.get(f.id);
+      const gives = yields.get(f.id);
+      if (gives && others.some((g) => gives.has(g.id) && overlaps(f.range, g.range))) return true;
       if (f.id === 'A001') return others.some((g) => overlaps(f.range, g.range));
       return !!by && others.some((g) => by.has(g.id) && overlaps(f.range, g.range));
     };
@@ -165,6 +169,7 @@ export class Scan {
     return allRules().filter((r) => {
       if (only?.length && !only.some((p) => idMatches(p, r.id))) return false;
       if (skip?.length && skip.some((p) => idMatches(p, r.id))) return false;
+      if (r.needsProject && this.project.loose) return false; // it reads project.godot or files a pasted script does not bring
       return true;
     });
   }

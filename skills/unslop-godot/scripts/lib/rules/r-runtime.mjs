@@ -62,7 +62,7 @@ function physicsChange(ctx, node) {
     if (prop === 'disabled') ok = !!recv && looksLikeCollisionShape(ctx, recv);
     else if (recv) {
       const t = recv._t;
-      const guess = t?.k === 'inst' && (t.weak || t.fromPath); // `$Area2D`: the node's class is only a guess
+      const guess = t?.k === 'inst' && (t.weak || t.fromPath || t.name === 'Node'); // `$Area2D`, `get_node("Area2D")`: the node's class is only a guess
       ok = guess || !(t?.k === 'inst' && t.name && ctx.facts.hasClass(t.name) && !ctx.facts.resolve(t.name, prop));
     }
     else ok = t._ref?.kind === 'member';

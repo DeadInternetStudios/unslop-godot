@@ -57,4 +57,43 @@ export function isKnownRename(name) {
   return GONE.has(name);
 }
 
+let REVERSE = null;
+
+/** The Godot 3 names of a Godot 4 class or built-in type: `Node3D` was `Spatial`, `CharacterBody2D` was `KinematicBody2D`. */
+export function godot3NamesOf(cls) {
+  if (!REVERSE) {
+    REVERSE = new Map();
+    const { tables } = loadRenames();
+    for (const kind of ['class', 'builtin_type']) {
+      for (const [from, slot] of tables[kind]) {
+        for (const row of [slot.high, ...slot.context]) {
+          if (!row) continue;
+          let list = REVERSE.get(row.to);
+          if (!list) REVERSE.set(row.to, (list = []));
+          if (!list.includes(from)) list.push(from);
+        }
+      }
+    }
+  }
+  return REVERSE.get(cls) ?? [];
+}
+
+/**
+ * The Godot 3.6 classes a Godot 4 class stood for, as the reference names them: `CharacterBody2D`
+ * was `KinematicBody2D`. The engine's table has a few rows that are not renames at all (it sends
+ * `TextFile` to `Node3D`), so an old class counts only when it hangs in the same family tree.
+ */
+export function godot3Classes(g3, cls, facts) {
+  const out = [];
+  if (g3.hasClass(cls)) out.push(cls);
+  const newer = facts.ancestors(cls);
+  const plausible = (old) => {
+    const older = g3.ancestors(old).slice(1);
+    if (older.every((a) => a === 'Object') && newer.every((a) => a === 'Object')) return true;
+    return older.some((a) => a !== 'Object' && newer.includes(a));
+  };
+  for (const old of godot3NamesOf(cls)) if (g3.hasClass(old) && !out.includes(old) && plausible(old)) out.push(old);
+  return out;
+}
+
 const GONE = new Set(['parse_json', 'to_json', 'validate_json', 'MARGIN_LEFT', 'MARGIN_TOP', 'MARGIN_RIGHT', 'MARGIN_BOTTOM', 'yield', 'tool', 'export', 'onready', 'setget', 'instance', 'empty', 'update']);

@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { Godot3 } from './godot3.mjs';
 import { editDistance } from './util/distance.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -106,7 +107,7 @@ const LOADED = new Map(); // facts file -> parsed data
 
 function sharedFor(data) {
   let s = SHARED.get(data);
-  if (!s) SHARED.set(data, (s = { accessors: new Map(), chains: new Map(), members: null, enums: new Map() }));
+  if (!s) SHARED.set(data, (s = { accessors: new Map(), chains: new Map(), members: null, enums: new Map(), godot3: undefined }));
   return s;
 }
 
@@ -156,6 +157,8 @@ export class Facts {
       data.runtime = existsSync(runtime) ? JSON.parse(readFileSync(runtime, 'utf8')) : null;
       const compat = join(dir, 'compat_classes.json');
       data.compat = existsSync(compat) ? JSON.parse(readFileSync(compat, 'utf8')) : null;
+      const godot3 = join(dir, 'godot3.json.gz');
+      data.godot3File = existsSync(godot3) ? godot3 : null; // read when something asks for it
       withoutPrototypes(data);
       LOADED.set(file, data);
     }
@@ -164,6 +167,16 @@ export class Facts {
   }
 
   get index() { return this.target.index; }
+
+  /** The Godot 3.6 class reference (names only), or null when the facts folder has no godot3.json.gz. */
+  get godot3() {
+    const shared = this._shared;
+    if (shared.godot3 === undefined) {
+      const file = this.data.godot3File;
+      shared.godot3 = file ? new Godot3(JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'))) : null;
+    }
+    return shared.godot3;
+  }
 
   versionLabel(idx) {
     const v = this.versions[idx];

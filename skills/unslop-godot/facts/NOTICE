@@ -9,11 +9,13 @@ The files in this folder are generated from the Godot Engine source.
   warnings.json     modules/gdscript/gdscript_warning.h at the last stable tag of each minor version:
                     which GDScript warnings exist and whether each is ignored, a warning or an error
                     by default
-  manifest.json     the tags, commits and counts the other files were built from
+  godot3.json.gz    the names (no signatures, no text) in the class reference of the Godot 3.6 stable tag:
+                    how the tool tells Godot 3 code from an invented name
+  manifest.json     the tags, commits and counts of the Godot 4 files; godot3.json.gz carries its own tag and commit
 
 Names, signatures, enum values, deprecation notes and the Godot 3 to 4 rename
 tables come from the engine's own files. tools/build-facts.mjs, build-renames.mjs,
-build-runtime.mjs, build-compat.mjs and build-warnings.mjs rebuild them; nothing is typed in by hand.
+build-runtime.mjs, build-compat.mjs, build-warnings.mjs and build-godot3.mjs rebuild them; nothing is typed in by hand.
 
 Godot Engine
 Copyright (c) 2014-present Godot Engine contributors.

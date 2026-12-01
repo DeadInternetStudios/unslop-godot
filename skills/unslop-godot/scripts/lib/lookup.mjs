@@ -6,7 +6,8 @@
 // (`clamp`, `PI`), a Godot 3 name (`KinematicBody2D`, `instance`), or a bare member name
 // (`move_and_slide`), which is looked for on every class.
 
-import { loadRenames } from './rules/renames-data.mjs';
+import { adviceFor } from './rules/godot3-advice.mjs';
+import { godot3Classes, loadRenames } from './rules/renames-data.mjs';
 import { EXTRA } from './rules/renames-extra.mjs';
 import { nearest } from './util/distance.mjs';
 
@@ -64,6 +65,31 @@ function godot3Rows(name) {
     }
   }
   return out;
+}
+
+/**
+ * A name that is in no Godot 4 version but was in Godot 3.6, as a lookup answer; null when the
+ * Godot 3 reference does not know it either. `cls` is a Godot 4 class (or null for a class name).
+ */
+function removedAnswer(facts, base, { cls, name }) {
+  const g3 = facts.godot3;
+  if (!g3) return null;
+  let hit = null;
+  if (cls === null) {
+    if (!g3.hasClass(name)) return null;
+    hit = { owner: null, kind: 'class' };
+  } else {
+    for (const c of godot3Classes(g3, cls, facts)) {
+      hit = g3.member(c, name);
+      if (hit) break;
+    }
+    if (!hit) return null;
+  }
+  const symbol = cls === null ? name : `${cls}.${name}`;
+  const advice = adviceFor(hit.owner, name);
+  const what = hit.kind === 'class' ? 'a Godot 3 class' : `a Godot 3 ${hit.kind}${hit.owner && hit.owner !== cls ? ` of ${hit.owner}` : ''}`;
+  const sentence = `${symbol} is ${what}. Godot 4 does not have it.${advice ? ` ${advice}` : ' Look for what does that job in the Godot 4 class reference.'}`;
+  return { ...base, kind: 'godot3', found: true, symbol, existsInTarget: false, removedFrom: { owner: hit.owner, kind: hit.kind, tag: g3.tag }, sentence };
 }
 
 function classNames(facts) {
@@ -131,7 +157,7 @@ export function lookup(query, { facts }) {
     return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, sentence: `${q} is ${GODOT3_KEYWORDS[q]}` };
   }
   const gone = EXTRA.gone.find((g) => g.from === q);
-  if (gone) return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, sentence: gone.advice };
+  if (gone) return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, sentence: `\`${gone.from}()\` is gone in Godot 4. ${gone.advice}` };
   if (Object.hasOwn(REMOVED_METHODS, q)) {
     return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, sentence: `${q} ${REMOVED_METHODS[q]}` };
   }
@@ -153,6 +179,15 @@ export function lookup(query, { facts }) {
     return { ...base, kind: 'member-name', found: true, existsInTarget: false, symbol: q, sentence: `${q} is a member in some Godot 4 versions, but no class has it in ${facts.target.label}. Name the class to see when it was added or removed.` };
   }
 
+  const old = removedAnswer(facts, base, { cls: null, name: q });
+  if (old) return old;
+  const g3Owners = facts.godot3?.classesWithMember(q) ?? [];
+  if (g3Owners.length) {
+    const pick = g3Owners.find((o) => adviceFor(o.owner, q)) ?? g3Owners[0];
+    const advice = adviceFor(pick.owner, q);
+    return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, removedFrom: { owner: pick.owner, kind: pick.kind, tag: facts.godot3.tag }, sentence: `${q} is a Godot 3 ${pick.kind} of ${pick.owner}${g3Owners.length > 1 ? ` (and ${g3Owners.length - 1} other class${g3Owners.length > 2 ? 'es' : ''})` : ''}. Godot 4 does not have it.${advice ? ` ${advice}` : ' Look for what does that job in the Godot 4 class reference.'}` };
+  }
+
   const names = classNames(facts);
   const close = nearest(q, names, { limit: 3 });
   return { ...base, kind: 'unknown', didYouMean: close, sentence: `${q} is not a class, member, annotation or function in Godot ${facts.versions[0].minor} to ${facts.versions[facts.versions.length - 1].minor}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''}` };
@@ -170,7 +205,15 @@ function classLookup(name, { facts, base }) {
 function memberLookup(q, cls, member, { facts, base }) {
   if (!facts.classes[cls] || !Object.keys(facts.classes[cls]).length) {
     const rows = godot3Rows(cls);
-    if (rows.length) return godot3Answer(cls, rows, { facts, base, member });
+    if (rows.length) {
+      const answer = godot3Answer(cls, rows, { facts, base, member });
+      const to = rows.find((r) => r.confidence === 'high' && (r.kind === 'class' || r.kind === 'builtin_type') && facts.hasClass(r.to))?.to;
+      if (!to) return answer;
+      const inner = memberLookup(`${to}.${member}`, to, member, { facts, base });
+      return { ...answer, sentence: `${answer.sentence} ${inner.sentence}` };
+    }
+    const old = removedAnswer(facts, base, { cls: null, name: cls });
+    if (old) return { ...old, symbol: q };
     const close = nearest(cls, classNames(facts), { limit: 3 });
     return { ...base, kind: 'unknown', didYouMean: close.map((c) => `${c}.${member}`), sentence: `${cls} is not a Godot class in ${facts.versions[0].minor} to ${facts.versions[facts.versions.length - 1].minor}.${close.length ? ` Did you mean ${close.map((c) => `${c}.${member}`).join(' or ')}?` : ''}` };
   }
@@ -185,6 +228,10 @@ function memberLookup(q, cls, member, { facts, base }) {
     }
     if (Object.hasOwn(REMOVED_METHODS, member)) {
       return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, sentence: `${q} ${REMOVED_METHODS[member]}` };
+    }
+    if (!rows.length) {
+      const old = removedAnswer(facts, base, { cls, name: member });
+      if (old) return old;
     }
     const parts = [`${q} is not in any Godot ${facts.versions[0].minor} to ${facts.versions[facts.versions.length - 1].minor} class reference.`];
     if (close.length) parts.push(`Did you mean ${close.map((c) => `${cls}.${c}`).join(' or ')}?`);

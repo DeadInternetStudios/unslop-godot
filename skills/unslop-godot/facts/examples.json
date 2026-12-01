@@ -622,6 +622,25 @@
         "note": "Use Node.auto_translate_mode instead."
       }
     },
+    "V013": {
+      "file": "bad.gd",
+      "line": 8,
+      "code": [
+        "func _ready():",
+        "\tvar save = File.new()",
+        "\tif save.file_exists(\"user://save.dat\"):"
+      ],
+      "message": "`File` is a Godot 3 class that Godot 4 does not have. It is used 2 times in this file.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_node2d.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Open files with `FileAccess.open(path, FileAccess.READ)` (or `FileAccess.WRITE`). It returns a `FileAccess`, or null when the file cannot be opened, and `FileAccess.get_open_error()` says why. The reading and writing methods keep their names: `get_as_text`, `get_line`, `store_string`."
+      }
+    },
     "V020": {
       "file": "bad.gd",
       "line": 5,

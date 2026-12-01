@@ -22,9 +22,9 @@ export const EXTRA = {
   ],
   /** Global functions that are gone with no one-to-one name. */
   gone: [
-    { from: 'parse_json', advice: 'parse_json() is gone. Use JSON.parse_string(text) for a quick parse, or a JSON instance when you need the error.' },
-    { from: 'to_json', advice: 'to_json() is gone. Use JSON.stringify(value).' },
-    { from: 'validate_json', advice: 'validate_json() is gone. Create a JSON instance, call parse(text) and check the Error it returns.' },
+    { from: 'parse_json', advice: 'Use `JSON.parse_string(text)` for a quick parse, or a `JSON` instance when you need the error.' },
+    { from: 'to_json', advice: 'Use `JSON.stringify(value)`.' },
+    { from: 'validate_json', advice: 'Create a `JSON` instance, call `parse(text)` and check the `Error` it returns.' },
   ],
   /** Global constants the engine table has backwards or lacks. */
   enum: [

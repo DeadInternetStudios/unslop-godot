@@ -4,6 +4,7 @@
 // the receiver's class at the target version, and with a replacement that
 // exists at that version.
 
+import { adviceFor } from './godot3-advice.mjs';
 import { defineRule } from './registry.mjs';
 import { loadRenames, replacementExists } from './renames-data.mjs';
 import { EXTRA } from './renames-extra.mjs';
@@ -68,6 +69,7 @@ defineRule({
       const slot = tables.class.get(name) ?? tables.builtin_type.get(name);
       const e = slot?.high;
       if (!e) return null;
+      if (adviceFor(null, name)) return null; // JSONParseResult is not a renamed JSON: V013 says what to write
       if (ctx.facts.hasClass(name)) return null;
       if (!replacementExists('class', e.to, ctx.resolver)) return null;
       if (declaredInProject(ctx, name)) return null;
@@ -111,7 +113,7 @@ function functionCandidates(name) {
   const slot = tables.function.get(name);
   const out = [];
   if (slot?.high) out.push({ ...slot.high, conf: 'high' });
-  for (const c of slot?.context ?? []) out.push({ ...c, conf: 'context' });
+  for (const c of slot?.context ?? []) out.push({ ...c, conf: 'context', note: undefined }); // the engine's note is a comment for its own developers
   for (const x of EXTRA.function) if (x.from === name) out.push({ ...x, conf: 'context', note: x.note });
   return out;
 }
@@ -133,7 +135,8 @@ defineRule({
       const info = receiverInfo(ctx, calleeNode);
       if (calleeNode.type === 'Name' && calleeNode._ref?.kind !== 'unknown') return;
       if (existsOnClass(ctx, info, name)) return;
-      const known = !!info.cls && info.complete !== false;
+      const guessed = !!info.cls && info.complete !== false; // the class is a guess when the receiver is weak: `$Node`, `var x = Foo.new()`
+      const known = guessed && !info.weak;
       const cands = functionCandidates(name);
       for (const cand of cands) {
         if (cand.conf === 'high') {
@@ -142,7 +145,6 @@ defineRule({
           }
           const toOk = known ? (!!facts.resolve(info.cls, cand.to) || !!facts.resolveGlobal(cand.to)) : (facts.memberExists(cand.to) || !!facts.resolveGlobal(cand.to));
           if (!toOk) continue;
-          if (info.weak && known) continue;
           const confidence = known ? 'high' : 'medium';
           const key = `${nameTok.s}`;
           if (seen.has(key)) return;
@@ -157,7 +159,7 @@ defineRule({
         }
         // context rows: only when the receiver is known to be one of the named classes
         const receivers = cand.receivers ?? [];
-        if (!known || !receivers.length) continue;
+        if (!guessed || !receivers.length) continue;
         if (!receivers.some((r) => facts.isSubclassOf(info.cls, r))) continue;
         if (!(facts.resolve(info.cls, cand.to))) continue;
         const key = `${nameTok.s}`;
@@ -219,7 +221,7 @@ defineRule({
       if (!row || declaredInProject(ctx, row.from)) continue;
       ctx.report(rule, {
         s: call.callee.s, e: call.callee.e, confidence: 'high',
-        message: row.advice,
+        message: `${tick(`${row.from}()`)} is gone in Godot 4.`,
         fix: { tier: 'review', note: row.advice },
         facts: { from: row.from, source: SOURCE },
       });
@@ -288,7 +290,7 @@ defineRule({
       }
       ctx.report(rule, {
         s: nameS, e: nameE, confidence,
-        message: `${tick(entry.from)} is the Godot 3 property; Godot 4 calls it ${tick(entry.to)}${info.cls ? ` on ${tick(info.cls)}` : ''}.${changed && !alreadyModern ? ' Its value changed too.' : ''}`,
+        message: `${tick(entry.from)} is the Godot 3 property; Godot 4 calls it ${tick(entry.to)}${info.cls && !info.weak ? ` on ${tick(info.cls)}` : ''}.${changed && !alreadyModern ? ' Its value changed too.' : ''}`,
         fix: { tier, note, edits: edits.length ? edits : undefined },
         facts: { from: entry.from, to: entry.to, receiver: info.cls ?? null, source: SOURCE },
       });
@@ -298,19 +300,20 @@ defineRule({
       const slot = tables.property.get(name);
       if (!slot) return;
       const info = receiverInfo(ctx, node);
+      if (info.cls && /^Dictionary\b/.test(info.cls)) return; // `data.translation` reads a key
       if (existsOnClass(ctx, info, name)) return;
-      const known = !!info.cls && info.complete !== false;
+      const guessed = !!info.cls && info.complete !== false; // a guess when the receiver is weak: `$Node`, `var x = Foo.new()`
+      const known = guessed && !info.weak;
       if (slot.high) {
         if (!replacementExists('property', slot.high.to, ctx.resolver)) return;
         if (!known) {
           if (node.type === 'Name' || ctx.project.declared.has(name) || facts.memberExists(name)) return;
           return emit(s, e, slot.high, info, 'medium', 'review', node);
         }
-        if (info.weak) return;
         if (!facts.resolve(info.cls, slot.high.to)) return;
         return emit(s, e, slot.high, info, 'high', 'auto', node);
       }
-      if (known) {
+      if (guessed) {
         for (const c of slot.context) {
           if ((c.receivers ?? []).some((r) => facts.isSubclassOf(info.cls, r)) && facts.resolve(info.cls, c.to)) return emit(s, e, c, info, 'context', 'review', node);
         }

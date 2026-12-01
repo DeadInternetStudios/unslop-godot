@@ -77,6 +77,10 @@ export async function main(argv) {
     io.out(HELP);
     return 0;
   }
+  if (rest.includes('--help') || rest.includes('-h')) {
+    io.out(HELP);
+    return 0;
+  }
   switch (command) {
     case 'scan': return scan(rest);
     case 'check': return check(rest);
