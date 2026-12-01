@@ -7,8 +7,9 @@ import { parseArgs } from '../args.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
 import { openFromArgs } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
+import { dict } from '../../util/dict.mjs';
 
-const TIER_SETS = { auto: ['auto'], review: ['auto', 'review'], all: ['auto', 'review'] };
+const TIER_SETS = dict({ auto: ['auto'], review: ['auto', 'review'], all: ['auto', 'review'] });
 
 const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.line}` : ''}: ${s.reason}`;
 

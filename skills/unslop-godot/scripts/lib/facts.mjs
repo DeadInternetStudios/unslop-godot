@@ -84,6 +84,23 @@ export function plainNote(note, { max = 160 } = {}) {
   return text;
 }
 
+/** A map keyed by names a script chose: `constructor` and `toString` are names like any other, and must not find an entry. */
+const bare = (obj) => Object.assign(Object.create(null), obj);
+
+/** The parsed files are JSON objects; every table in them that a name is looked up in loses its prototype. */
+function withoutPrototypes(data) {
+  data.classes = bare(data.classes);
+  for (const rec of Object.values(data.classes)) {
+    for (const bucket of Object.values(BUCKETS)) if (rec[bucket]) rec[bucket] = bare(rec[bucket]);
+  }
+  if (data.runtime) {
+    data.runtime.hidden = bare(data.runtime.hidden);
+    data.runtime.compat = bare(data.runtime.compat);
+  }
+  if (data.compat?.classes) data.compat.classes = bare(data.compat.classes);
+  return data;
+}
+
 const SHARED = new WeakMap(); // parsed data -> caches that do not depend on the target version
 const LOADED = new Map(); // facts file -> parsed data
 
@@ -139,6 +156,7 @@ export class Facts {
       data.runtime = existsSync(runtime) ? JSON.parse(readFileSync(runtime, 'utf8')) : null;
       const compat = join(dir, 'compat_classes.json');
       data.compat = existsSync(compat) ? JSON.parse(readFileSync(compat, 'utf8')) : null;
+      withoutPrototypes(data);
       LOADED.set(file, data);
     }
     if (!overlay && data.runtime) return new Facts({ ...data, runtime: null }, target);

@@ -3,6 +3,7 @@
 import { defineRule } from './registry.mjs';
 import { calleeOf } from './util.mjs';
 import { walk } from '../gdscript/parser.mjs';
+import { dict } from '../util/dict.mjs';
 
 const tick = (s) => `\`${s}\``;
 
@@ -45,7 +46,7 @@ function looksLikeCollisionShape(ctx, recv) {
   return /collision|shape/i.test(text) && !/button|label|disabled/i.test(text);
 }
 
-const SETTERS = { set_monitoring: 'monitoring', set_monitorable: 'monitorable', set_disabled: 'disabled' };
+const SETTERS = dict({ set_monitoring: 'monitoring', set_monitorable: 'monitorable', set_disabled: 'disabled' });
 
 /**
  * A statement in a handler that changes physics state: `monitoring = x`, `area.monitorable = x`,

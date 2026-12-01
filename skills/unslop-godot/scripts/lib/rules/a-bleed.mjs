@@ -5,12 +5,13 @@
 
 import { defineRule } from './registry.mjs';
 import { tokenGroup } from './util.mjs';
+import { dict } from '../util/dict.mjs';
 
 const tick = (s) => `\`${s}\``;
 
-const PY_CONSTANTS = { True: 'true', False: 'false', None: 'null' };
-const PY_TYPES = { str: 'String', list: 'Array', dict: 'Dictionary', tuple: 'Array', List: 'Array', Dict: 'Dictionary', Any: 'Variant' };
-const PY_DECORATORS = {
+const PY_CONSTANTS = dict({ True: 'true', False: 'false', None: 'null' });
+const PY_TYPES = dict({ str: 'String', list: 'Array', dict: 'Dictionary', tuple: 'Array', List: 'Array', Dict: 'Dictionary', Any: 'Variant' });
+const PY_DECORATORS = dict({
   '@staticmethod': 'Write `static func name():` instead.',
   '@classmethod': 'GDScript has no class methods. Use `static func`, or an autoload.',
   '@property': 'Use a property with set/get blocks: `var x: int:\\n\\tget: return _x`.',
@@ -19,9 +20,9 @@ const PY_DECORATORS = {
   '@override': 'GDScript needs no override marker. Delete the line.',
   '@Override': 'GDScript needs no override marker. Delete the line.',
   '@overload': 'GDScript has no overloads. Use default parameter values.',
-};
+});
 
-const STATEMENT_ADVICE = {
+const STATEMENT_ADVICE = dict({
   def: 'Functions are declared with `func`.',
   import: 'GDScript has no import. Reach other scripts with class_name, preload("res://...") or an autoload.',
   from: 'GDScript has no import. Reach other scripts with class_name, preload("res://...") or an autoload.',
@@ -34,7 +35,7 @@ const STATEMENT_ADVICE = {
   nonlocal: 'GDScript has no nonlocal. A lambda cannot reassign an outer local: use an Array or Dictionary holder, or a member variable.',
   async: 'GDScript has no async. Use `await` on a signal or coroutine call.',
   del: 'GDScript has no del. Use queue_free() for nodes, erase() on Arrays and Dictionaries, or set the variable to null.',
-};
+});
 
 defineRule({
   id: 'A003',
