@@ -48,14 +48,18 @@ export function isVectorLiteral(e) {
   return e?.type === 'Call' && e.callee.type === 'Name' && /^(Vector[234]i?)$/.test(e.callee.name) && e.args.length > 0 && e.args.every(isNumberLiteral);
 }
 
+/** The docs folder for a target: "4.3" for a facts target `{ minor, label }` or a version string, else "stable". */
+function docsVersion(target) {
+  const text = typeof target === 'string' ? target : target?.minor ?? target?.label ?? '';
+  return /^\d+\.\d+/.exec(text)?.[0] ?? 'stable';
+}
+
 export function docsUrl(target, path) {
-  const v = /^\d+\.\d+/.exec(target)?.[0] ?? 'stable';
-  return `https://docs.godotengine.org/en/${v}/${path}`;
+  return `https://docs.godotengine.org/en/${docsVersion(target)}/${path}`;
 }
 
 export function classDocsUrl(target, cls, anchor) {
-  const v = /^\d+\.\d+/.exec(target)?.[0] ?? 'stable';
-  const base = `https://docs.godotengine.org/en/${v}/classes/class_${cls.toLowerCase()}.html`;
+  const base = `https://docs.godotengine.org/en/${docsVersion(target)}/classes/class_${cls.toLowerCase()}.html`;
   return anchor ? `${base}#${anchor}` : base;
 }
 
