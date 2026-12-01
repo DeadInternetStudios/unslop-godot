@@ -82,6 +82,16 @@ The exit code means nothing. The check reads stderr.
 
 **`--headless` does not stop every window.** A project with OpenXR enabled raised a native "OpenXR was requested but failed to start" alert on macOS, and the run waited for a click. With `--xr-mode off` the same project runs in 3.1 s instead of 11.7 s with nothing shown. Every engine run in this repo goes through one function that adds the flag (`SAFE_FLAGS`).
 
+**A run that dies leaves a native dialog for the next launch (macOS).** Every launch of the Godot app goes through AppKit's window restoration, `--headless` included. All official versions share one bundle id, `org.godotengine.godot`. If the last launch of that bundle ended badly, the next one raises "The last time you opened Godot, it unexpectedly quit while reopening windows". A headless run then waits for a click. Killing a run that waits leaves the same mark, so one crash becomes a loop.
+
+Measured on macOS 27.2: a probe made a second `ProjectSettings` with `ClassDB.instantiate`, which is creatable on paper. It crashed Godot 4.7.2 (SIGABRT, twice) and 4.2.2 (SIGTRAP in `ClassDB::creator<ProjectSettings>`, twice). The probe retried in smaller batches and started the engine 22 times in 93 seconds. The last five launches logged `shouldStillRestoreStateAfterPrompting=0`. That value probably marks a launch after the prompt appeared (inferred).
+
+The builds differ. 4.2.2 and 4.4.1 reach the restoration code even for `--version`. 4.6.3 and 4.7.2 did not in `--headless` runs.
+
+The fix has three parts. First, every engine run gets a fresh temporary home (`HOME`, `CFFIXED_USER_HOME`, the XDG folders and the Windows ones) and deletes it afterwards. `NSHomeDirectory()` follows `CFFIXED_USER_HOME` and ignores `HOME`, and the test suite checks this on macOS. Second, the first crash in a process stops every later engine run (`MAX_CRASHES`). Third, the runtime probe never makes an instance of a singleton, an editor class or an OpenXR class, and it stops at its first failed run.
+
+After the change, 4.2.2 and 4.4.1 still log the restoration line, now with `shouldStillRestoreStateAfterPrompting=1` (no prompt). `~/Library/Saved Application State` holds nothing for Godot. I infer, but have not shown, that the isolated home also contains a crash inside an isolated run, because AppKit keeps the state under the home folder.
+
 **`override.cfg` injects an autoload and changes project settings.** Placing `override.cfg` in the project folder with an `[autoload]` entry started the autoload before the main scene, and `common/physics_ticks_per_second=120` took effect. Removing the file removed the autoload. This is how the probe adds its recorder without touching the user's `project.godot`.
 
 **`--fixed-fps` and `--quit-after` make a run deterministic.** `--fixed-fps 30 --quit-after 60` ran 60 process frames with a delta of 1/30 and 119 physics frames at 60 ticks (239 at 120 ticks), in about a second of wall time. The first frame's delta is not 1/30 (it was 0.025), so the probe compares game-time checkpoints and not frame numbers.
@@ -114,7 +124,7 @@ The four scanner-only findings are real bugs in the official demos, found by rea
 | Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.7.2 facts come from the tags. 4.8 has no tag in the engine repository; it is built from the `godot-builds` release (see section 6). |
 | `Node.is_node_ready` added in 4.1 | Added in 4.0.3. |
 | The index is about 175 KB | 284 KB with signatures, which the checks need. |
-| `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on. |
+| `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on, and not after a crashed launch (see section 3). |
 
 ## 6. Engines downloaded for the matrix
 

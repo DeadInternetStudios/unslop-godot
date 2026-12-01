@@ -1,7 +1,33 @@
 {
- "schema": 1,
+ "schema": 2,
  "engine": "4.7.2.stable.official.ed1daf0bf",
  "version": "4.7.2",
+ "measured": [
+  {
+   "engine": "4.2.2.stable.official.15073afe3",
+   "version": "4.2.2",
+   "hidden": 29,
+   "compat": 26
+  },
+  {
+   "engine": "4.4.1.stable.official.49a5bc7b6",
+   "version": "4.4.1",
+   "hidden": 113,
+   "compat": 33
+  },
+  {
+   "engine": "4.6.3.stable.official.7d41c59c4",
+   "version": "4.6.3",
+   "hidden": 115,
+   "compat": 26
+  },
+  {
+   "engine": "4.7.2.stable.official.ed1daf0bf",
+   "version": "4.7.2",
+   "hidden": 115,
+   "compat": 26
+  }
+ ],
  "hidden": {
   "AnimationNode": {
    "p": [
@@ -105,6 +131,11 @@
    "p": [
     "anchors_preset",
     "layout_mode"
+   ]
+  },
+  "GLTFState": {
+   "p": [
+    "handle_binary_image"
    ]
   },
   "ImageTexture": {
@@ -220,8 +251,18 @@
  },
  "compat": {
   "AnimationPlayer": [
+   "method_call_mode",
    "playback_active",
    "playback_process_mode"
+  ],
+  "AnimationTree": [
+   "process_callback"
+  ],
+  "BoneAttachment3D": [
+   "get_skeleton",
+   "on_bone_pose_update",
+   "on_skeleton_update",
+   "physics_interpolation_mode"
   ],
   "BoxShape3D": [
    "extents"
@@ -271,9 +312,19 @@
   "ReflectionProbe": [
    "extents"
   ],
+  "SkeletonProfile": [
+   "is_required",
+   "set_required"
+  ],
   "SpringBoneSimulator3D": [
+   "external_force",
    "get_gravity_vector",
-   "set_gravity_vector"
+   "get_joint_rotation_axis_vector",
+   "get_rotation_axis_vector",
+   "mutable_bone_axes",
+   "set_gravity_vector",
+   "set_joint_rotation_axis_vector",
+   "set_rotation_axis_vector"
   ],
   "TileMap": [
    "cell_quadrant_size"
@@ -283,6 +334,126 @@
   ]
  },
  "skipped": [
-  "ProjectSettings"
+  "AudioServer",
+  "CameraServer",
+  "ClassDB",
+  "DirAccess",
+  "DisplayServer",
+  "ENetPacketPeer",
+  "EditorCommandPalette",
+  "EditorDebuggerPlugin",
+  "EditorDebuggerSession",
+  "EditorDock",
+  "EditorExportPlatform",
+  "EditorExportPlatformAndroid",
+  "EditorExportPlatformExtension",
+  "EditorExportPlatformIOS",
+  "EditorExportPlatformLinuxBSD",
+  "EditorExportPlatformMacOS",
+  "EditorExportPlatformVisionOS",
+  "EditorExportPlatformWeb",
+  "EditorExportPlatformWindows",
+  "EditorExportPlugin",
+  "EditorExportPreset",
+  "EditorFileDialog",
+  "EditorFileSystem",
+  "EditorImportPlugin",
+  "EditorInspector",
+  "EditorInterface",
+  "EditorNode3DGizmo",
+  "EditorNode3DGizmoPlugin",
+  "EditorPlugin",
+  "EditorProperty",
+  "EditorResourcePicker",
+  "EditorResourcePreviewGenerator",
+  "EditorSceneFormatImporter",
+  "EditorScenePostImport",
+  "EditorScenePostImportPlugin",
+  "EditorSelection",
+  "EditorSettings",
+  "EditorSpinSlider",
+  "EditorSyntaxHighlighter",
+  "EditorTranslationParserPlugin",
+  "EditorUndoRedoManager",
+  "EditorVCSInterface",
+  "Engine",
+  "EngineDebugger",
+  "FileAccess",
+  "FileSystemDock",
+  "GDExtensionManager",
+  "Geometry2D",
+  "Geometry3D",
+  "Input",
+  "InputMap",
+  "JNISingleton",
+  "JSONRPC",
+  "JavaClassWrapper",
+  "JavaScriptBridge",
+  "MainLoop",
+  "MovieWriter",
+  "NativeMenu",
+  "NavigationServer2D",
+  "NavigationServer3D",
+  "OS",
+  "OpenXRAPIExtension",
+  "OpenXRBindingModifierEditor",
+  "OpenXRCompositionLayer",
+  "OpenXRExtensionWrapper",
+  "OpenXRExtensionWrapperExtension",
+  "OpenXRHand",
+  "OpenXRIPBinding",
+  "OpenXRInteractionProfile",
+  "OpenXRInteractionProfileEditorBase",
+  "OpenXRInteractionProfileMetadata",
+  "OpenXRInterface",
+  "OpenXRSpatialAnchorCapability",
+  "OpenXRSpatialCapabilityConfigurationBaseHeader",
+  "OpenXRSpatialComponentBounded2DList",
+  "OpenXRSpatialComponentBounded3DList",
+  "OpenXRSpatialComponentData",
+  "OpenXRSpatialContextPersistenceConfig",
+  "OpenXRSpatialEntityExtension",
+  "OpenXRSpatialEntityTracker",
+  "OpenXRSpatialMarkerTrackingCapability",
+  "OpenXRSpatialPlaneTrackingCapability",
+  "PackedDataContainerRef",
+  "Performance",
+  "PhysicsDirectBodyState2D",
+  "PhysicsDirectBodyState2DExtension",
+  "PhysicsDirectBodyState3D",
+  "PhysicsDirectBodyState3DExtension",
+  "PhysicsServer2D",
+  "PhysicsServer3D",
+  "PhysicsServer3DExtension",
+  "ProjectSettings",
+  "RenderSceneBuffersRD",
+  "RenderingDevice",
+  "RenderingServer",
+  "ResourceImporter",
+  "ResourceImporterCSVTranslation",
+  "ResourceImporterDynamicFont",
+  "ResourceImporterImageFont",
+  "ResourceImporterLayeredTexture",
+  "ResourceImporterOBJ",
+  "ResourceImporterSVG",
+  "ResourceImporterScene",
+  "ResourceImporterTexture",
+  "ResourceLoader",
+  "ResourceSaver",
+  "ResourceUID",
+  "SceneState",
+  "SceneTree",
+  "ScriptCreateDialog",
+  "ScriptEditor",
+  "ScriptEditorBase",
+  "ScriptLanguageExtension",
+  "TLSOptions",
+  "TileData",
+  "TranslationServer",
+  "TreeItem",
+  "UndoRedo",
+  "WebXRInterface",
+  "WorkerThreadPool",
+  "XRServer"
  ]
 }

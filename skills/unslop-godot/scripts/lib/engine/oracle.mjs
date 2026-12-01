@@ -43,24 +43,36 @@ const CANDIDATES = [
   '/snap/bin/godot',
 ];
 
+// `--version` exits before the engine opens a window, but it gets a home of its own like every other run.
 function versionOf(bin) {
-  const r = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 20_000 });
-  if (r.error || r.status !== 0) return null;
-  const m = /^(\d+\.\d+(?:\.\d+)?)\.([a-z]+\d*)/.exec(r.stdout.trim());
-  return m ? { full: r.stdout.trim().split('\n')[0], version: m[1], channel: m[2] } : null;
+  const home = mkdtempSync(join(tmpdir(), 'unslop-home-'));
+  try {
+    const r = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 20_000, env: { ...process.env, ...isolatedEnv(home) } });
+    if (r.error) return { why: `could not run it: ${r.error.code ?? r.error.message}` };
+    if (r.status !== 0) return { why: `--version exited with ${r.status ?? r.signal}` };
+    const m = /^(\d+\.\d+(?:\.\d+)?)\.([a-z]+\d*)/.exec(r.stdout.trim());
+    return m ? { full: r.stdout.trim().split('\n')[0], version: m[1], channel: m[2] } : { why: `unrecognised version text: ${r.stdout.trim().slice(0, 40)}` };
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 }
 
-/** Every Godot binary found, newest first, with its version. */
-export function findGodotBinaries({ explicit } = {}) {
+/**
+ * Every Godot binary found, with its version. `onSkip(path, why)` hears about a file that is not
+ * a usable engine. `search: false` looks at `explicit` and the environment variables only.
+ */
+export function findGodotBinaries({ explicit, onSkip, search = true } = {}) {
   const paths = [];
   if (explicit) paths.push(explicit);
   for (const key of ['UNSLOP_GODOT', 'GODOT', 'GODOT4']) if (process.env[key]) paths.push(process.env[key]);
-  const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['godot', 'godot4'], { encoding: 'utf8' });
-  if (which.status === 0) paths.push(...which.stdout.split('\n').filter(Boolean));
-  paths.push(...CANDIDATES);
-  const cache = join(homedir(), '.cache', 'unslop-godot', 'godot');
-  if (existsSync(cache)) {
-    for (const d of readdirSync(cache)) paths.push(join(cache, d, 'Godot.app', 'Contents', 'MacOS', 'Godot'), join(cache, d, 'godot'));
+  if (search) {
+    const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['godot', 'godot4'], { encoding: 'utf8' });
+    if (which.status === 0) paths.push(...which.stdout.split('\n').filter(Boolean));
+    paths.push(...CANDIDATES);
+    const cache = join(homedir(), '.cache', 'unslop-godot', 'godot');
+    if (existsSync(cache)) {
+      for (const d of readdirSync(cache)) paths.push(join(cache, d, 'Godot.app', 'Contents', 'MacOS', 'Godot'), join(cache, d, 'godot'));
+    }
   }
   const found = [];
   const seen = new Set();
@@ -68,7 +80,8 @@ export function findGodotBinaries({ explicit } = {}) {
     if (seen.has(p) || !existsSync(p)) continue;
     seen.add(p);
     const v = versionOf(p);
-    if (v) found.push({ path: p, ...v });
+    if (v.why) onSkip?.(p, v.why);
+    else found.push({ path: p, ...v });
   }
   return found;
 }
@@ -102,18 +115,115 @@ export function makeSandbox(root) {
  */
 export const SAFE_FLAGS = ['--headless', '--audio-driver', 'Dummy', '--xr-mode', 'off'];
 
-/** Runs the engine with SAFE_FLAGS first. Callers pass only what is specific to their run. */
-export function runGodot(bin, args, { cwd, timeoutMs = 120_000 } = {}) {
+/**
+ * The environment that gives an engine run a home of its own. On macOS every launch of the
+ * Godot app goes through AppKit's window restoration, and a launch that dies leaves "Godot
+ * quit unexpectedly while reopening windows" for the next one: a native dialog that holds a
+ * headless run until somebody clicks it, then the next run meets it again (measured on
+ * macOS 27.2 with Godot 4.2.2 and 4.7.2). The saved state is per user, so a run that has its
+ * own home can neither read nor leave that state, and `user://` stays out of the real
+ * Library as well. `NSHomeDirectory()` ignores HOME and obeys CFFIXED_USER_HOME, so both are set.
+ */
+export function isolatedEnv(home, platform = process.platform) {
+  const env = {
+    HOME: home,
+    CFFIXED_USER_HOME: home,
+    XDG_DATA_HOME: join(home, '.local', 'share'),
+    XDG_CONFIG_HOME: join(home, '.config'),
+    XDG_CACHE_HOME: join(home, '.cache'),
+  };
+  if (platform === 'win32') {
+    Object.assign(env, { USERPROFILE: home, APPDATA: join(home, 'AppData', 'Roaming'), LOCALAPPDATA: join(home, 'AppData', 'Local') });
+  }
+  return env;
+}
+
+// An engine run that crashes is a sign that something is wrong with the probe or the build.
+// Starting more of them only piles up crash reports, so the first crash ends engine use for
+// this process: every later run is refused with a plain message.
+export const MAX_CRASHES = 1;
+const health = { crashes: 0 };
+
+export function resetEngineHealth() {
+  health.crashes = 0;
+}
+
+const CRASH_RE = /handle_crash: Program crashed|CrashHandlerException/;
+
+const LIVE = new Set();
+let reaperInstalled = false;
+
+/** Signal the engine and anything it started: on POSIX each run is its own process group. */
+function signalTree(child, signal) {
+  try {
+    if (process.platform !== 'win32') process.kill(-child.pid, signal);
+    else child.kill(signal);
+  } catch {
+    try { child.kill(signal); } catch { /* already gone */ }
+  }
+}
+
+/** An engine process must never outlive the tool that started it. */
+function installReaper() {
+  if (reaperInstalled) return;
+  reaperInstalled = true;
+  const reap = () => { for (const child of LIVE) signalTree(child, 'SIGKILL'); };
+  process.on('exit', reap);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.once(sig, () => { reap(); process.kill(process.pid, sig); });
+  }
+}
+
+/**
+ * Runs the engine with SAFE_FLAGS first and a home of its own. Callers pass only what is
+ * specific to their run. Resolves with { code, signal, out, timedOut, crashed, refused }.
+ * A run that exceeds `timeoutMs` is asked to quit (SIGTERM) and killed `killGraceMs` later.
+ */
+export function runGodot(bin, args, { cwd, timeoutMs = 120_000, env, isolate = true, killGraceMs = 3000 } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(bin, [...SAFE_FLAGS, ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (health.crashes >= MAX_CRASHES) {
+      resolve({ code: -1, signal: null, out: 'The engine crashed earlier in this run, so no more engine runs are started.', timedOut: false, crashed: false, refused: true });
+      return;
+    }
+    installReaper();
+    const home = isolate ? mkdtempSync(join(tmpdir(), 'unslop-home-')) : null;
+    const childEnv = { ...process.env, ...(home ? isolatedEnv(home) : {}), ...env };
+    const child = spawn(bin, [...SAFE_FLAGS, ...args], { cwd, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+    LIVE.add(child);
     let out = '';
     const take = (d) => { out += d.toString('utf8'); };
     child.stdout.on('data', take);
     child.stderr.on('data', take);
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.on('close', (code) => { clearTimeout(timer); resolve({ code, out, timedOut }); });
-    child.on('error', (err) => { clearTimeout(timer); resolve({ code: -1, out: String(err), timedOut: false }); });
+    let settled = false;
+    let killer = null;
+    let drain = null;
+    const settle = (code, signal, failure) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(killer);
+      clearTimeout(drain);
+      signalTree(child, 'SIGKILL');
+      LIVE.delete(child);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      if (home) rmSync(home, { recursive: true, force: true });
+      const crashed = !failure && (CRASH_RE.test(out) || (!!signal && !timedOut));
+      if (crashed) health.crashes++;
+      resolve({ code, signal, out: failure ?? out, timedOut, crashed, refused: false });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      signalTree(child, 'SIGTERM');
+      killer = setTimeout(() => signalTree(child, 'SIGKILL'), killGraceMs);
+    }, timeoutMs);
+    child.on('exit', (code, signal) => {
+      // Something the engine started can hold the pipes open after it has gone; do not wait for it.
+      drain = setTimeout(() => settle(code, signal), 1000);
+    });
+    child.on('close', (code, signal) => settle(code, signal));
+    child.on('error', (err) => settle(-1, null, String(err)));
   });
 }
 
@@ -184,6 +294,8 @@ export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000
     return {
       ...parseOracleOutput(checked.out, { autoloads: autoloadNames(projectRoot) }),
       timedOut: imported.timedOut || checked.timedOut,
+      crashed: imported.crashed || checked.crashed,
+      refused: imported.refused || checked.refused,
       ms: Date.now() - started,
       raw: checked.out,
       sandbox: keep ? sandbox.root : null,
