@@ -9,6 +9,9 @@
 // `severity` is error | warning | advisory (E / W / A in the catalog).
 // `tier` is auto | review | manual: who may apply the fix.
 // `confidence` is high | medium | context | judgment.
+// `cascades: true` says that the fix can uncover more findings of the same rule further down
+// (`var a := n` becomes `var a = n`, and a later `var z := a` is now refused). `fix` judges such a
+// rule by where the passes end up, not by each pass.
 
 const REGISTRY = new Map();
 

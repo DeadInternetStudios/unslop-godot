@@ -34,6 +34,26 @@ defineRule({
   },
 });
 
+// A rule whose fix uncovers findings further down: `<id>_a` is fixed to `<id>_b`, and while no
+// `<id>_a` is left, every `<id>_x` is a finding (with a fix to `<id>_y` when `fixX` is set).
+function cascadeRule(id, { cascades, fixX }) {
+  const word = id.toLowerCase();
+  defineRule({
+    id, family: 'Z', title: 'test: a fix that uncovers findings below it', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only', cascades,
+    check(ctx, rule) {
+      const names = ctx.nodes('Name');
+      const hasA = names.some((n) => n.name === `${word}_a`);
+      for (const n of names) {
+        if (n.name === `${word}_a`) ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: `${word}_b` }] } });
+        else if (n.name === `${word}_x` && !hasA) ctx.report(rule, { node: n, message: 'test', fix: fixX ? { tier: 'auto', edits: [{ s: n.s, e: n.e, text: `${word}_y` }] } : undefined });
+      }
+    },
+  });
+}
+cascadeRule('Z903', { cascades: true, fixX: true });
+cascadeRule('Z904', { cascades: false, fixX: true });
+cascadeRule('Z905', { cascades: true, fixX: false });
+
 const SLOP = 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
 const FIXED = 'extends CharacterBody2D\n\n@export var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
 
@@ -242,6 +262,34 @@ test('fixing a base class may reveal more to fix; a second pass takes them', () 
   assert.ok(result.passes >= 2);
   assert.equal(read(root, 'e.gd'), 'extends CharacterBody2D\n\nfunc _ready():\n\tvar t = randf_range(0, 1)\n\tprint(t)\n');
   assert.equal(result.reverted.length, 0);
+});
+
+const cascadeText = (word) => `extends Node\n\nfunc _ready():\n\t${word}_a\n\t${word}_x\n\t${word}_x\n`;
+
+test('a rule that cascades may find more after a pass, if the passes end no worse', () => {
+  const root = makeProject({ 'c.gd': cascadeText('z903') }, { git: true });
+  const result = applyFixes(root, { only: ['Z903'] });
+  assert.equal(result.reverted.length, 0);
+  assert.equal(read(root, 'c.gd'), 'extends Node\n\nfunc _ready():\n\tz903_b\n\tz903_y\n\tz903_y\n');
+  assert.ok(result.passes >= 2);
+});
+
+test('a rule that does not cascade is put back when a pass makes it fire more often', () => {
+  const root = makeProject({ 'c.gd': cascadeText('z904') }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, { only: ['Z904'] });
+  assert.deepEqual(snapshot(root), before);
+  assert.match(result.reverted[0].reason, /Z904 fires more often after the fix than before/);
+});
+
+test('a rule that cascades is put back when the passes end with more findings than they began with', () => {
+  const root = makeProject({ 'c.gd': cascadeText('z905') }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, { only: ['Z905'] });
+  assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(result.files, []);
+  assert.match(result.reverted[0].reason, /Z905 fires more often after the fix than before/);
+  assert.equal(result.applied.length, 0);
 });
 
 test('only the chosen tiers are applied', () => {

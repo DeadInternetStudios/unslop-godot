@@ -19,6 +19,7 @@ import { chmodSync, readFileSync, renameSync, statSync, writeFileSync } from 'no
 import { relative, sep } from 'node:path';
 import { scanProject } from '../engine/scan.mjs';
 import { openProject, toRes } from '../project/project.mjs';
+import { getRule } from '../rules/registry.mjs';
 import { backupCovers, createBackup, rawHashes } from './backup.mjs';
 import { gitState } from './git.mjs';
 import { planFixes } from './plan.mjs';
@@ -30,6 +31,9 @@ function byFile(findings, rels) {
 }
 
 const count = (findings, id) => findings.filter((f) => f.id === id).length;
+
+/** A pass may uncover more findings of a rule that cascades; only the end result has to be no worse. */
+const judgedPerPass = (ids) => new Set([...ids].filter((id) => !getRule(id)?.cascades));
 const overlaps = (range, r) => range[0] <= r.end && r.start <= range[1];
 
 /**
@@ -144,7 +148,7 @@ export function applyFixes(root, options = {}) {
         findingsBefore: before.get(f.rel),
         findingsAfter: after.get(f.rel),
         groups: f.groups,
-        fixedIds: new Set(f.applied.map((a) => a.id)),
+        fixedIds: judgedPerPass(f.applied.map((a) => a.id)),
       });
       if (why) {
         overlay.set(f.abs, f.before);
@@ -161,6 +165,20 @@ export function applyFixes(root, options = {}) {
     }
   }
   if (!settled) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
+
+  // A rule that cascades is judged by where the passes ended up: a file that ends with more
+  // findings of such a rule than it started with goes back to what it was.
+  let putBack = false;
+  for (const [rel, ids] of fixedIds) {
+    const abs = [...original.keys()].find((a) => relative(root, a).split(sep).join('/') === rel);
+    const inFile = (findings, id) => count(findings.filter((f) => f.file === rel), id);
+    const worse = [...ids].find((id) => getRule(id)?.cascades && inFile(report.findingsAfter, id) > inFile(report.findingsBefore, id));
+    if (!abs || !worse) continue;
+    overlay.set(abs, original.get(abs));
+    report.reverted.push({ file: rel, reason: `${worse} fires more often after the fix than before`, ids: [...ids].sort() });
+    putBack = true;
+  }
+  if (putBack) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
 
   for (const [abs, text] of overlay) {
     const was = original.get(abs);

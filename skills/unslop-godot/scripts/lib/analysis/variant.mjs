@@ -15,12 +15,20 @@
 //   * an operator with a Variant operand, except `and`/`or` (always bool); `%` too, unless
 //     its left side is a String (`"a %s" % v` is a String from 4.7 on and a Variant before)
 //   * a call on a Variant that has no class hint: a parameter, a variable that `:=` failed
-//     on, the result of another Variant expression (`p.ws.get_ready_state()`)
+//     on (when nothing was behind the value, see below), the result of another Variant
+//     expression (`p.ws.get_ready_state()`)
 //   * a call on an untyped variable whose initializer gave it a class hint, when that class
 //     has no such method (`var n = $Enemy` then `n.take_damage(1)`)
 //   * `load()`: it promises a Resource, so `load("a.tscn").instantiate()` is a Variant
 //     (`preload()` keeps the exact type)
 //   * `null` itself, and a constant container read with a key that varies
+//
+// A variable whose `:=` is refused is not always a Variant afterwards. When the value had a class
+// behind it (`var n = Node.new()` then `var a := n`, or a call to a function without `->` that
+// returns a node) Godot reports the error and types the variable with that class anyway: `a.name`
+// is a StringName, `var z := a` is accepted. When nothing was behind it (a parameter, `d["k"]`,
+// `clamp(...)`, `null`) the variable is a Variant and every line that builds on it is refused too.
+// Measured on 4.2.2 and 4.7.2, docs/phase0.md section 3c.
 //
 // This module answers only "certainly Variant". Everything it is not sure about is
 // null, so a rule built on it stays quiet instead of guessing.
@@ -32,7 +40,8 @@ const tick = (s) => `\`${s}\``;
 const isUntyped = (decl) => !!decl && (decl.type === 'VarDecl' || decl.type === 'Param') && !decl.typeRef && !decl.inferred && !decl.isConst;
 const isAnnotatedVariant = (decl) => !!decl && decl.typeRef?.name === 'Variant' && !decl.typeRef.args?.length;
 
-const leaf = (node, because, confidence = 'high') => ({ node, because, confidence });
+/** `maybeClass`: Godot may know a class for this Variant (a function without `->` whose `return` statements agree on one). */
+const leaf = (node, because, confidence = 'high', maybeClass = false) => (maybeClass ? { node, because, confidence, maybeClass } : { node, because, confidence });
 const lower = (r, confidence) => (r && confidence === 'medium' ? { ...r, confidence: 'medium' } : r);
 
 /** The numbers and vectors `%` computes a remainder of. */
@@ -97,15 +106,37 @@ export class Variants {
   declared(e, decl) {
     if (isUntyped(decl)) return leaf(e, decl.type === 'Param' ? 'is a parameter without a type, so it is a Variant' : 'is declared without a type, so it is a Variant');
     if (isAnnotatedVariant(decl)) return leaf(e, 'is declared as `Variant`');
-    // `var a := <Variant>` is refused, and the engine goes on treating `a` as a Variant: every
-    // line that builds on it is refused too (measured on the demo projects, docs/phase0.md 3c).
+    // `var a := <Variant>` is refused. When nothing was behind the value, `a` stays a Variant and
+    // every line that builds on it is refused too. When a class was behind it, `a` has that class.
     if (decl?.type === 'VarDecl' && decl.inferred && !decl.isConst && decl.init && !this.open.has(decl)) {
       this.open.add(decl);
       const inner = this.initializer(decl.init);
+      const bare = inner && this.noClass(decl.init);
       this.open.delete(decl);
-      if (inner) return leaf(e, 'was declared with `:=` from a Variant value, so it is a Variant too', inner.confidence);
+      if (bare) return leaf(e, 'was declared with `:=` from a Variant value, so it is a Variant too', inner.confidence);
     }
     return null;
+  }
+
+  /**
+   * Is `e` a Variant with no class behind it, so that a variable declared from it with `:=`
+   * stays a Variant? Only what was measured counts; when unsure the answer is no, and the
+   * lines below that variable are left alone.
+   */
+  noClass(e) {
+    switch (e?.type) {
+      case 'Literal': return e.kind === 'null';
+      case 'Name': return this.hintless(e);
+      case 'Index':
+      case 'Binary':
+      case 'Unary':
+      case 'Attr':
+      case 'Call': {
+        const r = this.of(e);
+        return !!r && !r.maybeClass;
+      }
+      default: return false;
+    }
   }
 
   loopVariable(e, loop) {
@@ -145,7 +176,7 @@ export class Variants {
     if (loaded) return loaded;
     if (!hit || !recv) return null;
     if (hit.source === 'script') {
-      if (hit.kind === 'var') return isUntyped(hit.node) || isAnnotatedVariant(hit.node) ? leaf(e, 'is declared without a type in its script, so it is a Variant') : null;
+      if (hit.kind === 'var') return isUntyped(hit.node) || isAnnotatedVariant(hit.node) ? leaf(e, 'is declared without a type in its script, so it is a Variant', 'high', isUntyped(hit.node)) : null;
       return null;
     }
     if (hit.kind) return hit.source === 'native' && hit.kind === 'property' && hit.type === 'Variant' ? leaf(e, `is a Variant property of ${tick(hit.owner)}`) : null;
@@ -177,7 +208,7 @@ export class Variants {
     return ref.kind === 'for';
   }
 
-  /** A Variant that Godot has nothing to hint a class for: bare, declared `Variant`, or left Variant by a failed `:=`. */
+  /** A Variant that Godot has nothing to hint a class for: bare, declared `Variant`, or left Variant by a failed `:=` that had no class behind it. */
   hintless(obj) {
     if (this.bareVariant(obj)) return true;
     const ref = obj?._ref;
@@ -185,7 +216,13 @@ export class Variants {
     const decl = ref.kind === 'member' ? (ref.hit?.source === 'script' && ref.hit.kind === 'var' ? ref.hit.node : null) : ref.decl;
     if (!decl) return false;
     if (decl.type === 'Param') return isAnnotatedVariant(decl);
-    return decl.type === 'VarDecl' && (decl.inferred || isAnnotatedVariant(decl));
+    if (decl.type !== 'VarDecl') return false;
+    if (isAnnotatedVariant(decl)) return true;
+    if (!decl.inferred || decl.isConst || !decl.init || this.open.has(decl)) return false;
+    this.open.add(decl);
+    const bare = this.noClass(decl.init);
+    this.open.delete(decl);
+    return bare;
   }
 
   call(e) {
@@ -252,7 +289,7 @@ export class Variants {
     if (!hit) return null;
     if (hit.source === 'script') {
       if (hit.kind !== 'func' || !hit.node || hit.node.bodiless) return null;
-      return hit.node.ret ? null : leaf(e, 'has no return type, so it returns a Variant');
+      return hit.node.ret ? null : leaf(e, 'has no return type, so it returns a Variant', 'high', true);
     }
     if (hit.source === 'native' && hit.kind === 'method' && hit.returns === 'Variant') return leaf(e, 'returns a Variant');
     return null;
