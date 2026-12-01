@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://empty.tscn" id="1_zzz"]
+[ext_resource type="Script" path="res://holder.gd" id="2_zzz"]
+
+[node name="Holder" type="Node"]
+script = ExtResource("2_zzz")
+
+[node name="Child" parent="." instance=ExtResource("1_zzz")]

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://enemy.tscn" id="1_aaa"]
+
+[node name="Level" type="Node2D"]
+
+[node name="Enemy" parent="." instance=ExtResource("1_aaa")]
+
+[node name="Weapon" type="Node2D" parent="Enemy"]

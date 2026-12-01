@@ -9,5 +9,6 @@ import './d-delta.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';
 import './scene-rules.mjs';
+import './path-rules.mjs';
 
 export { allRules, getRule, idMatches } from './registry.mjs';
