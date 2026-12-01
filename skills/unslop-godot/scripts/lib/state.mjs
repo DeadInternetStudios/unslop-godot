@@ -13,6 +13,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sha1 } from './project/text-file.mjs';
 
 export const STATE_FILE = join('.unslop', 'state.json');
 export const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
@@ -121,6 +122,9 @@ export function recordFixes(project, fixResult, { now = new Date() } = {}) {
     for (const a of fixResult.applied) {
       s.fixes.push({ at: now.toISOString(), file: a.file, id: a.id, line: a.line, message: a.message, note: a.note ?? null, tier: a.tier });
     }
+    // What each file held right after the fix, so that the report can tell a file nobody touched since.
+    s.fixedFiles = { ...(s.fixedFiles ?? {}) };
+    for (const f of fixResult.files ?? []) s.fixedFiles[f.rel] = sha1(f.after);
     return s;
   });
 }

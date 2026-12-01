@@ -5,6 +5,7 @@
 // Written so that a model that has never seen the project can hand it to its user as it is:
 // fixes first, one sentence each, and always the line that says how much of this was verified.
 
+import { toRes } from './project/project.mjs';
 import { compareWithBaseline, fingerprint } from './state.mjs';
 import { documentJson, findingJson, verificationLevel } from './schema.mjs';
 
@@ -73,12 +74,16 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
   const fixed = [];
   if (diff) fixed.push(...diff.fixed.map((b) => ({ id: b.id, file: b.file, line: b.line, message: b.message, note: b.note, tier: b.tier })));
   // What `fix` wrote counts even when the first scan was cut short or never happened.
+  const untouchedSinceFix = (rel) => live?.fixedFiles?.[rel] !== undefined && project.fileAt(toRes(rel))?.hash === live.fixedFiles[rel];
   const seen = new Map();
   for (const f of fixed) seen.set(`${f.id}|${f.file}|${f.message}`, (seen.get(`${f.id}|${f.file}|${f.message}`) ?? 0) + 1);
   for (const f of live?.fixes ?? []) {
     const key = `${f.id}|${f.file}|${f.message}`;
     if (seen.get(key) > 0) { seen.set(key, seen.get(key) - 1); continue; }
-    if (diff && !baseline.omitted) continue; // the diff saw the whole "before" and this one is not gone from it
+    // The first scan saw the whole "before", so a fix that is not gone from it was undone (a restore,
+    // an edit) ... unless the file is exactly what `fix` left. Then a fix of a later pass counts too:
+    // a mistake that the first fix uncovered was never in the "before".
+    if (diff && !baseline.omitted && !untouchedSinceFix(f.file)) continue;
     fixed.push({ id: f.id, file: f.file, line: f.line, message: f.message, note: f.note, tier: f.tier });
   }
 

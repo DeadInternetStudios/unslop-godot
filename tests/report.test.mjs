@@ -149,6 +149,38 @@ test('the tool\'s own fixes are on the record, and the report says so', async ()
   assert.ok(!r2.out.includes('were not in the first scan'), 'nothing new came in');
 });
 
+// `var a := n` is refused, yet a RigidBody2D is behind `n`, so Godot types `a` and accepts `var z := a`.
+// The fix writes `=`, and only then is `var z := a` refused: a mistake the first scan never saw.
+const CASCADE = 'extends Node\n\nfunc _ready():\n\tvar n = RigidBody2D.new()\n\tvar a := n\n\tvar z := a\n\tprint(z)\n';
+
+test('a fix of a mistake that the first fix uncovered is in the report, so every change is', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  const r1 = await runCli(['fix', root, '--backup', '--no-color']);
+  assert.equal(r1.code, 0, r1.err);
+  assert.match(readFileSync(join(root, 'a.gd'), 'utf8'), /var a = n\n\tvar z = a\n/);
+  assert.equal(state(root).session.baseline.findings.length, 1, 'the first scan saw one mistake');
+  const r2 = await runCli(['report', root]);
+  assert.match(r2.out, /\*\*Fixed \(2\)\*\*\n- a\.gd:5: .*\[T001\]\n- a\.gd:6: .*\[T001\]/);
+});
+
+test('a file put back by restore has nothing fixed in it, even a fix that was never in the first scan', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  await runCli(['fix', root, '--backup', '--no-color']);
+  const back = await runCli(['restore', root]);
+  assert.equal(back.code, 0, back.err);
+  assert.equal(readFileSync(join(root, 'a.gd'), 'utf8'), CASCADE);
+  const r2 = await runCli(['report', root]);
+  assert.ok(!r2.out.includes('**Fixed'), r2.out);
+});
+
+test('a file edited after the fix is judged by the first scan again', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  await runCli(['fix', root, '--backup', '--no-color']);
+  writeFileSync(join(root, 'a.gd'), CASCADE.replace('var z := a', 'var z = a').replace('var a := n', 'var a := n as RigidBody2D'));
+  const r2 = await runCli(['report', root]);
+  assert.match(r2.out, /\*\*Fixed \(1\)\*\*\n- a\.gd:5: .*\[T001\]/, 'only what the first scan had is gone');
+});
+
 test('a dry run leaves nothing on the record', async () => {
   const root = project({ 'a.gd': OLD });
   await runCli(['fix', root, '--dry-run']);
