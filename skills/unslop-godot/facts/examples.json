@@ -447,6 +447,77 @@
         ]
       }
     },
+    "S001": {
+      "file": "item.gd",
+      "line": 2,
+      "code": [
+        "class_name Item",
+        "extends Node"
+      ],
+      "message": "`Item` extends `Node` but never uses the scene tree (no tree callbacks, no children, no node paths), and shop.gd:6 creates it with `.new()` without adding it to a scene. A node made that way is not freed on its own, so each one lives until something calls `free()`.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/best_practices/node_alternatives.html"
+      ],
+      "fix": {
+        "tier": "none",
+        "before": [],
+        "after": [],
+        "note": "If it only holds values or logic, `extends RefCounted` is freed automatically, and `extends Resource` can also be saved and edited in the inspector. Check first that nothing calls `add_child()`, `queue_free()` or `get_node()` on its instances. Offer this to the owner; it is a design choice."
+      }
+    },
+    "S002": {
+      "file": "game.gd",
+      "line": 1,
+      "code": [
+        "extends Node"
+      ],
+      "message": "The autoload `Game` has 465 lines, 22 functions and 1 variables. An autoload this size usually holds more than one job.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/best_practices/autoloads_versus_regular_nodes.html"
+      ],
+      "fix": {
+        "tier": "none",
+        "before": [],
+        "after": [],
+        "note": "Keep in the autoload what has no scene of its own (saving, settings, an event bus). Move state that belongs to a level or a character into that scene's script, and split unrelated jobs into separate scripts or resources. Offer this to the owner; it is a design choice."
+      }
+    },
+    "S003": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "@onready var hud = $\"../../HUD\""
+      ],
+      "message": "`$\"../../HUD\"` climbs 2 levels up the tree. The script only works while the tree has exactly this shape: moving the node or using the scene elsewhere breaks it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/best_practices/scene_organization.html"
+      ],
+      "fix": {
+        "tier": "none",
+        "before": [],
+        "after": [],
+        "note": "Have the parent hand this script the node (an `@export var` set in the inspector), or use a group or a `%UniqueName` inside the scene. Offer this to the owner; it is a design choice."
+      }
+    },
+    "S004": {
+      "file": "bad.gd",
+      "line": 12,
+      "code": [
+        "func _process(delta):",
+        "\tif health != last_health:",
+        "\t\tprint(\"changed\")"
+      ],
+      "message": "`health != last_health` in `_process()` compares a value with the copy kept from the last frame to find out that it changed. That check runs every frame to notice something that happens now and then.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/gdscript_basics.html#signals"
+      ],
+      "fix": {
+        "tier": "none",
+        "before": [],
+        "after": [],
+        "note": "Emit a signal where the value changes (a setter on the variable: `var health: int = 100: set(v): health = v; health_changed.emit(v)`) and connect the code that reacts to it. Offer this to the owner; it changes how two parts talk."
+      }
+    },
     "T001": {
       "file": "bad-calls.gd",
       "line": 11,
@@ -594,6 +665,25 @@
         "before": [],
         "after": [],
         "note": "Rename it (and the calls to it) to a name of your own, for example `client_connect`. Keep the engine's `connect()` for the engine."
+      }
+    },
+    "T027": {
+      "file": "game.gd",
+      "line": 1,
+      "code": [
+        "class_name Game",
+        "extends Node"
+      ],
+      "message": "This script is the autoload `Game`, and the autoload name already is a global name for it. Declaring `class_name Game` as well is an error: \"Class \"Game\" hides an autoload singleton.\" The script does not load.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/singletons_autoload.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "class_name Game"
+        ],
+        "after": []
       }
     },
     "U001": {

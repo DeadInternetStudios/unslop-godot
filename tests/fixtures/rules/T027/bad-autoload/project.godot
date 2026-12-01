@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+
+[autoload]
+
+Game="*res://game.gd"
+Settings="*res://settings.gd"
+Music="*res://music_real.gd"

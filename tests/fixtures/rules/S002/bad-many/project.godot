@@ -1,0 +1,21 @@
+config_version=5
+
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+
+[autoload]  ;~ S002
+
+Game="*res://game.gd"
+Audio="*res://audio.gd"
+Save="*res://save.gd"
+Settings="*res://settings.gd"
+Bus="*res://bus.gd"
+Net="*res://net.gd"
+Input2="*res://input2.gd"
+Debug="*res://debug.gd"
+Router="*res://router.gd"
+Pool="*res://pool.gd"
+Quality="*res://quality.gd"
+Effects="*res://effects.gd"

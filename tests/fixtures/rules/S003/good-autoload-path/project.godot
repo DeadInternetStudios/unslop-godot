@@ -1,0 +1,10 @@
+config_version=5
+
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+
+[autoload]
+
+Globals="*res://globals.gd"

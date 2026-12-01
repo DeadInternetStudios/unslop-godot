@@ -43,6 +43,7 @@ const MATCHERS = {
   A002: /Too (?:few|many) arguments/,
   T009: /redefined \(original in native class|already exists in parent class/,
   T019: /overrides a method from native class/,
+  T027: /hides a (?:native class|built-in type|global script class|autoload singleton)/,
 };
 
 const args = process.argv.slice(2);
