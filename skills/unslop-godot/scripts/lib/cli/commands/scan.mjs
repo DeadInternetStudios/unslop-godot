@@ -1,9 +1,9 @@
 import { scanProject } from '../../engine/scan.mjs';
-import { planFixes } from '../../fix/plan.mjs';
 import { parseArgs } from '../args.mjs';
+import { renderChanges } from '../changes.mjs';
 import { openFromArgs } from '../context.mjs';
 import { formatText, pluralize, useColor } from '../format.mjs';
-import { fixCount, renderPlan } from './fix.mjs';
+import { previewEntries } from './fix.mjs';
 
 export async function scan(argv, { preview = false } = {}) {
   const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color'], multi: ['only', 'skip'] });
@@ -15,10 +15,10 @@ export async function scan(argv, { preview = false } = {}) {
   } else {
     process.stdout.write(`${formatText(result, ctx, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short })}\n`);
     if ((preview || args.opts.preview) && !args.opts.short) {
-      const plan = planFixes(result.findings, project, { tiers: ['auto'] });
-      const n = fixCount(plan);
+      const entries = previewEntries(project, result.findings);
+      const n = entries.reduce((sum, e) => sum + e.labels.length, 0);
       if (n) {
-        process.stdout.write(`\nThe ${pluralize(n, 'safe fix', 'safe fixes')} would change this (nothing is written):\n\n${renderPlan(plan, { colorize })}\n`);
+        process.stdout.write(`\nThe ${pluralize(n, 'safe fix', 'safe fixes')} would change this (nothing is written):\n\n${renderChanges(entries, { colorize })}\n`);
       }
     }
   }

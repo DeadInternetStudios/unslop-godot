@@ -1,0 +1,217 @@
+// `fix`, the part that must not break a project that loaded before.
+//
+// The plan runs in memory first, in passes. Each pass scans, plans the fixes of the chosen
+// tiers, applies them to an overlay, scans the patched files again, and puts a file back
+// when its patch did harm:
+//   - the same rule still fires on the text the patch wrote,
+//   - a rule it fixed fires more often than before,
+//   - the file parses worse (more syntax errors or statements kept only as tokens).
+// A fix may uncover mistakes that were hidden before (a renamed base class makes its methods
+// visible); that is not harm, and those findings simply show up in the next report.
+// Only the final texts reach the disk, and only through the rails below. After the write the
+// files are scanned once more from disk, and a file that got worse is restored byte for byte.
+//
+// Rails: never addons/, .godot/, *.import, *.uid, project.godot (see plan.mjs); a clean git
+// tree or a backup of the exact current bytes unless --allow-dirty; each file must still be
+// what was scanned; bytes outside the patches are untouched; a second run changes nothing.
+
+import { chmodSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
+import { scanProject } from '../engine/scan.mjs';
+import { openProject, toRes } from '../project/project.mjs';
+import { backupCovers, createBackup, rawHashes } from './backup.mjs';
+import { gitState } from './git.mjs';
+import { planFixes } from './plan.mjs';
+
+function byFile(findings, rels) {
+  const out = new Map(rels.map((r) => [r, []]));
+  for (const f of findings) out.get(f.file)?.push(f);
+  return out;
+}
+
+const count = (findings, id) => findings.filter((f) => f.id === id).length;
+const overlaps = (range, r) => range[0] <= r.end && r.start <= range[1];
+
+/**
+ * Why a patched file is worse than the original, or null.
+ * @param groups  the fixes applied to it, with where their text ended up (omit for a final check)
+ */
+function harm({ before, after, findingsBefore, findingsAfter, groups, fixedIds }) {
+  if (after.health > before.health) return `the patched file has more syntax errors (${after.health} against ${before.health})`;
+  for (const g of groups ?? []) {
+    const still = findingsAfter.find((f) => f.id === g.finding.id && g.newRanges.some((r) => overlaps(f.range, r)));
+    if (still) return `${g.finding.id} still fires at line ${still.line} after its fix`;
+  }
+  for (const id of fixedIds) {
+    if (count(findingsAfter, id) > count(findingsBefore, id)) return `${id} fires more often after the fix than before`;
+  }
+  return null;
+}
+
+export function checkSafety(root, rels, { allowDirty = false, backupFirst = false } = {}) {
+  if (allowDirty) return { ok: true, via: 'allow-dirty' };
+  const git = gitState(root);
+  if (git.repo && !git.dirty) return { ok: true, via: 'clean git tree' };
+  const stamp = backupCovers(root, rawHashes(root, rels));
+  if (stamp) return { ok: true, via: 'backup', backup: stamp };
+  if (backupFirst) {
+    const made = createBackup(root);
+    return { ok: true, via: 'backup', backup: made.stamp, created: true };
+  }
+  return { ok: false, reason: git.repo ? 'dirty' : 'no-git', dirtyFiles: git.files };
+}
+
+export function refusalMessage(safety) {
+  if (safety.reason === 'dirty') {
+    return 'The project has uncommitted changes, so git cannot undo a fix. Commit them, or run `unslop-godot backup` first, or pass --allow-dirty.';
+  }
+  return 'This folder is not under git, so nothing can undo a fix. Run `unslop-godot backup` first (it copies the files a fix may change), or pass --allow-dirty.';
+}
+
+function writeAtomic(abs, text) {
+  const mode = statSync(abs).mode;
+  const tmp = `${abs}.unslop-tmp-${process.pid}`;
+  writeFileSync(tmp, text);
+  chmodSync(tmp, mode);
+  renameSync(tmp, abs);
+}
+
+/** The bytes on disk are exactly this text, so writing text back changes nothing but the patches. */
+function isRoundTrip(abs, text) {
+  try {
+    const raw = readFileSync(abs);
+    return raw.toString('utf8') === text && Buffer.from(text, 'utf8').equals(raw);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param root     the project folder (holds project.godot)
+ * @param options  { tiers, only, skip, godot, scope: Set of relative paths, dryRun, allowDirty,
+ *                   backupFirst, maxPasses, beforeWrite, verifyHook }
+ *                 `beforeWrite` and `verifyHook` exist so the tests can make the world misbehave.
+ * @returns {{ refused, passes, applied, reverted, skipped, files, safety, findingsBefore, findingsAfter }}
+ */
+export function applyFixes(root, options = {}) {
+  const { tiers = ['auto'], only, skip, godot, scope = null, dryRun = false, allowDirty = false, backupFirst = false, maxPasses = 5 } = options;
+  const report = { dryRun, refused: null, passes: 0, applied: [], reverted: [], skipped: [], files: [], safety: null, findingsBefore: [], findingsAfter: [] };
+  const overlay = new Map();
+  const original = new Map();
+  const locked = new Set();
+  const seenSkips = new Set();
+  const fixedIds = new Map(); // rel -> Set of rule ids a fix touched
+  let settled = false;
+
+  for (let pass = 1; pass <= maxPasses && !settled; pass++) {
+    const project = openProject(root, { godot, overlay });
+    const scan = scanProject(project, { only, skip });
+    if (pass === 1) report.findingsBefore = scan.findings;
+    if (pass === 1) {
+      for (const rel of new Set(scan.findings.filter((f) => f.fix?.edits?.length).map((f) => f.file))) {
+        const script = project.scripts.get(toRes(rel));
+        if (script && !isRoundTrip(script.abs, script.src)) {
+          locked.add(rel);
+          report.skipped.push({ file: rel, line: null, id: null, reason: 'it is not plain UTF-8 text, so a fix could change bytes it should not touch' });
+        }
+      }
+    }
+    const candidates = scan.findings.filter((f) => !locked.has(f.file) && (!scope || scope.has(f.file)));
+    const plan = planFixes(candidates, project, { tiers });
+    for (const s of plan.skipped) {
+      const key = `${s.finding.id}|${s.finding.file}|${s.reason}`;
+      if (seenSkips.has(key)) continue;
+      seenSkips.add(key);
+      report.skipped.push({ file: s.finding.file, line: s.finding.line, id: s.finding.id, reason: s.reason });
+    }
+    if (!plan.files.length) { report.findingsAfter = scan.findings; settled = true; break; }
+
+    report.passes = pass;
+    const rels = plan.files.map((f) => f.rel);
+    const before = byFile(scanProject(project, { files: rels }).findings, rels);
+    for (const f of plan.files) {
+      if (!original.has(f.abs)) original.set(f.abs, f.before);
+      overlay.set(f.abs, f.after);
+    }
+    const patched = openProject(root, { godot, overlay });
+    const after = byFile(scanProject(patched, { files: rels }).findings, rels);
+    for (const f of plan.files) {
+      const res = toRes(f.rel);
+      const why = harm({
+        before: project.scripts.get(res),
+        after: patched.scripts.get(res),
+        findingsBefore: before.get(f.rel),
+        findingsAfter: after.get(f.rel),
+        groups: f.groups,
+        fixedIds: new Set(f.applied.map((a) => a.id)),
+      });
+      if (why) {
+        overlay.set(f.abs, f.before);
+        locked.add(f.rel);
+        report.reverted.push({ file: f.rel, reason: why, ids: [...new Set(f.applied.map((a) => a.id))].sort() });
+        continue;
+      }
+      const ids = fixedIds.get(f.rel) ?? new Set();
+      for (const a of f.applied) {
+        ids.add(a.id);
+        report.applied.push({ pass, file: f.rel, id: a.id, line: a.line, message: a.message, note: a.fix.note, tier: a.fix.tier });
+      }
+      fixedIds.set(f.rel, ids);
+    }
+  }
+  if (!settled) report.findingsAfter = scanProject(openProject(root, { godot, overlay }), { only, skip }).findings;
+
+  for (const [abs, text] of overlay) {
+    const was = original.get(abs);
+    if (was !== undefined && was !== text) report.files.push({ rel: relative(root, abs).split(sep).join('/'), abs, before: was, after: text });
+  }
+  report.files.sort((a, b) => a.rel.localeCompare(b.rel));
+  report.applied = report.applied.filter((a) => report.files.some((f) => f.rel === a.file));
+  if (dryRun || !report.files.length) return report;
+
+  const rels = report.files.map((f) => f.rel);
+  const safety = checkSafety(root, rels, { allowDirty, backupFirst });
+  report.safety = safety;
+  if (!safety.ok) {
+    report.refused = { code: safety.reason, message: refusalMessage(safety), dirtyFiles: safety.dirtyFiles ?? [] };
+    return report;
+  }
+
+  options.beforeWrite?.(report);
+  for (const f of report.files) {
+    if (!isRoundTrip(f.abs, f.before)) {
+      report.refused = { code: 'changed', message: `${f.rel} changed since it was scanned, or is not plain UTF-8 text. Nothing was written. Scan again.`, dirtyFiles: [] };
+      return report;
+    }
+  }
+
+  const baseProject = openProject(root, { godot });
+  const baseline = byFile(scanProject(baseProject, { files: rels }).findings, rels);
+  const written = [];
+  try {
+    for (const f of report.files) { writeAtomic(f.abs, f.after); written.push(f); }
+  } catch (err) {
+    for (const f of written) writeAtomic(f.abs, f.before);
+    report.refused = { code: 'write-failed', message: `Writing ${rels.join(', ')} failed (${err.code ?? err.message}). Every file was put back.`, dirtyFiles: [] };
+    report.files = [];
+    report.applied = [];
+    return report;
+  }
+
+  const diskProject = openProject(root, { godot });
+  const onDisk = byFile(scanProject(diskProject, { files: rels }).findings, rels);
+  const forced = new Set(options.verifyHook?.({ files: rels }) ?? []);
+  for (const f of [...report.files]) {
+    const res = toRes(f.rel);
+    const why = forced.has(f.rel)
+      ? 'a check run after the write failed'
+      : harm({ before: baseProject.scripts.get(res), after: diskProject.scripts.get(res), findingsBefore: baseline.get(f.rel), findingsAfter: onDisk.get(f.rel), groups: null, fixedIds: fixedIds.get(f.rel) ?? new Set() });
+    if (!why) continue;
+    writeAtomic(f.abs, f.before);
+    report.reverted.push({ file: f.rel, reason: `${why}; the original was put back`, ids: [...(fixedIds.get(f.rel) ?? [])].sort() });
+    report.files = report.files.filter((x) => x !== f);
+    report.applied = report.applied.filter((a) => a.file !== f.rel);
+  }
+  report.findingsAfter = scanProject(openProject(root, { godot }), { only, skip }).findings;
+  return report;
+}

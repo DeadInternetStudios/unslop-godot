@@ -166,7 +166,7 @@ defineRule({
         ctx.report(rule, {
           s: nameTok.s, e: nameTok.e, confidence: 'context',
           message: `${tick(name)} on ${tick(info.cls)} is the Godot 3 name; Godot 4 calls it ${tick(cand.to)}.`,
-          fix: { tier: 'review', note: cand.note ?? `Rename ${name} to ${cand.to}.`, edits: [{ s: nameTok.s, e: nameTok.e, text: cand.to }] },
+          fix: { tier: info.weak || info.open ? 'review' : 'auto', note: cand.note ?? `Rename ${name} to ${cand.to}.`, edits: [{ s: nameTok.s, e: nameTok.e, text: cand.to }] },
           facts: { from: name, to: cand.to, receiver: info.cls, source: SOURCE },
         });
         return;
@@ -198,6 +198,20 @@ defineRule({
       });
     }
 
+    // funcref(object, "method") is Callable(object, "method").
+    for (const call of ctx.nodes('Call')) {
+      const callee = call.callee;
+      if (callee.type !== 'Name' || callee.name !== 'funcref' || callee._ref?.kind !== 'unknown' || call.args.length !== 2) continue;
+      if (declaredInProject(ctx, 'funcref') || seen.has(`${callee.s}`)) continue;
+      seen.add(`${callee.s}`);
+      ctx.report(rule, {
+        s: callee.s, e: callee.e, confidence: 'high',
+        message: '`funcref(object, "method")` is Godot 3; Godot 4 writes `Callable(object, "method")`.',
+        fix: { tier: 'auto', note: 'Use Callable(object, "method").', edits: [{ s: callee.s, e: callee.e, text: 'Callable' }] },
+        facts: { from: 'funcref', to: 'Callable', source: SOURCE },
+      });
+    }
+
     // Global functions that are gone with no direct replacement.
     for (const call of ctx.nodes('Call')) {
       if (call.callee.type !== 'Name' || call.callee._ref?.kind !== 'unknown') continue;
@@ -216,6 +230,33 @@ defineRule({
 // ---------------------------------------------------------------------------
 // V004: properties
 
+/**
+ * Renamed properties whose value also changed meaning. Renaming alone would compile and then
+ * do something else, so these are never auto fixes. `literals` rewrites the assigned value
+ * when it is a plain literal.
+ */
+const VALUE_CHANGED = {
+  pause_mode: {
+    note: 'Godot 3 pause_mode 0, 1, 2 became process_mode inherit, pausable, always (the numbers are 0, 1, 3). Use the Node.PROCESS_MODE_* constants.',
+    literals: { 0: 'Node.PROCESS_MODE_INHERIT', 1: 'Node.PROCESS_MODE_PAUSABLE', 2: 'Node.PROCESS_MODE_ALWAYS' },
+    modern: /^(?:Node\.)?PROCESS_MODE_[A-Z_]+$/,
+  },
+  autowrap: {
+    note: 'autowrap_mode takes a mode (TextServer.AUTOWRAP_WORD, AUTOWRAP_OFF, ...), not true or false.',
+    literals: { true: 'TextServer.AUTOWRAP_WORD', false: 'TextServer.AUTOWRAP_OFF' },
+    modern: /^TextServer\.AUTOWRAP_[A-Z_]+$/,
+  },
+  wrap_enabled: {
+    note: 'wrap_mode takes a mode (TextEdit.LINE_WRAPPING_BOUNDARY or LINE_WRAPPING_NONE), not true or false.',
+    literals: { true: 'TextEdit.LINE_WRAPPING_BOUNDARY', false: 'TextEdit.LINE_WRAPPING_NONE' },
+    modern: /^TextEdit\.LINE_WRAPPING_[A-Z_]+$/,
+  },
+  syntax_highlighting: { note: 'syntax_highlighter takes a SyntaxHighlighter resource (for example CodeHighlighter.new()), not true.' },
+  icon_align: { note: 'icon_alignment takes a HorizontalAlignment (HORIZONTAL_ALIGNMENT_LEFT, CENTER, RIGHT), not a Godot 3 ALIGN_* value.' },
+  tab_align: { note: 'tab_alignment takes a TabBar.AlignmentMode, not a Godot 3 ALIGN_* value.' },
+  enabled_focus_mode: { note: 'enabled_focus_mode is gone; focus_mode now covers it.' },
+};
+
 defineRule({
   id: 'V004',
   family: 'V',
@@ -228,12 +269,30 @@ defineRule({
   check(ctx, rule) {
     const { tables } = loadRenames();
     const { facts } = ctx;
-    const emit = (nameS, nameE, entry, info, confidence, tier) => ctx.report(rule, {
-      s: nameS, e: nameE, confidence,
-      message: `${tick(entry.from)} is the Godot 3 property; Godot 4 calls it ${tick(entry.to)}${info.cls ? ` on ${tick(info.cls)}` : ''}.`,
-      fix: { tier, note: `Rename ${entry.from} to ${entry.to}.`, edits: [{ s: nameS, e: nameE, text: entry.to }] },
-      facts: { from: entry.from, to: entry.to, receiver: info.cls ?? null, source: SOURCE },
-    });
+    const emit = (nameS, nameE, entry, info, confidence, tier, node) => {
+      const changed = VALUE_CHANGED[entry.from];
+      const edits = [{ s: nameS, e: nameE, text: entry.to }];
+      let note = `Rename ${entry.from} to ${entry.to}.`;
+      let alreadyModern = false;
+      if (changed) {
+        const parent = node._p;
+        const value = parent?.type === 'Assign' && parent.op === '=' && parent.target === node ? parent.value : null;
+        alreadyModern = !!value && !!changed.modern && changed.modern.test(ctx.text(value));
+        if (!alreadyModern) {
+          tier = 'review';
+          note = changed.note;
+          const literal = value?.type === 'Literal' && (value.kind === 'bool' || value.kind === 'int') ? changed.literals?.[value.raw] : null;
+          if (literal) edits.push({ s: value.s, e: value.e, text: literal });
+          else if (changed.literals) edits.length = 0;
+        }
+      }
+      ctx.report(rule, {
+        s: nameS, e: nameE, confidence,
+        message: `${tick(entry.from)} is the Godot 3 property; Godot 4 calls it ${tick(entry.to)}${info.cls ? ` on ${tick(info.cls)}` : ''}.${changed && !alreadyModern ? ' Its value changed too.' : ''}`,
+        fix: { tier, note, edits: edits.length ? edits : undefined },
+        facts: { from: entry.from, to: entry.to, receiver: info.cls ?? null, source: SOURCE },
+      });
+    };
 
     const handle = (node, name, s, e) => {
       const slot = tables.property.get(name);
@@ -245,15 +304,15 @@ defineRule({
         if (!replacementExists('property', slot.high.to, ctx.resolver)) return;
         if (!known) {
           if (node.type === 'Name' || ctx.project.declared.has(name) || facts.memberExists(name)) return;
-          return emit(s, e, slot.high, info, 'medium', 'review');
+          return emit(s, e, slot.high, info, 'medium', 'review', node);
         }
         if (info.weak) return;
         if (!facts.resolve(info.cls, slot.high.to)) return;
-        return emit(s, e, slot.high, info, 'high', 'auto');
+        return emit(s, e, slot.high, info, 'high', 'auto', node);
       }
       if (known) {
         for (const c of slot.context) {
-          if ((c.receivers ?? []).some((r) => facts.isSubclassOf(info.cls, r)) && facts.resolve(info.cls, c.to)) return emit(s, e, c, info, 'context', 'review');
+          if ((c.receivers ?? []).some((r) => facts.isSubclassOf(info.cls, r)) && facts.resolve(info.cls, c.to)) return emit(s, e, c, info, 'context', 'review', node);
         }
       }
     };

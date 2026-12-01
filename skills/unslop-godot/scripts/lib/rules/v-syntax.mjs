@@ -100,7 +100,7 @@ defineRule({
     // `tool` on its own line
     for (const stmt of ctx.nodes('ExprStmt')) {
       const e = stmt.expr;
-      if (e.type !== 'Name' || e.name !== 'tool' || stmt._p?.type !== 'Script' || e._ref?.kind !== 'unknown') continue;
+      if (e.type !== 'Name' || e.name !== 'tool' || stmt._p?.type !== 'Script') continue;
       ctx.report(rule, {
         s: e.s, e: e.e,
         message: '`tool` is Godot 3 syntax; Godot 4 writes it `@tool`.',

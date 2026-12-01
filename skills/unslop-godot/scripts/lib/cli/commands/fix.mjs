@@ -1,59 +1,92 @@
-// `fix`: show, and later apply, the changes the rules can make on their own.
+// `fix`: apply the changes the rules can make on their own, or show them with --dry-run.
 
-import { diffFromEdits, formatUnified } from '../../fix/diff.mjs';
+import { applyFixes } from '../../fix/apply.mjs';
 import { planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { parseArgs } from '../args.mjs';
+import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
 import { openFromArgs } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
 
 const TIER_SETS = { auto: ['auto'], review: ['auto', 'review'], all: ['auto', 'review'] };
 
+const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.line}` : ''}: ${s.reason}`;
+
+function undoLine(safety, ctx) {
+  if (safety?.via === 'clean git tree') return 'Undo: `git checkout -- .` (the tree was clean before).';
+  if (safety?.via === 'backup') return `Undo: \`${ctx.command} restore ${safety.backup}\`.`;
+  return 'No undo was prepared (--allow-dirty).';
+}
+
 export function tiersFrom(opts) {
   const asked = opts.tier ?? [];
   if (!asked.length) return TIER_SETS.auto;
   const out = new Set();
-  for (const t of asked) for (const x of TIER_SETS[t] ?? []) out.add(x);
+  for (const t of asked) {
+    if (!TIER_SETS[t]) throw new Error(`unknown tier "${t}": use auto or review`);
+    for (const x of TIER_SETS[t]) out.add(x);
+  }
   return [...out];
 }
 
-/** The diff for every planned file, then one line that says nothing was written. */
-export function renderPlan(plan, { colorize = false, context = 2 } = {}) {
-  const dim = (s) => (colorize ? `\u001b[2m${s}\u001b[0m` : s);
-  const out = [];
-  for (const file of plan.files) {
-    out.push(dim(`${file.rel}: ${file.applied.map((f) => `${f.id} line ${f.line}`).join(', ')}`));
-    out.push(formatUnified(file.rel, diffFromEdits(file.before, file.edits, { context }), { colorize }));
-    out.push('');
-  }
-  return out.join('\n');
-}
-
-export function fixCount(plan) {
-  return plan.files.reduce((n, f) => n + f.applied.length, 0);
+/** The auto fixes a scan would apply, as diff entries (used by `scan --preview`). */
+export function previewEntries(project, findings) {
+  return entriesFromPlan(planFixes(findings, project, { tiers: ['auto'] }));
 }
 
 export async function fix(argv) {
-  const args = parseArgs(argv, { flags: ['dry_run', 'no_color', 'color'], multi: ['only', 'skip', 'tier'] });
+  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'skip', 'tier', 'files'] });
   const { project, ctx } = openFromArgs(args);
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
-  const result = scanProject(project, { only: args.opts.only, skip: args.opts.skip });
-  const plan = planFixes(result.findings, project, { tiers });
-  const n = fixCount(plan);
+  const scope = args.opts.files?.length ? new Set(args.opts.files.map((f) => f.replace(/^\.\//, ''))) : null;
+  const result = applyFixes(project.root, {
+    tiers,
+    only: args.opts.only,
+    skip: args.opts.skip,
+    godot: args.opts.godot,
+    scope,
+    dryRun: !!args.opts.dry_run,
+    allowDirty: !!args.opts.allow_dirty,
+    backupFirst: !!args.opts.backup,
+  });
+  const out = (text) => process.stdout.write(`${text}\n`);
 
-  if (!n) {
-    process.stdout.write(`${ctx.command.startsWith('node') ? 'unslop-godot' : ctx.command}: no ${tiers.includes('review') ? '' : 'safe '}fixes to make against Godot ${ctx.targetLabel}.\n`);
-    for (const s of plan.skipped.slice(0, 5)) process.stdout.write(`  skipped ${s.finding.id} at ${s.finding.file}:${s.finding.line}: ${s.reason}\n`);
+  if (args.opts.json) {
+    out(JSON.stringify({
+      dryRun: result.dryRun,
+      refused: result.refused,
+      passes: result.passes,
+      applied: result.applied,
+      reverted: result.reverted,
+      skipped: result.skipped,
+      files: result.files.map((f) => f.rel),
+      remaining: result.findingsAfter.length,
+    }, null, 2));
+    return result.refused ? 2 : 0;
+  }
+
+  if (!result.files.length && !result.reverted.length && !result.refused) {
+    out(`No ${tiers.includes('review') ? '' : 'safe '}fixes to make against Godot ${ctx.targetLabel}.`);
+    for (const s of result.skipped.slice(0, 5)) out(`  skipped ${skipText(s)}`);
     return 0;
   }
-  process.stdout.write(`${renderPlan(plan, { colorize })}\n`);
-  for (const s of plan.skipped) process.stdout.write(`skipped ${s.finding.id} at ${s.finding.file}:${s.finding.line}: ${s.reason}\n`);
-  process.stdout.write(`${pluralize(n, 'fix', 'fixes')} in ${pluralize(plan.files.length, 'file')}.\n`);
-  if (!args.opts.dry_run) {
-    process.stderr.write('Nothing was written: applying fixes arrives with its safety checks. Use --dry-run for now.\n');
+  if (result.files.length) out(renderChanges(entriesFromResult(result), { colorize }));
+
+  const n = result.applied.length;
+  if (result.dryRun) {
+    out(`Dry run: ${pluralize(n, 'fix', 'fixes')} in ${pluralize(result.files.length, 'file')} would change. Nothing was written.`);
+  } else if (result.refused) {
+    process.stderr.write(`Nothing was written. ${result.refused.message}\n`);
+    for (const f of result.refused.dirtyFiles.slice(0, 5)) process.stderr.write(`  uncommitted: ${f}\n`);
     return 2;
+  } else {
+    out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);
+    out(undoLine(result.safety, ctx));
   }
-  process.stdout.write('Dry run: nothing was written.\n');
+  for (const r of result.reverted) out(`Put back ${r.file}: ${r.reason}.`);
+  for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
+  const left = result.findingsAfter.filter((f) => f.severity === 'error').length;
+  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.command} to see them.` : 'No errors left to find without the engine.');
   return 0;
 }

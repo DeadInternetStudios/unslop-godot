@@ -1,24 +1,8 @@
-// A unified diff built from the edits themselves. A fix touches a few lines, so the
-// diff only has to compare the lines around each edit, not the whole file. That keeps it
-// fast on a 10,000 line script and exact about what the fix changes.
+// A unified diff of two texts, line by line. Fixes change a few lines of a long file, so the
+// diff uses Myers' O(ND) algorithm after trimming what both texts share, and gives up on a
+// block that differs everywhere (it reports that block as removed and added whole).
 
-import { applyEdits } from './edits.mjs';
-
-function lineStarts(text) {
-  const starts = [0];
-  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) starts.push(i + 1);
-  return starts;
-}
-
-function lineAt(starts, offset) {
-  let lo = 0;
-  let hi = starts.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
-  }
-  return lo;
-}
+const MAX_EDIT_DISTANCE = 1500;
 
 function splitLines(text) {
   if (text === '') return [];
@@ -27,101 +11,125 @@ function splitLines(text) {
   return lines;
 }
 
-/** Compare two short lists of lines. Returns [{ t: ' ' | '-' | '+', text }]. */
-function compareLines(a, b) {
-  let prefix = 0;
-  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > prefix && endB > prefix && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
-  const ops = [];
-  for (let i = 0; i < prefix; i++) ops.push({ t: ' ', text: a[i] });
-  const midA = a.slice(prefix, endA);
-  const midB = b.slice(prefix, endB);
-  if (midA.length * midB.length > 160000) {
-    for (const text of midA) ops.push({ t: '-', text });
-    for (const text of midB) ops.push({ t: '+', text });
-  } else {
-    const rows = midA.length + 1;
-    const cols = midB.length + 1;
-    const lcs = Array.from({ length: rows }, () => new Uint32Array(cols));
-    for (let i = midA.length - 1; i >= 0; i--) {
-      for (let j = midB.length - 1; j >= 0; j--) {
-        lcs[i][j] = midA[i] === midB[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-      }
-    }
-    let i = 0;
-    let j = 0;
-    while (i < midA.length || j < midB.length) {
-      if (i < midA.length && j < midB.length && midA[i] === midB[j]) { ops.push({ t: ' ', text: midA[i] }); i++; j++; }
-      else if (i < midA.length && (j === midB.length || lcs[i + 1][j] >= lcs[i][j + 1])) { ops.push({ t: '-', text: midA[i] }); i++; }
-      else { ops.push({ t: '+', text: midB[j] }); j++; }
+/** Edit script between two arrays of strings: ' ' same, '-' only in a, '+' only in b. */
+function myers(a, b) {
+  const n = a.length;
+  const m = b.length;
+  const limit = Math.min(n + m, MAX_EDIT_DISTANCE);
+  const offset = limit + 1;
+  const v = new Int32Array(2 * limit + 3);
+  const trace = [];
+  for (let d = 0; d <= limit; d++) {
+    trace.push(v.slice());
+    for (let k = -d; k <= d; k += 2) {
+      let x;
+      if (k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1])) x = v[offset + k + 1];
+      else x = v[offset + k - 1] + 1;
+      let y = x - k;
+      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      v[offset + k] = x;
+      if (x >= n && y >= m) return backtrack(trace, n, m, d, offset);
     }
   }
-  for (let i = endA; i < a.length; i++) ops.push({ t: ' ', text: a[i] });
+  return null;
+}
+
+function backtrack(trace, n, m, last, offset) {
+  const ops = [];
+  let x = n;
+  let y = m;
+  for (let d = last; d > 0; d--) {
+    const v = trace[d];
+    const k = x - y;
+    const prevK = k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? k + 1 : k - 1;
+    const prevX = v[offset + prevK];
+    const prevY = prevX - prevK;
+    while (x > prevX && y > prevY) { ops.push(' '); x--; y--; }
+    if (x === prevX) { ops.push('+'); y--; } else { ops.push('-'); x--; }
+  }
+  while (x > 0 && y > 0) { ops.push(' '); x--; y--; }
+  return ops.reverse();
+}
+
+/** Within each run of changes, removals come before additions, as readers expect. */
+function orderRuns(ops) {
+  const out = [];
+  let minus = [];
+  let plus = [];
+  const flush = () => { out.push(...minus, ...plus); minus = []; plus = []; };
+  for (const op of ops) {
+    if (op === ' ') { flush(); out.push(op); } else if (op === '-') minus.push(op); else plus.push(op);
+  }
+  flush();
+  return out;
+}
+
+/** [{ t, text }] for two texts. */
+export function diffLines(beforeText, afterText) {
+  const a = splitLines(beforeText);
+  const b = splitLines(afterText);
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const midA = a.slice(head, a.length - tail);
+  const midB = b.slice(head, b.length - tail);
+  const script = midA.length || midB.length ? myers(midA, midB) : [];
+  const ops = [];
+  for (let i = 0; i < head; i++) ops.push({ t: ' ', text: a[i] });
+  if (script) {
+    let ia = 0;
+    let ib = 0;
+    for (const op of orderRuns(script)) {
+      if (op === ' ') { ops.push({ t: ' ', text: midA[ia] }); ia++; ib++; }
+      else if (op === '-') { ops.push({ t: '-', text: midA[ia] }); ia++; }
+      else { ops.push({ t: '+', text: midB[ib] }); ib++; }
+    }
+  } else {
+    for (const text of midA) ops.push({ t: '-', text });
+    for (const text of midB) ops.push({ t: '+', text });
+  }
+  for (let i = a.length - tail; i < a.length; i++) ops.push({ t: ' ', text: a[i] });
   return ops;
 }
 
 /**
- * Hunks for a set of edits over `src`.
+ * Hunks with `context` lines around each change.
  * @returns {{ oldStart:number, oldCount:number, newStart:number, newCount:number, lines:{t:string,text:string}[] }[]}
  */
-export function diffFromEdits(src, edits, { context = 2 } = {}) {
-  if (!edits.length) return [];
-  const starts = lineStarts(src);
-  const lastLine = splitLines(src).length - 1;
-  const lineEnd = (i) => (i + 1 < starts.length ? starts[i + 1] : src.length);
-  const sorted = [...edits].sort((a, b) => a.start - b.start);
+export function unifiedHunks(beforeText, afterText, { context = 2 } = {}) {
+  const ops = diffLines(beforeText, afterText);
+  const changed = [];
+  ops.forEach((op, i) => { if (op.t !== ' ') changed.push(i); });
+  if (!changed.length) return [];
 
-  const groups = [];
-  for (const e of sorted) {
-    const first = lineAt(starts, e.start);
-    const last = Math.max(first, lineAt(starts, Math.max(e.start, e.end - 1)));
-    const open = groups[groups.length - 1];
-    if (open && first <= open.last + 2 * context + 1) {
-      open.last = Math.max(open.last, last);
-      open.edits.push(e);
-    } else {
-      groups.push({ first, last, edits: [e] });
-    }
+  const ranges = [];
+  for (const i of changed) {
+    const from = Math.max(0, i - context);
+    const to = Math.min(ops.length, i + context + 1);
+    const open = ranges[ranges.length - 1];
+    if (open && from <= open.to) open.to = Math.max(open.to, to);
+    else ranges.push({ from, to });
   }
 
-  const original = splitLines(src);
-  const hunks = [];
-  let shift = 0;
-  for (const g of groups) {
-    const from = starts[g.first];
-    const to = lineEnd(g.last);
-    const region = src.slice(from, to);
-    const patched = applyEdits(region, g.edits.map((e) => ({ start: e.start - from, end: e.end - from, text: e.text })));
-    const before = Math.max(0, g.first - context);
-    const lastRegionLine = Math.min(lastLine, g.last);
-    const after = Math.min(lastLine, lastRegionLine + context);
-    const ops = [];
-    for (let i = before; i < g.first; i++) ops.push({ t: ' ', text: original[i] });
-    ops.push(...compareLines(splitLines(region), splitLines(patched)));
-    for (let i = lastRegionLine + 1; i <= after; i++) ops.push({ t: ' ', text: original[i] });
-
-    const firstChange = ops.findIndex((o) => o.t !== ' ');
-    let lastChange = -1;
-    for (let i = ops.length - 1; i >= 0; i--) if (ops[i].t !== ' ') { lastChange = i; break; }
-    if (firstChange === -1) continue;
-    const keepFrom = Math.max(0, firstChange - context);
-    const keepTo = Math.min(ops.length, lastChange + context + 1);
-    let oldBefore = 0;
-    let newBefore = 0;
-    for (let i = 0; i < keepFrom; i++) {
-      if (ops[i].t !== '+') oldBefore++;
-      if (ops[i].t !== '-') newBefore++;
-    }
-    const kept = ops.slice(keepFrom, keepTo);
-    const oldCount = kept.filter((o) => o.t !== '+').length;
-    const newCount = kept.filter((o) => o.t !== '-').length;
-    const oldStart = before + 1 + oldBefore;
-    hunks.push({ oldStart, oldCount, newStart: oldStart + shift + (newBefore - oldBefore), newCount, lines: kept });
-    shift += newCount - oldCount;
+  const lineNumbers = [];
+  let oldLine = 1;
+  let newLine = 1;
+  for (const op of ops) {
+    lineNumbers.push([oldLine, newLine]);
+    if (op.t !== '+') oldLine++;
+    if (op.t !== '-') newLine++;
   }
-  return hunks;
+  return ranges.map(({ from, to }) => {
+    const lines = ops.slice(from, to);
+    return {
+      oldStart: lineNumbers[from][0],
+      oldCount: lines.filter((l) => l.t !== '+').length,
+      newStart: lineNumbers[from][1],
+      newCount: lines.filter((l) => l.t !== '-').length,
+      lines,
+    };
+  });
 }
 
 /** `git apply` accepts this. Colour is optional. */

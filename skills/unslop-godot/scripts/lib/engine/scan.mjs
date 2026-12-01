@@ -78,6 +78,7 @@ class FileContext {
     } else if (rule.tier !== 'none') {
       finding.fix = { tier: data.tier ?? (rule.tier === 'auto' ? 'review' : rule.tier), note: null };
     }
+    Object.defineProperty(finding, 'range', { value: [s, Math.max(s, e)], enumerable: false });
     if (data.facts) finding.facts = data.facts;
     if (data.docs) finding.docs = data.docs;
     this.scan.add(this.file, finding);
@@ -114,9 +115,14 @@ export class Scan {
 
   /** A001 is the catch-all; when a specific rule already explains the same spot, say it once. */
   dropSuperseded() {
-    const at = (f) => `${f.file}|${f.line}|${f.col}`;
-    const specific = new Set(this.findings.filter((f) => f.id !== 'A001').map(at));
-    this.findings = this.findings.filter((f) => f.id !== 'A001' || !specific.has(at(f)));
+    const byFile = new Map();
+    for (const f of this.findings) {
+      if (f.id === 'A001') continue;
+      if (!byFile.has(f.file)) byFile.set(f.file, []);
+      byFile.get(f.file).push(f.range);
+    }
+    const covered = (f) => (byFile.get(f.file) ?? []).some(([s, e]) => f.range[0] < Math.max(e, s + 1) && s < Math.max(f.range[1], f.range[0] + 1));
+    this.findings = this.findings.filter((f) => f.id !== 'A001' || !covered(f));
   }
 
   selectRules() {

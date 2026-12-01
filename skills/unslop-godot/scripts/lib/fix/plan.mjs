@@ -14,6 +14,14 @@ export function forbiddenReason(rel) {
   return null;
 }
 
+/** Where an edit's text ends up in the patched file, given every edit that applies to it. */
+function shifted(edit, all) {
+  let shift = 0;
+  for (const other of all) if (other.start < edit.start || (other.start === edit.start && other !== edit && other.end <= edit.start)) shift += other.text.length - (other.end - other.start);
+  const start = edit.start + shift;
+  return { start, end: start + edit.text.length };
+}
+
 /**
  * @param findings  what a scan returned
  * @param project   the open project (the scanned file contents live in it)
@@ -58,6 +66,7 @@ export function planFixes(findings, project, { tiers = ['auto'] } = {}) {
       after: applyEdits(script.src, edits),
       edits,
       applied: accepted.map((a) => a.finding),
+      groups: accepted.map((a) => ({ finding: a.finding, newRanges: a.edits.map((e) => shifted(e, edits)) })),
     });
   }
   files.sort((a, b) => a.rel.localeCompare(b.rel));

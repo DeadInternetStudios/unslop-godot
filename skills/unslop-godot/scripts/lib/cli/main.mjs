@@ -1,6 +1,7 @@
 // Command line entry. Each command returns an exit code.
 
 import { findProjectRoot } from '../project/project.mjs';
+import { backup, restore } from './commands/backup.mjs';
 import { fix } from './commands/fix.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
@@ -21,7 +22,9 @@ safe fixes.
 
 Commands:
   scan [path]       Check a Godot project (default: the current folder)
-  fix [path]        Show the safe fixes as a diff (--dry-run), then apply them
+  fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
+  backup [path]     Copy the files a fix may change into .unslop/backups
+  restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
   version           Print the version
 
@@ -31,6 +34,9 @@ Options for scan and fix:
   --skip <ids>      Skip these rules
   --tier <name>     fix: auto (default) or review, which adds the fixes that need a look
   --dry-run         fix: print the diff and change nothing
+  --allow-dirty     fix: write even when git has uncommitted changes and no backup exists
+  --backup          fix: make a backup first when one is needed
+  --files <paths>   scan and fix: only these files, comma separated
   --json            scan: machine-readable output
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
@@ -59,6 +65,8 @@ export async function main(argv) {
   switch (command) {
     case 'scan': return scan(rest);
     case 'fix': return fix(rest);
+    case 'backup': return backup(rest);
+    case 'restore': return restore(rest);
     case 'rules': return rules(rest);
     default:
       process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);

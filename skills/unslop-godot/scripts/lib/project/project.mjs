@@ -7,10 +7,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { Facts, parseVersion } from '../facts.mjs';
 import { buildModel } from '../analysis/model.mjs';
-import { parseGDScript } from '../gdscript/parser.mjs';
+import { forEachChild, parseGDScript } from '../gdscript/parser.mjs';
 import { readProject } from './godot-config.mjs';
 
-const SKIP_DIRS = new Set(['.git', '.godot', '.import', '.mono', '.vs', '.idea', '.vscode', 'node_modules', '.svn', '.hg', '.100x', 'build', 'export']);
+const SKIP_DIRS = new Set(['.git', '.godot', '.import', '.mono', '.vs', '.idea', '.vscode', 'node_modules', '.svn', '.hg', '.100x', '.unslop', '.claude', '.cursor', '.agents', 'build', 'export']);
 export const TEXT_EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cs', '.godot', '.cfg', '.import', '.gdextension']);
 
 export function sha1(text) {
@@ -76,6 +76,20 @@ export class ScriptFile {
     this.project = project;
   }
 
+  /** How badly the file parses: syntax errors plus statements the parser could only keep as tokens. */
+  get health() {
+    if (this._health === undefined) {
+      let unparsed = 0;
+      const visit = (node) => {
+        if (node.type === 'Unparsed') unparsed++;
+        forEachChild(node, visit);
+      };
+      for (const stmt of this.ast.body) visit(stmt);
+      this._health = (this.ast.errors?.length ?? 0) + (this.ast.lexErrors?.length ?? 0) + unparsed;
+    }
+    return this._health;
+  }
+
   lineText(line) {
     const starts = this.ast.lineStarts;
     const s = starts[line - 1];
@@ -128,7 +142,7 @@ export class Project {
     for (const abs of this.allFiles) {
       if (!abs.endsWith('.gd')) continue;
       let src;
-      try { src = readFileSync(abs, 'utf8'); } catch { continue; }
+      try { src = this.readText(abs); } catch { continue; }
       const file = new ScriptFile(this, abs, src);
       this.scripts.set(file.res, file);
       if (file.model.className && !file.gdignored) this.classNames.set(file.model.className, file);
@@ -147,7 +161,7 @@ export class Project {
     for (const abs of this.allFiles) {
       if (!abs.endsWith('.cs')) continue;
       let text;
-      try { text = readFileSync(abs, 'utf8'); } catch { continue; }
+      try { text = this.readText(abs); } catch { continue; }
       for (const m of text.matchAll(/[A-Za-z_]\w*/g)) this.declared.add(m[0]);
     }
   }
@@ -158,7 +172,7 @@ export class Project {
     for (const abs of this.allFiles) {
       if (!abs.endsWith('.tscn') && !abs.endsWith('.tres')) continue;
       let text;
-      try { text = readFileSync(abs, 'utf8'); } catch { continue; }
+      try { text = this.readText(abs); } catch { continue; }
       if (!text.includes('script/source')) continue;
       for (const m of text.matchAll(/^script\/source = "((?:[^"\\]|\\.)*)"/gm)) {
         const src = m[1].replace(/\\(["\\nt])/g, (_, c) => (c === 'n' ? '\n' : c === 't' ? '\t' : c));
@@ -191,8 +205,10 @@ export class Project {
     return relative(this.root, abs).split(sep).join('/');
   }
 
+  /** File text, from the in-memory `overlay` (path to text) when a caller supplies one: fix tries a patch before it writes it. */
   readText(abs) {
-    return readFileSync(abs, 'utf8');
+    const over = this.options.overlay?.get(abs);
+    return over !== undefined ? over : readFileSync(abs, 'utf8');
   }
 
   /**

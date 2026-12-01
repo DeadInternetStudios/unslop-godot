@@ -15,6 +15,16 @@ import { forEachChild } from '../gdscript/parser.mjs';
 
 const inst = (name, extra) => ({ k: 'inst', name, ...extra });
 
+/**
+ * What an untyped `var x = <value>` is still taken to hold, as a hint (weak). The engine
+ * treats such a variable as Variant, but when nothing else is ever assigned to it the
+ * initializer is what it holds. Scenes matter most: `var scene = preload("a.tscn")` is the
+ * Godot 3 habit that the `instance()` rename has to see through.
+ */
+function isTrustedInitializer(t, valueTypes) {
+  return t?.k === 'inst' && (valueTypes.has(t.name) || t.name === 'PackedScene' || t.exact === true);
+}
+
 class Scope {
   constructor(parent = null) {
     this.vars = new Map();
@@ -115,6 +125,10 @@ export class Annotator {
       case 'const': {
         if (node.typeRef) t = this.typeFromRef(node.typeRef, owner);
         else if ((node.inferred || node.isConst) && node.init) t = this.constType(node.init, owner);
+        else if (hit.kind === 'var' && node.init && hit.source === 'script') {
+          const guess = this.constType(node.init, owner);
+          if (isTrustedInitializer(guess, VALUE_TYPES) && (guess.name === 'PackedScene' || guess.exact) && !this.assignedMembers().has(node.name)) t = { ...guess, weak: true };
+        }
         break;
       }
       case 'signal': t = inst('Signal'); break;
@@ -199,6 +213,23 @@ export class Annotator {
     this.block(fn.body, scope);
   }
 
+  /** Member names assigned anywhere in this file (`x = 1`, `x += 1`, `self.x = 1`), cached. */
+  assignedMembers() {
+    if (this._assigned) return this._assigned;
+    const names = new Set();
+    const visit = (node) => {
+      if (node.type === 'Assign') {
+        const t = node.target;
+        if (t?.type === 'Name') names.add(t.name);
+        else if (t?.type === 'Attr' && t.obj?.type === 'Self') names.add(t.name);
+      }
+      forEachChild(node, visit);
+    };
+    for (const stmt of this.file.ast.body) visit(stmt);
+    this._assigned = names;
+    return names;
+  }
+
   /** Names assigned after their declaration anywhere in a body: their initializer type cannot be trusted. */
   collectAssigned(body) {
     const names = new Set();
@@ -220,7 +251,7 @@ export class Annotator {
     let t = null;
     if (decl.typeRef) t = this.typeFromRef(decl.typeRef);
     else if (decl.inferred) t = initType && !initType.weak ? { ...initType } : initType;
-    else if (initType && decl.init && !this.reassigned?.has(decl.name) && initType.k === 'inst' && (VALUE_TYPES.has(initType.name))) {
+    else if (initType && decl.init && !this.reassigned?.has(decl.name) && isTrustedInitializer(initType, VALUE_TYPES)) {
       t = { ...initType, weak: true }; // `var v = Vector2()`: the engine treats it as Variant, so only a hint
     }
     if (t && t.k !== 'inst') t = null;
@@ -532,7 +563,8 @@ export class Annotator {
       const hit = callee._hit;
       if (callee.name === 'new' && recv && (recv.k === 'script' || recv.k === 'class')) {
         if (recv.k === 'script') return inst(recv.model.name ?? recv.model.className ?? 'Object', { model: recv.model });
-        return this.typeFromName(recv.name, this.model);
+        const made = this.typeFromName(recv.name, this.model);
+        return made ? { ...made, exact: true } : made; // `Label.new()` is a Label and nothing else
       }
       if (!recv || !hit?.kind) return null;
       if (hit.source === 'script') {
