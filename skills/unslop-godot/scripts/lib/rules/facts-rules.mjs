@@ -148,7 +148,7 @@ function collectRefs(ctx) {
       if (/^[A-Z][A-Za-z0-9]*[a-z]/.test(n.name)) continue; // PascalCase: C# or GDExtension, see A005
       if ((flags.weak || flags.fromPath) && facts.memberExists(n.name)) continue;
     }
-    refs.push({ status: 'missing', kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags });
+    refs.push({ status: 'missing', kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags, called: n._p?.type === 'Call' && n._p.callee === n, argc: n._p?.type === 'Call' && n._p.callee === n ? n._p.args.length : undefined });
   }
 
   // ---- bare names ---------------------------------------------------------------
@@ -203,8 +203,10 @@ function fixNote(ctx, ref) {
     if (hint?.use.length) parts.push(`Use ${hint.use.map(tick).join(' or ')}.`);
     else if (hint?.note) parts.push(hint.note);
     else {
-      const near = facts.suggest(ref.cls, ref.member);
+      const near = facts.suggest(ref.cls, ref.member, 3, ref.called);
+      const accessor = ['set_', 'get_', 'is_'].map((p) => facts.resolve(ref.cls, `${p}${ref.member}`, { kinds: ['method'] })).find((m) => m?.deprecated);
       if (near.length) parts.push(`Did you mean ${near.map(tick).join(', ')}?`);
+      else if (accessor) parts.push(plainNote(accessor.deprecated));
     }
   }
   return parts.join(' ');
@@ -333,7 +335,7 @@ defineRule({
         continue;
       }
       if (ref.kind === 'name') {
-        const near = ref.cls ? facts.suggest(ref.cls, ref.member) : [];
+        const near = ref.cls ? facts.suggest(ref.cls, ref.member, 3, ref.called) : [];
         const own = [...ctx.model.funcs.keys(), ...ctx.model.vars.keys(), ...ctx.model.consts.keys()].filter((n) => n !== ref.member);
         const close = own.filter((n) => levenshtein(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
         const sugg = [...close, ...near].slice(0, 3);
@@ -347,7 +349,7 @@ defineRule({
       }
       const hint = hintFor(facts, ref.cls, ref.member);
       const flags = ref.flags ?? {};
-      let near = hint?.use.length ? hint.use : facts.suggest(ref.cls, ref.member);
+      let near = hint?.use.length ? hint.use : facts.suggest(ref.cls, ref.member, 3, ref.called);
       let message;
       if (ref.scriptName) {
         const own = [...new Set(ctx.resolver.chain(ref.model).models.flatMap((m) => [...m.funcs.keys(), ...m.vars.keys(), ...m.consts.keys(), ...m.signals.keys()]))];
@@ -359,8 +361,10 @@ defineRule({
         message = `${tick(`${ref.cls}.${ref.member}`)} is not in the Godot API (checked 4.0 to ${last}).`;
       }
       const sure = flags.final && !flags.weak && !flags.fromPath;
-      const edits = near.length === 1 || hint?.use.length ? [{ s: ref.s, e: ref.e, text: near[0] }] : undefined;
-      const noteText = hint?.note ?? (near.length ? `Use ${near.map(tick).join(' or ')}.` : ref.scriptName ? `Declare it in ${ref.scriptName}, or use a member it has.` : 'Check the class reference for the real name.');
+      const fitting = near.filter((name) => acceptsArgs(facts, ref.cls, name, ref.argc));
+      const edits = fitting.length && (near.length === 1 || hint?.use.length) ? [{ s: ref.s, e: ref.e, text: fitting[0] }] : undefined;
+      const mismatch = near.length && !fitting.length ? ` Its arguments differ: check ${tick(near[0])} in the class reference.` : '';
+      const noteText = hint?.note ?? (near.length ? `Use ${near.map(tick).join(' or ')}.${mismatch}` : ref.scriptName ? `Declare it in ${ref.scriptName}, or use a member it has.` : 'Check the class reference for the real name.');
       ctx.report(rule, {
         s: ref.s, e: ref.e,
         confidence: sure || ref.scriptName ? 'high' : 'medium',
@@ -372,6 +376,16 @@ defineRule({
     }
   },
 });
+
+/** Can `cls.name` be called with `argc` arguments? True when the call count is unknown or the name is not a method. */
+function acceptsArgs(facts, cls, name, argc) {
+  if (argc === undefined) return true;
+  const m = facts.resolve(cls, name, { kinds: ['method'] });
+  if (!m) return true;
+  if (String(m.flags).includes('vararg')) return true;
+  const required = m.params.filter((p) => p.default === undefined || p.default === null || p.default === '').length;
+  return argc >= required && argc <= m.params.length;
+}
 
 function levenshtein(a, b) {
   if (a === b) return 0;

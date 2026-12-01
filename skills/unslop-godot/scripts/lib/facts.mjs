@@ -300,6 +300,8 @@ export class Facts {
     const getter = this._own(owner, 'method', `get_${member}`, idx) ?? this._own(owner, 'method', `is_${member}`, idx);
     const setter = this._own(owner, 'method', `set_${member}`, idx);
     if (!setter || !getter) return null;
+    // Accessors the reference marks deprecated are what is left of a property that moved elsewhere.
+    if (setter.deprecated || getter.deprecated) return null;
     return { type: getter.returns ?? 'Variant', implicit: true, via: 'accessors' };
   }
 
@@ -361,32 +363,60 @@ export class Facts {
   }
 
   /** Names a script could call or read on `className`: for "did you mean". */
-  memberNames(className, idx = this.index) {
+  /**
+   * Every member name on a class and its bases at a version. `called` narrows it: true for
+   * names that can be called (methods and property accessors), false for names that are read
+   * (properties, signals, constants).
+   */
+  memberNames(className, idx = this.index, called = undefined) {
     const out = new Set();
+    const keys = called === true ? ['m'] : called === false ? ['p', 's', 'c'] : ['m', 'p', 's', 'c'];
     for (const owner of [className, ...this.ancestors(className, idx)]) {
       const rec = this.classes[owner];
       if (!rec || runAt(rec.r, idx) === undefined) continue;
-      for (const key of ['m', 'p', 's', 'c']) {
+      for (const key of keys) {
         if (!rec[key]) continue;
         for (const [name, runs] of Object.entries(rec[key])) if (runAt(runs, idx) !== undefined) out.add(name);
       }
-      const acc = this._accessorTable(idx).get(owner);
-      if (acc) for (const name of acc.keys()) out.add(name);
+      if (called !== false) {
+        const acc = this._accessorTable(idx).get(owner);
+        if (acc) for (const name of acc.keys()) out.add(name);
+      }
     }
     return out;
   }
 
-  suggest(className, member, limit = 3) {
-    const names = [...this.memberNames(className)];
+  /**
+   * Names close to a misspelt member: a few letters apart, never a shared prefix (`set_color`
+   * is not `set`). `called` says whether the name was called or read; see memberNames.
+   */
+  suggest(className, member, limit = 3, called = undefined) {
     const want = member.toLowerCase();
+    const allowed = Math.floor(want.length / 4);
+    if (allowed < 1) return [];
     const scored = [];
-    for (const name of names) {
+    for (const name of this.memberNames(className, this.index, called)) {
+      if (name === member) continue;
       const d = editDistance(want, name.toLowerCase());
-      const limitD = Math.max(2, Math.floor(want.length / 3));
-      if (d <= limitD || name.toLowerCase().startsWith(want) || want.startsWith(name.toLowerCase())) scored.push([d, name]);
+      if (d <= allowed) scored.push([d, name]);
     }
     scored.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
-    return scored.slice(0, limit).map((s) => s[1]);
+    return scored.slice(0, limit).map((x) => x[1]);
+  }
+
+  /** Annotation names close to a misspelt one: `@exports` for `@export`. Names keep their `@`. */
+  suggestAnnotation(name, limit = 3) {
+    const bare = name.replace(/^@/, '').toLowerCase();
+    const allowed = Math.max(1, Math.floor(bare.length / 4));
+    const rec = this.classes['@GDScript'];
+    const scored = [];
+    for (const [known, runs] of Object.entries(rec?.a ?? {})) {
+      if (runAt(runs, this.index) === undefined) continue;
+      const d = editDistance(bare, known.replace(/^@/, '').toLowerCase());
+      if (d <= allowed) scored.push([d, `@${known.replace(/^@/, '')}`]);
+    }
+    scored.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+    return scored.slice(0, limit).map((x) => x[1]);
   }
 
   // ---- globals (utility functions, constants, annotations) --------------
