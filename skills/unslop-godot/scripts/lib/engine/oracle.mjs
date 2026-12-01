@@ -236,6 +236,11 @@ export function makeEmptyProject(name = 'probe') {
 
 const ERROR_RE = /SCRIPT ERROR: ([^\n]*?)\n\s+at: GDScript::reload \((res:\/\/[^:)]+):(\d+)\)/g;
 
+// Godot 4.2 colours its messages even when stdout is a pipe (\x1b[1;35mSCRIPT ERROR:\x1b[0;95m ...);
+// 4.7 does not. The messages are matched on plain text.
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
+export const plain = (text) => text.replace(ANSI_RE, '');
+
 /**
  * Engine messages that say more about how the check runs than about the project.
  * `--script` mode does not create autoloads, so a script that names one is told the
@@ -251,7 +256,8 @@ function noiseReason(message, autoloads) {
  * Turn the engine's stderr into `errors` (what to report) and `suppressed` (noise it
  * printed because of how the check runs, with the reason).
  */
-export function parseOracleOutput(out, { autoloads = new Set() } = {}) {
+export function parseOracleOutput(raw, { autoloads = new Set() } = {}) {
+  const out = plain(raw);
   const errors = [];
   const suppressed = [];
   const seen = new Set();
@@ -297,7 +303,7 @@ export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000
       crashed: imported.crashed || checked.crashed,
       refused: imported.refused || checked.refused,
       ms: Date.now() - started,
-      raw: checked.out,
+      raw: plain(checked.out),
       sandbox: keep ? sandbox.root : null,
     };
   } finally {
