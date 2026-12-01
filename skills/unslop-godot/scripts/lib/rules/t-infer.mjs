@@ -2,7 +2,7 @@
 
 import { defineRule } from './registry.mjs';
 import { docsUrl } from './util.mjs';
-import { variantOf } from '../analysis/variant.mjs';
+import { untypedInitializer } from '../analysis/variant.mjs';
 
 const tick = (s) => `\`${s}\``;
 
@@ -23,7 +23,7 @@ defineRule({
   check(ctx, rule) {
     for (const decl of ctx.nodes('VarDecl')) {
       if (!decl.inferred || decl.isConst || !decl.init || !decl.inferAt) continue;
-      const reason = variantOf(ctx, decl.init);
+      const reason = untypedInitializer(ctx, decl.init);
       if (!reason) continue;
       const rhs = shown(ctx, decl.init);
       const culprit = shown(ctx, reason.node);

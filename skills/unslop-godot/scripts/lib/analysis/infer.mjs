@@ -12,6 +12,7 @@
 
 import { VALUE_TYPES, PACKED_ELEMENT, UTILITY_RETURNS, binaryType } from './builtins.mjs';
 import { forEachChild } from '../gdscript/parser.mjs';
+import { resolveResPath } from '../project/res-path.mjs';
 
 const inst = (name, extra) => ({ k: 'inst', name, ...extra });
 
@@ -293,7 +294,11 @@ export class Annotator {
           else if (PACKED_ELEMENT[iterType.name]) t = inst(PACKED_ELEMENT[iterType.name]);
           else if (iterType.name === 'String') t = inst('String');
         } else if (stmt.iter.type === 'Call' && stmt.iter.callee.type === 'Name' && stmt.iter.callee.name === 'range') t = inst('int');
-        if (t) t = { ...t, weak: !stmt.varType || undefined };
+        // Over a container whose type Godot knows, the loop variable has the element type
+        // (`for n in get_children()` is a Node: `n.health` is a Variant). Rules that only
+        // trust receivers whose type is certain still stay away from it (`weak`); the Variant
+        // analysis reads `iterElem`, which says the element type came from a known container.
+        if (t && !stmt.varType) t = { ...t, weak: true, iterElem: iterType?.weak ? undefined : true };
         inner.define(stmt.varName, { kind: 'for', type: t, node: stmt });
         for (const s of stmt.body) this.localStatement(s, inner);
         return;
@@ -455,7 +460,7 @@ export class Annotator {
     if (auto) {
       node._ref = { kind: 'autoload', auto };
       if (auto.script) return inst(auto.script.model.className ?? n, { model: auto.script.model, autoload: true });
-      return inst('Node', { open: true, autoload: true });
+      return inst('Node', { open: true, autoload: true, guessed: true });
     }
     const sc = this.project.classNames.get(n);
     if (sc) { node._ref = { kind: 'class', model: sc.model }; return { k: 'script', model: sc.model }; }
@@ -554,13 +559,13 @@ export class Annotator {
       const t = this.typeOf(callee, scope, opts);
       const ref = callee._ref;
       node._call = ref;
-      if (!ref && (callee.name === 'preload' || callee.name === 'load')) return this.loadType(node.args[0]);
+      if (!ref && (callee.name === 'preload' || callee.name === 'load')) return this.loadResult(callee.name, node.args[0]);
       if (!ref) return null;
       if (ref.kind === 'constructor') return inst(this.model.className ?? this.model.name ?? 'Object', { model: this.model });
       if (ref.kind === 'global') {
         const g = ref.hit;
         if (g.kind !== 'method') return null;
-        if (callee.name === 'preload' || callee.name === 'load') return this.loadType(node.args[0]);
+        if (callee.name === 'preload' || callee.name === 'load') return this.loadResult(callee.name, node.args[0]);
         if (callee.name in UTILITY_RETURNS && UTILITY_RETURNS[callee.name]) return inst(UTILITY_RETURNS[callee.name]);
         return this.typeFromName(g.returns, this.model);
       }
@@ -570,7 +575,7 @@ export class Annotator {
         if (hit.kind === 'func' && hit.source === 'script') return hit.node._ret ?? (hit.node.ret ? this.typeFromRef(hit.node.ret, hit.owner) : null);
         if (hit.source === 'native' && hit.kind === 'method') return this.methodReturn(hit, null);
       }
-      if (callee.name === 'preload' || callee.name === 'load') return this.loadType(node.args[0]);
+      if (callee.name === 'preload' || callee.name === 'load') return this.loadResult(callee.name, node.args[0]);
       return t?.k === 'inst' && t.name === 'Callable' ? null : null;
     }
 
@@ -600,14 +605,18 @@ export class Annotator {
 
   /** `res://a/b.gd`, or a path relative to the script that names it. */
   resolveResPath(p) {
-    if (p.startsWith('res://')) return p;
-    if (p.startsWith('uid://') || !this.model.path) return null;
-    const parts = this.model.path.slice('res://'.length).split('/').slice(0, -1);
-    for (const seg of p.split('/')) {
-      if (seg === '..') parts.pop();
-      else if (seg !== '.' && seg !== '') parts.push(seg);
-    }
-    return `res://${parts.join('/')}`;
+    return resolveResPath(this.model.path, p);
+  }
+
+  /**
+   * What the file at a literal path turns out to be. `preload()` is checked when the script
+   * compiles and has exactly that type; `load()` only promises a Resource, so the scene's or
+   * script's own members are not visible through it (`viaLoad`, measured on 4.2.2 and 4.7.2:
+   * `load("a.tscn").instantiate()` is a Variant, `preload("a.tscn").instantiate()` is a Node).
+   */
+  loadResult(fn, arg) {
+    const t = this.loadType(arg);
+    return fn === 'load' && t ? { ...t, viaLoad: true } : t;
   }
 
   loadType(arg) {
@@ -620,8 +629,8 @@ export class Annotator {
         // `preload("x.gd")` is the script itself: its constants, enums and `new()` are reachable.
         return script ? { k: 'script', model: script.model } : inst('GDScript', { open: true });
       }
-      if (/\.(png|jpg|jpeg|webp|svg)$/.test(p)) return inst('Texture2D', { open: true });
-      if (/\.(ogg|wav|mp3)$/.test(p)) return inst('AudioStream', { open: true });
+      if (/\.(png|jpg|jpeg|webp|svg)$/.test(p)) return inst('Texture2D', { open: true, guessed: true });
+      if (/\.(ogg|wav|mp3)$/.test(p)) return inst('AudioStream', { open: true, guessed: true });
     }
     return inst('Resource', { open: true });
   }

@@ -4,6 +4,7 @@
 // autoloads). Every answer says whether it is certain; a name that cannot be
 // resolved is reported as unknown, never as missing.
 
+import { resolveResPath } from '../project/res-path.mjs';
 import { VALUE_TYPES } from './builtins.mjs';
 
 const MAX_DEPTH = 32;
@@ -23,12 +24,8 @@ export class Resolver {
     const decl = model.extendsDecl;
     if (!decl) return { kind: 'native', name: 'RefCounted', implicit: true };
     if (decl.kind === 'path') {
-      let res = decl.value;
-      if (!res.startsWith('res://') && model.path) {
-        const dir = model.path.slice(0, model.path.lastIndexOf('/') + 1);
-        res = dir + res;
-      }
-      const file = this.project.scripts.get(res);
+      const res = resolveResPath(model.path, decl.value);
+      const file = res && this.project.scripts.get(res);
       return file ? { kind: 'script', model: file.model, file } : { kind: 'unknown', reason: `script ${decl.value} not found` };
     }
     const full = decl.value;
