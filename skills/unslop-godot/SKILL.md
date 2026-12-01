@@ -58,9 +58,13 @@ Only when `unslop version` says `engine check: available`.
 ```
 unslop check
 unslop check --strict
+unslop probe
+unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 ```
 
-It copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
+`check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
+
+`probe` plays the main scene on a copy for three seconds of game time, four times: at 30 and 144 frames per second, and at 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the rule that likely explains it: a mover that adds a fixed amount every frame, or `delta` in the wrong place. Run it when the user says the game is too fast, too slow or different on another computer, and after you fix a delta rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
 
 ## 4. Review what a scanner cannot see
 
@@ -104,7 +108,7 @@ Paste it as it is and add at most two sentences. It lists what was fixed first, 
 - Never "fix" correct code to suit your taste. Style is out of scope unless asked.
 - Never claim that something works without a re-check, and say which check it was.
 - Never invent an API to replace a wrong one. Look it up.
-- Never run the Godot editor, and never run the engine on the user's real project: `check` works on a copy.
+- Never run the Godot editor, and never run the engine on the user's real project: `check` and `probe` work on a copy.
 
 ## References
 

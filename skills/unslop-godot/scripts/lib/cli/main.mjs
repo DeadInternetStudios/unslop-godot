@@ -6,6 +6,7 @@ import { check } from './commands/check.mjs';
 import { explain } from './commands/explain.mjs';
 import { fix } from './commands/fix.mjs';
 import { lookup } from './commands/lookup.mjs';
+import { probe } from './commands/probe.mjs';
 import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
@@ -29,6 +30,7 @@ safe fixes.
 Commands:
   scan [path]       Check a Godot project (default: the current folder)
   check [path]      Have a real Godot load the project, on a copy, and say what it printed
+  probe [path]      Play a scene at two frame rates and two physics rates, on a copy: what moves differently?
   fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
   report [path]     What was fixed, what needs you, and how it was checked
   backup [path]     Copy the files a fix may change into .unslop/backups
@@ -56,6 +58,13 @@ Options for scan and fix:
   --strict          check: also turn on the warnings that find typed-code mistakes
   --deep            check: also build each scene (runs the _init of attached scripts)
   --timeout <s>     check: seconds to wait for each engine run (default 120)
+  --scene <res>     probe: the scene to play (default: the main scene)
+  --seconds <n>     probe: game time to play (default 3)
+  --fps <a,b>       probe: the two frame rates to compare (default 30,144)
+  --ticks <a,b>     probe: the two physics tick rates to compare (default 30,120)
+  --actions <list>  probe: keys to press, as action:from-to or action:at (default: hold the move-right action)
+  --track <names>   probe: follow these nodes (names or classes) instead of every scripted node
+  --raw <folder>    probe: save what each engine run printed, to look at or to report a problem
   --keep            report: do not end the session
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
@@ -88,6 +97,7 @@ export async function main(argv) {
   switch (command) {
     case 'scan': return scan(rest);
     case 'check': return check(rest);
+    case 'probe': return probe(rest);
     case 'fix': return fix(rest);
     case 'report': return report(rest);
     case 'backup': return backup(rest);
