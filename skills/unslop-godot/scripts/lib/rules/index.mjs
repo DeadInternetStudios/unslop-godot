@@ -15,6 +15,7 @@ import './t-infer.mjs';
 import './t-onready.mjs';
 import './t-members.mjs';
 import './t-classnames.mjs';
+import './t-assert.mjs';
 import './s-structure.mjs';
 import './v-shaders.mjs';
 import './k-saving.mjs';

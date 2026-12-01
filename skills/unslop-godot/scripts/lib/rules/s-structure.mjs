@@ -4,7 +4,7 @@
 // Godot's best-practices section for the project's version are what the advice rests on.
 
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, docsUrl, joinList } from './util.mjs';
+import { backtick, calleeOf, docsUrl, isTestFile, joinList } from './util.mjs';
 
 const compact = (text) => text.replace(/\s+/g, '');
 
@@ -17,7 +17,6 @@ const SIGNALS = 'tutorials/scripting/gdscript/gdscript_basics.html#signals';
 // S001: a Node that is only a bag of values
 
 const TREE_CALLS = new Set(['add_child', 'add_sibling', 'reparent']);
-const TEST_FILE = /(?:^|\/)(?:tests?|spec)\/|(?:^|\/)test_[^/]*$/;
 
 /** What in this script shows that it lives in the scene tree, or null when nothing does. */
 function treeUse(ctx) {
@@ -71,7 +70,7 @@ function creationSite(ctx) {
   const sites = scan.memo('s001-new-sites', () => {
     const byClass = new Map(); // class_name or res path -> { plain: first site that does not add it to the tree, added: some site does }
     for (const other of scan.project.ownScripts()) {
-      if (TEST_FILE.test(other.rel)) continue; // tests make things in odd ways: they are no evidence of how the game uses a class
+      if (isTestFile(other.rel)) continue; // tests make things in odd ways: they are no evidence of how the game uses a class
       const octx = scan.context(other);
       for (const call of octx.nodes('Call')) {
         const callee = calleeOf(call);

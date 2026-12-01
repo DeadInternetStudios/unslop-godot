@@ -648,6 +648,35 @@
         ]
       }
     },
+    "T014": {
+      "file": "main.gd",
+      "line": 10,
+      "code": [
+        "\tvar item = \"sword\"",
+        "\tassert(inventory.remove_item(item), \"item missing\")",
+        "\tassert(other_inventory.remove_item(item))"
+      ],
+      "message": "An exported game skips `assert()` completely, so `inventory.remove_item(item)` never runs there. `remove_item()` (inventory.gd:13) calls `items.erase()`: the game works in the editor and breaks once exported.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_@gdscript.html#class-gdscript-method-assert"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tassert(inventory.remove_item(item), \"item missing\")",
+          "\tassert(other_inventory.remove_item(item))",
+          "\tassert(target.consume_ammo() > 0)"
+        ],
+        "after": [
+          "\tvar result = inventory.remove_item(item)",
+          "\tassert(result, \"item missing\")",
+          "\tvar result2 = other_inventory.remove_item(item)",
+          "\tassert(result2)",
+          "\tvar result3 = target.consume_ammo()",
+          "\tassert(result3 > 0)"
+        ]
+      }
+    },
     "T019": {
       "file": "bad-own-connect.gd",
       "line": 7,

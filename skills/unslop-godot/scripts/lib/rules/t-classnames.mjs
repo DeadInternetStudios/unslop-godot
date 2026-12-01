@@ -7,7 +7,7 @@
 // "... a global script class.").
 
 import { defineRule } from './registry.mjs';
-import { backtick, classDocsUrl, docsUrl } from './util.mjs';
+import { backtick, classDocsUrl, docsUrl, ownLines } from './util.mjs';
 import { VALUE_TYPES } from '../analysis/builtins.mjs';
 
 const GLOBAL_CLASS_DOCS = 'tutorials/scripting/gdscript/gdscript_basics.html#registering-named-classes';
@@ -17,18 +17,6 @@ function* innerClasses(model) {
     yield inner;
     yield* innerClasses(inner);
   }
-}
-
-/** The range of whole lines `[s, e)` covers, when nothing but blanks and a comment shares them. */
-function ownLines(ctx, s, e) {
-  const { file, ast } = ctx;
-  const first = file.position(s).line;
-  if (file.position(Math.max(s, e - 1)).line !== first) return null;
-  const lineStart = ast.lineStarts[first - 1];
-  const lineEnd = ast.lineStarts[first] ?? file.src.length;
-  if (!/^[ \t]*$/.test(file.src.slice(lineStart, s))) return null;
-  if (!/^[ \t]*(#.*)?\r?\n?$/.test(file.src.slice(e, lineEnd))) return null;
-  return { s: lineStart, e: lineEnd };
 }
 
 /** Why Godot refuses `name` as the name of a class declared in `file`, or null. */
