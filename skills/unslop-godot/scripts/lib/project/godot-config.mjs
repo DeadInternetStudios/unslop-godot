@@ -38,7 +38,8 @@ export function unquote(raw) {
   return m[1].replace(/\\(["\\nrt])/g, (_, c) => ({ n: '\n', r: '\r', t: '\t' }[c] ?? c));
 }
 
-function balanced(text) {
+/** True when brackets and quotes balance: a value may continue on the next line until they do. */
+export function balanced(text) {
   let depth = 0;
   let quote = null;
   for (let i = 0; i < text.length; i++) {

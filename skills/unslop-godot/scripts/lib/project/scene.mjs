@@ -1,0 +1,260 @@
+// Reader for Godot's text scene and resource files (.tscn and .tres).
+//
+// A file is a header block `[gd_scene ...]` or `[gd_resource ...]`, then blocks:
+//   [ext_resource type="Script" path="res://a.gd" id="1_abc"]
+//   [sub_resource type="RectangleShape2D" id="RectangleShape2D_x"]
+//   [node name="Player" type="CharacterBody2D" parent="." groups=["a"]]
+//   [connection signal="pressed" from="Button" to="." method="_on_pressed"]
+// Each block is followed by `key = value` lines (values keep their raw text and may run
+// over several lines). The reader never throws: a block it cannot read becomes an entry in
+// `errors`, and the rest of the file is still read.
+//
+// Every position is an offset into the original text, so a rule can point at (or patch)
+// the exact attribute.
+
+import { balanced, unquote } from './godot-config.mjs';
+
+/** Offsets where each line starts. */
+export function lineStartsOf(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  return starts;
+}
+
+/** Read the value that starts at `i`: a string, a bracketed group, a call such as ExtResource("1"), or a bare word. */
+function readValue(text, i, end) {
+  const start = i;
+  if (text[i] === '"') {
+    i++;
+    while (i < end) {
+      if (text[i] === '\\') i += 2;
+      else if (text[i] === '"') { i++; break; }
+      else i++;
+    }
+    return { raw: text.slice(start, i), end: i };
+  }
+  let depth = 0;
+  let quote = false;
+  while (i < end) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === '"') quote = false;
+    } else if (c === '"') quote = true;
+    else if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0) break;
+      depth--;
+    } else if (depth === 0 && /\s/.test(c)) break;
+    i++;
+  }
+  return { raw: text.slice(start, i), end: i };
+}
+
+/** Decode the common value shapes of a header attribute. Anything else comes back as `{ raw }`. */
+export function decodeValue(raw) {
+  const text = raw.trim();
+  const str = unquote(text);
+  if (str !== null) return str;
+  if (/^-?\d+$/.test(text)) return Number(text);
+  if (/^-?\d*\.\d+(e[+-]?\d+)?$/i.test(text)) return Number(text);
+  if (text === 'true') return true;
+  if (text === 'false') return false;
+  if (text === 'null') return null;
+  const ref = /^(ExtResource|SubResource)\(\s*("([^"]*)"|-?\d+)\s*\)$/.exec(text);
+  if (ref) return { ref: ref[1], id: ref[3] !== undefined ? ref[3] : String(Number(ref[2])), legacyId: ref[3] === undefined };
+  if (/^\[[\s\S]*\]$/.test(text)) {
+    const inner = text.slice(1, -1);
+    const items = [];
+    let depth = 0;
+    let quote = false;
+    let from = 0;
+    for (let i = 0; i < inner.length; i++) {
+      const c = inner[i];
+      if (quote) { if (c === '\\') i++; else if (c === '"') quote = false; continue; }
+      if (c === '"') quote = true;
+      else if (c === '(' || c === '[' || c === '{') depth++;
+      else if (c === ')' || c === ']' || c === '}') depth--;
+      else if (c === ',' && depth === 0) { items.push(inner.slice(from, i)); from = i + 1; }
+    }
+    if (inner.slice(from).trim()) items.push(inner.slice(from));
+    return items.map((item) => decodeValue(item));
+  }
+  return { raw: text };
+}
+
+/** Parse the attributes of a block header, starting after the tag name. */
+function parseAttrs(text, i, end, base) {
+  const attrs = new Map();
+  while (i < end) {
+    while (i < end && /\s/.test(text[i])) i++;
+    if (i >= end) break;
+    const eq = text.indexOf('=', i);
+    if (eq === -1 || eq >= end) break;
+    const key = text.slice(i, eq).trim();
+    if (!/^[A-Za-z_][\w/]*$/.test(key)) break;
+    let v = eq + 1;
+    while (v < end && text[v] === ' ') v++;
+    const { raw, end: after } = readValue(text, v, end);
+    attrs.set(key, { raw, value: decodeValue(raw), s: base + v, e: base + after });
+    i = after;
+  }
+  return attrs;
+}
+
+/**
+ * Parse a scene or resource file.
+ *
+ * Returns { kind: 'scene' | 'resource' | null, header, extResources, subResources, nodes,
+ * connections, editables, resource, blocks, errors } where `header` has the attributes of the
+ * first block, each node is { name, type, parent, instance, groups, props, line, s, e, ... },
+ * and `props` is a Map of key -> { raw, value, line, s, e }.
+ */
+export function parseScene(text) {
+  const out = {
+    kind: null,
+    header: null,
+    format: null,
+    extResources: new Map(),
+    subResources: new Map(),
+    nodes: [],
+    connections: [],
+    editables: [],
+    resource: null,
+    blocks: [],
+    errors: [],
+  };
+  const starts = lineStartsOf(text);
+  const lines = text.split('\n');
+  let block = null;
+
+  const startOffset = (lineIndex) => starts[lineIndex];
+
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
+    const bare = line.replace(/\r$/, '');
+    const trimmed = bare.trim();
+    if (!trimmed || trimmed.startsWith(';')) continue;
+
+    if (bare.startsWith('[') && /^\[[A-Za-z_]+(?:[\s\]]|$)/.test(bare)) {
+      // A block header; it may run over several lines when a value inside it does.
+      let header = bare;
+      let last = li;
+      while (!balanced(header) && last + 1 < lines.length) {
+        last++;
+        header += `\n${lines[last].replace(/\r$/, '')}`;
+      }
+      const s = startOffset(li);
+      const close = header.lastIndexOf(']');
+      const tagMatch = /^\[([A-Za-z_]+)/.exec(header);
+      const tag = tagMatch[1];
+      const attrs = parseAttrs(header, tagMatch[0].length, close === -1 ? header.length : close, s);
+      block = { tag, attrs, line: li + 1, s, e: s + header.length, props: new Map(), lastLine: last + 1 };
+      out.blocks.push(block);
+      li = last;
+      register(out, block);
+      continue;
+    }
+
+    const eq = bare.indexOf('=');
+    if (eq <= 0 || !block) {
+      if (trimmed) out.errors.push({ line: li + 1, message: `Cannot read this line: ${trimmed.slice(0, 80)}` });
+      continue;
+    }
+    const key = bare.slice(0, eq).trim();
+    const valueStart = eq + 1 + (bare.slice(eq + 1).length - bare.slice(eq + 1).trimStart().length);
+    let raw = bare.slice(valueStart).trimEnd();
+    const first = li;
+    while (!balanced(raw) && li + 1 < lines.length) {
+      li++;
+      raw += `\n${lines[li].replace(/\r$/, '')}`;
+    }
+    const s = startOffset(first) + valueStart;
+    block.props.set(key, { raw, value: undefined, line: first + 1, s, e: s + raw.length, keyS: startOffset(first) });
+    block.lastLine = li + 1;
+  }
+
+  for (const node of out.nodes) {
+    const script = node.props.get('script');
+    if (script) node.scriptRef = refOf(script.raw);
+    node.unique = node.props.get('unique_name_in_owner')?.raw === 'true' || node.attrs.get('unique_name_in_owner')?.raw === 'true';
+  }
+  return out;
+}
+
+/** `ExtResource("1_a")` -> { ref, id }; anything else -> null. */
+export function refOf(raw) {
+  const v = decodeValue(raw);
+  return v && typeof v === 'object' && v.ref ? v : null;
+}
+
+const attr = (block, name) => block.attrs.get(name)?.value;
+
+function register(out, block) {
+  const { tag } = block;
+  switch (tag) {
+    case 'gd_scene':
+    case 'gd_resource':
+      out.kind = tag === 'gd_scene' ? 'scene' : 'resource';
+      out.header = block;
+      out.format = typeof attr(block, 'format') === 'number' ? attr(block, 'format') : null;
+      break;
+    case 'ext_resource': {
+      const id = String(attr(block, 'id') ?? '');
+      out.extResources.set(id, {
+        id, type: attr(block, 'type') ?? null, path: attr(block, 'path') ?? null, uid: attr(block, 'uid') ?? null, line: block.line, block,
+      });
+      break;
+    }
+    case 'sub_resource': {
+      const id = String(attr(block, 'id') ?? '');
+      out.subResources.set(id, { id, type: attr(block, 'type') ?? null, line: block.line, block });
+      break;
+    }
+    case 'node': {
+      const groups = attr(block, 'groups');
+      const instance = block.attrs.get('instance');
+      out.nodes.push({
+        name: attr(block, 'name') ?? '',
+        type: attr(block, 'type') ?? null,
+        parent: block.attrs.has('parent') ? String(attr(block, 'parent')) : null,
+        instance: instance ? refOf(instance.raw) : null,
+        instancePlaceholder: attr(block, 'instance_placeholder') ?? null,
+        groups: Array.isArray(groups) ? groups.filter((g) => typeof g === 'string') : [],
+        props: block.props,
+        attrs: block.attrs,
+        line: block.line,
+        s: block.s,
+        e: block.e,
+        block,
+      });
+      break;
+    }
+    case 'connection':
+      out.connections.push({
+        signal: attr(block, 'signal') ?? '',
+        from: attr(block, 'from') ?? '',
+        to: attr(block, 'to') ?? '',
+        method: attr(block, 'method') ?? '',
+        flags: attr(block, 'flags') ?? 0,
+        line: block.line,
+        attrs: block.attrs,
+        block,
+      });
+      break;
+    case 'editable':
+      out.editables.push({ path: attr(block, 'path') ?? '', line: block.line, block });
+      break;
+    case 'resource':
+      out.resource = block;
+      break;
+    default:
+      break;
+  }
+}
+
+/** Where a node sits below the scene's root: the root is ".", its child "Player" is "Player", then "Player/Sprite". */
+export function nodePathOf(node) {
+  if (node.parent === null) return '.';
+  return node.parent === '.' ? node.name : `${node.parent}/${node.name}`;
+}
