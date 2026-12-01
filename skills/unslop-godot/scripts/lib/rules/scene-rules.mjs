@@ -53,7 +53,7 @@ defineRule({
         : `Godot 4 has no alias for it, so ${block.tag === 'node' ? 'the node loads as a plain Node' : 'the resource cannot be created'}. The Godot 4 class is ${backtick(entry.to)}.`;
       ctx.report(rule, {
         s: at.s, e: at.e,
-        severity: alias ? 'warning' : 'error',
+        severity: alias ? 'advisory' : 'error',
         message: `${named} ${outcome}`,
         fix: { tier: 'review', note: `Change the type to ${entry.to}. Properties and scripts that use the old name need the same care: scan again after.`, edits: [{ s: at.s, e: at.e, text: `"${entry.to}"` }] },
         facts: { from: name, to: entry.to, alias },
