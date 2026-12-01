@@ -10,3 +10,27 @@ export const CLI = join(SKILL, 'scripts', 'unslop.mjs');
 export const FIXTURES = join(ROOT, 'tests', 'fixtures');
 
 export const lib = (rel) => import(join(LIB, rel));
+
+/**
+ * Run the command line in this process and hand back what it printed.
+ * `cwd` is where it believes it was started (the project, for commands that look for one).
+ */
+export async function runCli(argv, { cwd } = {}) {
+  const { main } = await lib('cli/main.mjs');
+  const out = [];
+  const err = [];
+  const writeOut = process.stdout.write;
+  const writeErr = process.stderr.write;
+  const before = process.cwd();
+  process.stdout.write = (chunk) => { out.push(String(chunk)); return true; };
+  process.stderr.write = (chunk) => { err.push(String(chunk)); return true; };
+  try {
+    if (cwd) process.chdir(cwd);
+    const code = await main(argv);
+    return { code, out: out.join(''), err: err.join('') };
+  } finally {
+    process.stdout.write = writeOut;
+    process.stderr.write = writeErr;
+    process.chdir(before);
+  }
+}

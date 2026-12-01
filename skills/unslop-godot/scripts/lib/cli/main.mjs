@@ -3,6 +3,7 @@
 import { findProjectRoot } from '../project/project.mjs';
 import { backup, restore } from './commands/backup.mjs';
 import { fix } from './commands/fix.mjs';
+import { lookup } from './commands/lookup.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
 import { packageVersion } from './context.mjs';
@@ -26,6 +27,7 @@ Commands:
   backup [path]     Copy the files a fix may change into .unslop/backups
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
+  lookup <name>     Does this class, member, annotation or function exist? Since when?
   version           Print the version
 
 Options for scan and fix:
@@ -68,6 +70,7 @@ export async function main(argv) {
     case 'backup': return backup(rest);
     case 'restore': return restore(rest);
     case 'rules': return rules(rest);
+    case 'lookup': return lookup(rest);
     default:
       process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
       return 2;

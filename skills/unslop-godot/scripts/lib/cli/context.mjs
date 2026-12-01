@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openProject } from '../project/project.mjs';
+import { readProject } from '../project/godot-config.mjs';
+import { findProjectRoot, openProject } from '../project/project.mjs';
 import '../rules/index.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -40,4 +41,22 @@ export function openFromArgs(args) {
     project,
     ctx: { command: invocation(), targetLabel: project.facts.target.label, targetNote: targetNote(project) },
   };
+}
+
+/**
+ * The Godot version a command should answer for, without opening the whole project:
+ * `--godot`, else the project that `--project` or the current folder sits in, else nothing
+ * (the newest facts). `source` says which.
+ */
+export function quickTarget(args, start = process.cwd()) {
+  if (args.opts.godot) return { version: String(args.opts.godot), source: 'flag' };
+  const root = findProjectRoot(args.opts.project ?? start);
+  if (!root) return { version: null, source: 'none', root: null };
+  try {
+    const config = readProject(readFileSync(join(root, 'project.godot'), 'utf8'));
+    if (config.isGodot3) return { version: null, source: 'godot3', root };
+    return { version: config.version, source: config.version ? 'project.godot' : 'default', root };
+  } catch {
+    return { version: null, source: 'none', root };
+  }
 }
