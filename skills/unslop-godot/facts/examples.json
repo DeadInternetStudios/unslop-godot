@@ -427,6 +427,24 @@
         ]
       }
     },
+    "N001": {
+      "file": "spawn.gd",
+      "line": 6,
+      "code": [
+        "\tvar map := get_world_3d().navigation_map",
+        "\tglobal_position = NavigationServer3D.map_get_closest_point(map, global_position)"
+      ],
+      "message": "`NavigationServer3D.map_get_closest_point(...)` runs in `_enter_tree()`, in the same frame as the `NavigationRegion3D` (`NavigationRegion3D` in `level.tscn`) is added. The map takes a new region in on the physics frames after that (1 on 4.2.2, 4 to 6 on 4.7.2), so this query gets the origin.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_navigationserver3d.html#class-navigationserver3d-method-map-get-closest-point"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Do not ask in `_ready()`. Ask when the answer is needed (a click, `_physics_process()`) and treat an empty answer as \"not ready yet\", or wait until `NavigationServer3D.map_get_iteration_id(map) > 0`, checking each physics frame. One `await get_tree().physics_frame` is not enough everywhere: the map was ready after 1 frame on 4.2.2 and after 4 to 6 on 4.7.2. A `NavigationAgent3D` asks again by itself: set `target_position` and call `get_next_path_position()` every physics frame."
+      }
+    },
     "P003": {
       "file": "project.godot",
       "line": 6,
