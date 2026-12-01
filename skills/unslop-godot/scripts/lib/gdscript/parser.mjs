@@ -130,11 +130,16 @@ class Parser {
     return this.is(t, v) ? this.next() : null;
   }
 
-  /** `:=`, or the spaced spelling `: =` that Godot accepts too. */
+  /** `:=`, or the spaced spelling `: =` that Godot accepts too. Returns where it sits, or null. */
   acceptInfer() {
-    if (this.accept('op', ':=')) return true;
-    if (this.isOp(':') && this.peek().t === 'op' && this.peek().v === '=') { this.next(); this.next(); return true; }
-    return false;
+    const first = this.tok;
+    if (this.accept('op', ':=')) return { s: first.s, e: first.e };
+    if (this.isOp(':') && this.peek().t === 'op' && this.peek().v === '=') {
+      this.next();
+      const second = this.next();
+      return { s: first.s, e: second.e };
+    }
+    return null;
   }
 
   describe(tok) {
@@ -451,12 +456,13 @@ class Parser {
       let typeRef = null;
       let init = null;
       let inferred = false;
-      if (this.acceptInfer()) { inferred = true; init = this.parseExpr(); }
+      let inferAt = null;
+      if ((inferAt = this.acceptInfer())) { inferred = true; init = this.parseExpr(); }
       else {
         if (this.accept('op', ':')) typeRef = this.parseType();
         if (this.accept('op', '=')) init = this.parseExpr();
       }
-      params.push(this.node('Param', start, { name: name.v, nameTok: name, typeRef, default: init, inferred, rest }));
+      params.push(this.node('Param', start, { name: name.v, nameTok: name, typeRef, default: init, inferred, inferAt, rest }));
       if (!this.accept('op', ',')) break;
     }
     this.expect('op', ')');
@@ -484,7 +490,8 @@ class Parser {
     let typeRef = null;
     let init = null;
     let inferred = false;
-    if (this.acceptInfer()) {
+    let inferAt = null;
+    if ((inferAt = this.acceptInfer())) {
       inferred = true;
       init = this.parseExpr();
     } else {
@@ -502,7 +509,7 @@ class Parser {
       accessors = r.accessors;
       blockEnded = r.blockEnded;
     }
-    return this.node('VarDecl', t, { name: nameTok.v, nameTok, typeRef, inferred, init, isConst: false, isStatic, local, annotations: [], accessors, blockEnded });
+    return this.node('VarDecl', t, { name: nameTok.v, nameTok, typeRef, inferred, inferAt, init, isConst: false, isStatic, local, annotations: [], accessors, blockEnded });
   }
 
   parseAccessors() {
@@ -541,14 +548,15 @@ class Parser {
     const nameTok = this.expect('ident', undefined, 'a constant name');
     let typeRef = null;
     let inferred = false;
+    let inferAt = null;
     let init;
-    if (this.acceptInfer()) { inferred = true; init = this.parseExpr(); }
+    if ((inferAt = this.acceptInfer())) { inferred = true; init = this.parseExpr(); }
     else {
       if (this.accept('op', ':')) typeRef = this.parseType();
       this.expect('op', '=');
       init = this.parseExpr();
     }
-    return this.node('VarDecl', t, { name: nameTok.v, nameTok, typeRef, inferred, init, isConst: true, isStatic: false, local, annotations: [], accessors: null });
+    return this.node('VarDecl', t, { name: nameTok.v, nameTok, typeRef, inferred, inferAt, init, isConst: true, isStatic: false, local, annotations: [], accessors: null });
   }
 
   parseIf() {

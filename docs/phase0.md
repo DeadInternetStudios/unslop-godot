@@ -121,6 +121,28 @@ Each row ran in `--script` mode on a small project, in a home of its own. The fi
 
 **One probe crashed the engine on the way out.** That scene held 200 node types at once. 4.2.2 printed every answer and its `@@DONE@@` line, then crashed during shutdown (a null read, with a crash report). It was not repeated. The alias table now comes from the source files for the eight minor versions (`tools/build-compat.mjs`), and the one successful run is the check. The crash happened inside the isolated home and the breaker ended engine use for that process.
 
+## 3c. `:=` and Variant: what the engine refuses
+
+`var x := <expr>` takes the type of `<expr>`. When there is none to take, the script does not load: "Cannot infer the type of "x" variable because the value doesn't have a set type", or, when the engine knows the value is a Variant, "The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)", an error by default. 150 one-line probes ran on 4.2.2 and 4.7.2, and the fixtures of T001 ran on 4.4.1, 4.6.3 and 4.8-rc1 as well (`tools/engine-agree.mjs`). The answers are the same everywhere except the two rows at the end.
+
+| The engine refuses `:=` when the right side is | The engine accepts `:=` when the right side is |
+|---|---|
+| a variable, parameter or member declared without a type, also in `s * 2`, `-s`, `s == 5`, `s in [1]` and `self.s`, even when its initializer shows a type (`var s = 100`) | a typed variable, a `:=` variable, a constant |
+| `d["hp"]`, `a[0]` or `d.hp` on an untyped Array or Dictionary, `dict.values()[0]`, `E.keys()[0]` | `Array[int]` index, packed array index, `String` and `Vector2` index, `CONST_DICT["a"]`, `Enum["A"]`, `get_children()[0]` |
+| the loop variable of `for e in untyped_array` and `for k in dict` | `for c in get_children()`, `for i in range(3)`, `for x in typed_array` |
+| a function declared without `->`, even one with no `return` | `-> int` |
+| utility functions that return Variant: `clamp`, `max`, `min`, `lerp`, `abs`, `sign`, `snapped`, `floor`, `ceil`, `round`, `wrap`, `str_to_var`, `weakref` | `randi()`, `lerpf()`, `str()`, `int()`, `len()` |
+| `get()`, `get_meta()`, `call()`, `callv()`, `get_indexed()`, `Callable.call()`, `JSON.parse_string()`, `Dictionary.get()`, and `pop_back`, `pop_front`, `front`, `back`, `pick_random`, `min`, `max` on an Array (typed or not) | `Array.size()`, `Dictionary.size()`, `emit_signal()` |
+| a property or method the object's class does not have: `$Label.text`, `$Player.position.x`, `get_parent().health`, `body.health` with `body: Node2D`, `$Foo.take_hit()`, `Node.new().foo`, `get_tree().current_scene.score`, `load("a.tres").foo` | `$Foo.name`, `$Foo.get_child_count()`, `get_parent().name`, `get_tree().create_timer(1.0)` |
+| `await` on a signal | `await` on a typed function |
+| `1 if c else 2.0`, `"a" if c else &"b"`, `1 if c else true` (two value types) | `1 if c else 2`, `$Foo if c else null`, `Node2D` and `Node` in one `if` |
+| a call on an untyped parameter or a variable declared without a value, and on a variable that is assigned again later | a call on `var n = Node.new()` or `var s = "abc"` (the initializer's class answers: `n.get_child_count()` is an int) |
+| a property of a variable with an initializer (`var v = Vector2(1, 2)` then `v.x`) | |
+
+Only two answers differ. `"hp %d" % s` with an untyped `s` is refused by 4.2.2 and accepted by 4.7.2, so the rule leaves `%` alone. `Dictionary[String, int]` does not parse before 4.4; from 4.4 its index is typed and accepted. A property that does not exist on a value type (`Vector2().foo`) is a different, harder error ("Cannot find member"), and the rule does not add to it.
+
+The first 4.2.2 run of this probe said "ok" for every case. The engine writes colour codes into the pipe on 4.2 (`ESC[1;35mSCRIPT ERROR:ESC[0;95m`), and the oracle's pattern did not match them. The oracle now strips them (`tests/oracle.test.mjs`); every 4.2.2 row above was measured after that.
+
 ## 4. The scanner against the engine
 
 The engine and the scanner were compared on the 132 projects of the official demo repository (`master` branch) on a 4.7.2 engine. Both read the same copy.
@@ -148,6 +170,7 @@ The four scanner-only findings are real bugs in the official demos, found by rea
 | Physics change message "Can't change this state while flushing queries" | 4.7.2 prints "Function blocked during in/out signal." |
 | Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.7.2 facts come from the tags. 4.8 has no tag in the engine repository; it is built from the `godot-builds` release (see section 6). |
 | V008: a `format=2` scene header means a Godot 3 scene | Godot 4 reads it, and the official 4.x demos still carry it (97 scenes in the 4.2 demos). The sign is a Godot 3 class name (section 3b). |
+| T001 is about Dictionary, Array and JSON values | The same error covers any Variant: untyped variables, `$Label.text`, `clamp()`, a function without `->` and more (section 3c). |
 | `Node.is_node_ready` added in 4.1 | Added in 4.0.3. |
 | The index is about 175 KB | 284 KB with signatures, which the checks need. |
 | `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on, and not after a crashed launch (see section 3). |
@@ -166,7 +189,7 @@ All four older builds know `--xr-mode`. The 4.6.3 commit difference is why the e
 
 ## 7. Not settled yet
 
-- Behaviour of `--check-only` and the messages above on 4.2.2, 4.4.1, 4.6.3 and 4.8-rc1.
+- The scene and path messages of section 3b on 4.4.1, 4.6.3 and 4.8-rc1 (the script messages of section 3c ran on all five).
 - The message table (engine text to rule ID) beyond the signature and name messages above.
 - The 4.8 overlay: probing the 4.8-rc1 binary for what 4.7.2 facts lack.
 - Whether the editor-only class heuristic in the facts agrees with `--dump-extension-api` on every version.

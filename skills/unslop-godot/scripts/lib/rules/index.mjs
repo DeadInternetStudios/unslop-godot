@@ -8,6 +8,7 @@ import './a-casing.mjs';
 import './d-delta.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';
+import './t-infer.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';
 

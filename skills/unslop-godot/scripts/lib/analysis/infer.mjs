@@ -107,7 +107,8 @@ export class Annotator {
       const elem = this.typeFromRef(args[0], model);
       return elem ? inst(`Array[${elem.name}]`, { elem }) : inst('Array');
     }
-    if (ref.name === 'Dictionary') return inst('Dictionary');
+    // `Dictionary[String, int]` (4.4+) hands back typed values; a plain Dictionary does not.
+    if (ref.name === 'Dictionary') return inst('Dictionary', args.length ? { typed: true } : undefined);
     return this.typeFromName(ref.name, model);
   }
 

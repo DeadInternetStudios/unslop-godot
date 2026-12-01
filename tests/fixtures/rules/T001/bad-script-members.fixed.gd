@@ -1,0 +1,20 @@
+#! godot 4.3
+extends Node
+
+class Enemy:
+	var hp = 10
+	var speed: float = 3.0
+
+	func label():
+		return "enemy"
+
+	func power() -> int:
+		return 1
+
+func _ready():
+	var e := Enemy.new()
+	var a = e.hp
+	var b := e.speed
+	var c = e.label()
+	var d := e.power()
+	print(a, b, c, d)
