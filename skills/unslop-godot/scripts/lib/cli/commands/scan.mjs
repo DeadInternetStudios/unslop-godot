@@ -10,8 +10,8 @@ import { io } from '../io.mjs';
 
 export async function scan(argv, { preview = false } = {}) {
   const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color'], multi: ['only', 'skip', 'files'] });
-  const { project, ctx } = openFromArgs(args);
-  const files = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : null;
+  const { project, ctx, scope } = openFromArgs(args, { loose: true });
+  const files = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : scope;
   const result = scanProject(project, { only: args.opts.only, skip: args.opts.skip, files });
   recordScan(project, result, { full: !args.opts.only && !args.opts.skip && !files });
   const colorize = useColor(process.stdout, args.opts);

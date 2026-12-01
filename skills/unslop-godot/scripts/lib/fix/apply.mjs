@@ -48,14 +48,14 @@ function harm({ before, after, findingsBefore, findingsAfter, groups, fixedIds }
   return null;
 }
 
-export function checkSafety(root, rels, { allowDirty = false, backupFirst = false } = {}) {
+export function checkSafety(root, rels, { allowDirty = false, backupFirst = false, limitBackup = false } = {}) {
   if (allowDirty) return { ok: true, via: 'allow-dirty' };
   const git = gitState(root);
   if (git.repo && !git.dirty) return { ok: true, via: 'clean git tree' };
   const stamp = backupCovers(root, rawHashes(root, rels));
   if (stamp) return { ok: true, via: 'backup', backup: stamp };
   if (backupFirst) {
-    const made = createBackup(root);
+    const made = createBackup(root, limitBackup ? { files: rels } : {});
     return { ok: true, via: 'backup', backup: made.stamp, created: true };
   }
   return { ok: false, reason: git.repo ? 'dirty' : 'no-git', dirtyFiles: git.files };
@@ -63,9 +63,9 @@ export function checkSafety(root, rels, { allowDirty = false, backupFirst = fals
 
 export function refusalMessage(safety) {
   if (safety.reason === 'dirty') {
-    return 'The project has uncommitted changes, so git cannot undo a fix. Commit them, or run `unslop-godot backup` first, or pass --allow-dirty.';
+    return 'The project has uncommitted changes, so git cannot undo a fix. Commit them, or run the same command again with --backup (it copies the files first), or pass --allow-dirty.';
   }
-  return 'This folder is not under git, so nothing can undo a fix. Run `unslop-godot backup` first (it copies the files a fix may change), or pass --allow-dirty.';
+  return 'This folder is not under git, so nothing can undo a fix. Run the same command again with --backup (it copies the files first), or pass --allow-dirty.';
 }
 
 function writeAtomic(abs, text) {
@@ -95,6 +95,7 @@ function isRoundTrip(abs, text) {
  */
 export function applyFixes(root, options = {}) {
   const { tiers = ['auto'], only, skip, godot, scope = null, dryRun = false, allowDirty = false, backupFirst = false, maxPasses = 5 } = options;
+  const open = (extra) => openProject(root, { godot, ...options.open, ...extra });
   const report = { dryRun, refused: null, passes: 0, applied: [], reverted: [], skipped: [], files: [], safety: null, findingsBefore: [], findingsAfter: [] };
   const overlay = new Map();
   const original = new Map();
@@ -104,7 +105,7 @@ export function applyFixes(root, options = {}) {
   let settled = false;
 
   for (let pass = 1; pass <= maxPasses && !settled; pass++) {
-    const project = openProject(root, { godot, overlay });
+    const project = open({ overlay });
     const scan = scanProject(project, { only, skip });
     if (pass === 1) report.findingsBefore = scan.findings;
     if (pass === 1) {
@@ -133,7 +134,7 @@ export function applyFixes(root, options = {}) {
       if (!original.has(f.abs)) original.set(f.abs, f.before);
       overlay.set(f.abs, f.after);
     }
-    const patched = openProject(root, { godot, overlay });
+    const patched = open({ overlay });
     const after = byFile(scanProject(patched, { files: rels }).findings, rels);
     for (const f of plan.files) {
       const res = toRes(f.rel);
@@ -159,7 +160,7 @@ export function applyFixes(root, options = {}) {
       fixedIds.set(f.rel, ids);
     }
   }
-  if (!settled) report.findingsAfter = scanProject(openProject(root, { godot, overlay }), { only, skip }).findings;
+  if (!settled) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
 
   for (const [abs, text] of overlay) {
     const was = original.get(abs);
@@ -170,7 +171,7 @@ export function applyFixes(root, options = {}) {
   if (dryRun || !report.files.length) return report;
 
   const rels = report.files.map((f) => f.rel);
-  const safety = checkSafety(root, rels, { allowDirty, backupFirst });
+  const safety = checkSafety(root, rels, { allowDirty, backupFirst, limitBackup: !!options.open?.loose });
   report.safety = safety;
   if (!safety.ok) {
     report.refused = { code: safety.reason, message: refusalMessage(safety), dirtyFiles: safety.dirtyFiles ?? [] };
@@ -185,7 +186,7 @@ export function applyFixes(root, options = {}) {
     }
   }
 
-  const baseProject = openProject(root, { godot });
+  const baseProject = open();
   const baseline = byFile(scanProject(baseProject, { files: rels }).findings, rels);
   const written = [];
   try {
@@ -198,7 +199,7 @@ export function applyFixes(root, options = {}) {
     return report;
   }
 
-  const diskProject = openProject(root, { godot });
+  const diskProject = open();
   const onDisk = byFile(scanProject(diskProject, { files: rels }).findings, rels);
   const forced = new Set(options.verifyHook?.({ files: rels }) ?? []);
   for (const f of [...report.files]) {
@@ -212,6 +213,6 @@ export function applyFixes(root, options = {}) {
     report.files = report.files.filter((x) => x !== f);
     report.applied = report.applied.filter((a) => a.file !== f.rel);
   }
-  report.findingsAfter = scanProject(openProject(root, { godot }), { only, skip }).findings;
+  report.findingsAfter = scanProject(open(), { only, skip }).findings;
   return report;
 }

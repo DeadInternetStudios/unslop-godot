@@ -1,7 +1,7 @@
 // Things every command needs: how this tool was called, the version, and how a project
 // target reads in a sentence.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readProject } from '../project/godot-config.mjs';
@@ -27,6 +27,7 @@ export function packageVersion() {
 }
 
 export function targetNote(project) {
+  if (project.loose && project.target.source !== 'flag') return '(no project.godot here and no --godot: the newest Godot; pass --godot 4.3 if the code is for that version)';
   switch (project.target.source) {
     case 'project.godot': return '(from project.godot)';
     case 'flag': return '(from --godot)';
@@ -35,11 +36,26 @@ export function targetNote(project) {
   }
 }
 
-export function openFromArgs(args) {
+/**
+ * Open what the user named: a project folder, a file in a project, or (with `loose`) code that sits in
+ * no project. `scope` is the one file a file argument names inside a real project, else null.
+ */
+export function openFromArgs(args, { loose = false } = {}) {
   const named = args._[0] ?? (typeof args.opts.project === 'string' ? args.opts.project : null);
-  const project = openProject(named ?? process.cwd(), { godot: args.opts.godot });
+  const start = named ?? process.cwd();
+  const project = openProject(start, { godot: args.opts.godot, loose });
+  if (project.loose && !project.scripts.size && !project.scenes.size) {
+    throw new Error(`no project.godot at or above ${resolve(start)}, and no Godot files in it`);
+  }
+  let scope = null;
+  if (!project.loose && named) {
+    try {
+      if (statSync(named).isFile()) scope = projectFiles(project.root, [resolve(named)]);
+    } catch { /* not a path: openProject already said so */ }
+  }
   return {
     project,
+    scope,
     ctx: { command: invocation(), targetLabel: project.facts.target.label, targetNote: targetNote(project) },
   };
 }

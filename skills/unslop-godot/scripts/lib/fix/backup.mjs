@@ -49,14 +49,17 @@ export function readManifest(root, stamp) {
   return JSON.parse(readFileSync(join(root, BACKUP_DIR, stamp, 'manifest.json'), 'utf8'));
 }
 
-/** Copy every script, scene, resource, shader and project.godot. Returns { stamp, dir, count }. */
-export function createBackup(root, { now = new Date(), tool = 'unslop-godot' } = {}) {
+/**
+ * Copy every script, scene, resource, shader and project.godot. Returns { stamp, dir, count }.
+ * `files` (paths relative to `root`) limits it to those: loose files sit in a folder of unrelated things.
+ */
+export function createBackup(root, { now = new Date(), tool = 'unslop-godot', files: only = null } = {}) {
   const stamp = now.toISOString().replace(/[:.]/g, '-');
   const dir = join(root, BACKUP_DIR, stamp);
   mkdirSync(join(dir, 'files'), { recursive: true });
   writeFileSync(join(root, '.unslop', '.gitignore'), '*\n');
   const files = {};
-  for (const abs of walk(root)) {
+  for (const abs of only ? only.map((rel) => join(root, rel)).filter((f) => existsSync(f)) : walk(root)) {
     const rel = relative(root, abs).split(sep).join('/');
     const target = join(dir, 'files', rel);
     mkdirSync(dirname(target), { recursive: true });

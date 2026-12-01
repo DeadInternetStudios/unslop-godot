@@ -155,6 +155,7 @@ function embeddedSourceRanges(parsed) {
 
 defineRule({
   id: 'F002',
+  needsProject: true,
   family: 'F',
   title: 'Scene points at a file or resource that is not there',
   severity: 'error',
@@ -210,6 +211,7 @@ defineRule({
 
 defineRule({
   id: 'P003',
+  needsProject: true,
   family: 'P',
   title: 'Main scene is missing',
   severity: 'error',

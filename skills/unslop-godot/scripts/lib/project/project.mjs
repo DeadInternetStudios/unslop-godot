@@ -92,13 +92,19 @@ export class ScriptFile extends TextFile {
   }
 }
 
+/**
+ * A Godot project, or loose files. Pasted code has no project.godot: with `options.loose` the
+ * folder (or just the one file in `options.fileList`) is read as a project with an empty
+ * project.godot, and the rules that need the real one stay out (`needsProject`).
+ */
 export class Project {
   constructor(root, options = {}) {
     this.root = root;
     this.options = options;
-    this.configText = readFileSync(join(root, 'project.godot'), 'utf8');
+    this.loose = !!options.loose;
+    this.configText = this.loose ? '' : readFileSync(join(root, 'project.godot'), 'utf8');
     this.config = readProject(this.configText);
-    this.allFiles = listFiles(root);
+    this.allFiles = options.fileList ? Object.assign([...options.fileList], { ignoredDirs: [] }) : listFiles(root);
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
     this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)
@@ -189,6 +195,11 @@ export class Project {
     return this.allFiles;
   }
 
+  /** What a command passes to `openProject` to read this project again (a patched copy, for instance). */
+  get openOptions() {
+    return { loose: this.loose, fileList: this.options.fileList };
+  }
+
   /** The script or scene at a `res://` path, or null. Fixes read and patch these. */
   fileAt(res) {
     return this.scripts.get(res) ?? this.scenes.get(res) ?? null;
@@ -232,8 +243,16 @@ export class Project {
   }
 }
 
+/**
+ * The project that holds `startPath`. With `options.loose`, a path that sits in no project opens as
+ * loose files: a file alone, a folder with everything under it. `fileList` (absolute paths) opens only those files.
+ */
 export function openProject(startPath, options = {}) {
   const root = findProjectRoot(startPath);
-  if (!root) throw new Error(`no project.godot found at or above ${resolve(startPath)}`);
-  return new Project(root, options);
+  if (root) return new Project(root, { ...options, loose: false, fileList: undefined }); // a real project is never read as loose files
+  const abs = resolve(startPath);
+  if (!options.loose || (!existsSync(abs) && !options.fileList)) throw new Error(`no project.godot found at or above ${abs}`);
+  if (options.fileList) return new Project(abs, { ...options, loose: true });
+  if (statSync(abs).isFile()) return new Project(dirname(abs), { ...options, loose: true, fileList: [abs] });
+  return new Project(abs, { ...options, loose: true });
 }

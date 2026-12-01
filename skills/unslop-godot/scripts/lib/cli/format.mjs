@@ -111,13 +111,16 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   }
 
   const { text } = summaryParts(result.findings);
-  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
+  const scenes = result.stats.scenes ? ` ${c.dim('·')} ${pluralize(result.stats.scenes, 'scene')}` : '';
+  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
 
   const fixes = fixCounts(result.findings);
   const call = ctx.command ?? 'unslop-godot';
-  const these = (n) => (n === 1 ? 'is' : 'are');
-  if (fixes.auto) lines.push(`${pluralize(fixes.auto, 'fix', 'fixes')} ${these(fixes.auto)} safe to apply on their own: ${c.cyan(`${call} fix --dry-run`)} previews the change.`);
-  if (fixes.review) lines.push(`${fixes.review} more need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
+  if (fixes.auto) {
+    const one = fixes.auto === 1;
+    lines.push(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${c.cyan(`${call} fix --dry-run`)} previews the change.`);
+  }
+  if (fixes.review) lines.push(`${fixes.review}${fixes.auto ? ' more' : ''} need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
   if (fixes.manual) lines.push(`${fixes.manual} need${fixes.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
   return lines.join('\n');
 }

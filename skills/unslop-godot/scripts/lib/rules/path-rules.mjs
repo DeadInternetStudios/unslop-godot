@@ -65,6 +65,7 @@ function guardedPaths(ctx) {
 
 defineRule({
   id: 'R012',
+  needsProject: true,
   family: 'R',
   title: 'File path that does not exist',
   severity: 'error',
@@ -278,6 +279,7 @@ function knownActions(scan) {
 
 defineRule({
   id: 'R002',
+  needsProject: true,
   family: 'R',
   title: 'Input action that is not defined',
   severity: 'error',
