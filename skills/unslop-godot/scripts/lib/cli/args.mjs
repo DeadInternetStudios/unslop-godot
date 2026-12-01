@@ -1,8 +1,12 @@
 // A small argument parser: `--flag`, `--key value`, `--key=value`, `-k value`,
 // repeated keys collect into arrays, everything else is positional.
 
+// Every command takes these, so a model that adds `--no-color` to any of them is not refused.
+const EVERYWHERE = ['no_color', 'color'];
+
 export function parseArgs(argv, spec = {}) {
-  const flags = new Set(spec.flags ?? []);
+  const flags = new Set([...(spec.flags ?? []), ...EVERYWHERE]);
+  const known = spec.known ? [...spec.known, ...EVERYWHERE] : null;
   const multi = new Set(spec.multi ?? []);
   const short = spec.short ?? {};
   const out = { _: [], opts: {} };
@@ -20,11 +24,11 @@ export function parseArgs(argv, spec = {}) {
       if (flags.has(key)) { out.opts[key] = true; continue; }
       const next = argv[i + 1];
       if (next === undefined || (next.startsWith('--') && next.length > 2)) {
-        if (spec.known && !spec.known.includes(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
+        if (known && !known.includes(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
         out.opts[key] = true;
         continue;
       }
-      if (spec.known && !spec.known.includes(key) && !flags.has(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
+      if (known && !known.includes(key) && !flags.has(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
       set(key, next);
       i++;
       continue;

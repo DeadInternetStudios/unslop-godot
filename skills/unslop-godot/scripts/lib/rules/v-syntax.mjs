@@ -234,6 +234,15 @@ function reportSetget(ctx, rule, u, sg) {
 // ---------------------------------------------------------------------------
 // V020
 
+/** Language syntax that older versions cannot parse: the first minor version that can, and what it looks like. */
+export const SYNTAX_SINCE = {
+  staticVar: { since: [4, 1], name: '`static var`', example: 'static var counter = 0' },
+  typedFor: { since: [4, 2], name: 'typed loop variable', example: 'for x: int in numbers:' },
+  matchGuard: { since: [4, 2], name: '`match` guard', example: 'x when x > 0:' },
+  typedDictionary: { since: [4, 4], name: 'typed dictionary', example: 'var scores: Dictionary[String, int]' },
+  variadic: { since: [4, 5], name: 'variadic parameter', example: 'func log_all(...args):' },
+};
+
 defineRule({
   id: 'V020',
   family: 'V',
@@ -247,56 +256,60 @@ defineRule({
     const { facts, ast } = ctx;
     const target = facts.target.label;
     const minor = facts.target.minor.split('.').map(Number);
-    const atLeast = (maj, min) => minor[0] > maj || (minor[0] === maj && minor[1] >= min);
+    const since = (feature) => SYNTAX_SINCE[feature].since.join('.');
+    const lacks = (feature) => {
+      const [maj, min] = SYNTAX_SINCE[feature].since;
+      return !(minor[0] > maj || (minor[0] === maj && minor[1] >= min));
+    };
     const docs = ['tutorials/scripting/gdscript/gdscript_basics.html'].map((p) => `https://docs.godotengine.org/en/${facts.target.minor}/${p}`);
 
     for (const t of ctx.nodes('TypeRef')) {
-      if (t.name === 'Dictionary' && t.args.length && !atLeast(4, 4)) {
+      if (t.name === 'Dictionary' && t.args.length && lacks('typedDictionary')) {
         ctx.report(rule, {
           s: t.s, e: t.e,
-          message: `Typed dictionaries (\`Dictionary[K, V]\`) need Godot 4.4; this project targets ${target}.`,
+          message: `Typed dictionaries (\`Dictionary[K, V]\`) need Godot ${since('typedDictionary')}; this project targets ${target}.`,
           fix: { tier: 'auto', note: 'Use a plain Dictionary.', edits: [{ s: t.s + 'Dictionary'.length, e: t.e, text: '' }] },
-          facts: { feature: 'typed dictionary', since: '4.4', target }, docs,
+          facts: { feature: 'typed dictionary', since: since('typedDictionary'), target }, docs,
         });
       }
     }
     for (const f of ctx.nodes('For')) {
-      if (f.varType && !atLeast(4, 2)) {
+      if (f.varType && lacks('typedFor')) {
         ctx.report(rule, {
           s: f.varTok.s, e: f.varType.e,
-          message: `A typed loop variable (\`for x: T in ...\`) needs Godot 4.2; this project targets ${target}.`,
+          message: `A typed loop variable (\`for x: T in ...\`) needs Godot ${since('typedFor')}; this project targets ${target}.`,
           fix: { tier: 'auto', note: 'Drop the type from the loop variable; declare a typed local inside the loop if you need one.', edits: [{ s: f.varTok.e, e: f.varType.e, text: '' }] },
-          facts: { feature: 'typed for-loop variable', since: '4.2', target }, docs,
+          facts: { feature: 'typed for-loop variable', since: since('typedFor'), target }, docs,
         });
       }
     }
     for (const v of ctx.nodes('VarDecl')) {
-      if (v.isStatic && !v.isConst && !atLeast(4, 1)) {
+      if (v.isStatic && !v.isConst && lacks('staticVar')) {
         ctx.report(rule, {
           s: v.nameTok.s, e: v.nameTok.e,
-          message: `\`static var\` needs Godot 4.1; this project targets ${target}.`,
+          message: `\`static var\` needs Godot ${since('staticVar')}; this project targets ${target}.`,
           fix: { tier: 'manual', note: 'Use an autoload, or a constant/Resource holding the shared state.' },
-          facts: { feature: 'static var', since: '4.1', target }, docs,
+          facts: { feature: 'static var', since: since('staticVar'), target }, docs,
         });
       }
     }
     for (const p of ctx.nodes('Param')) {
-      if (p.rest && !atLeast(4, 5)) {
+      if (p.rest && lacks('variadic')) {
         ctx.report(rule, {
           s: p.s, e: p.e,
-          message: `Variadic parameters (\`...args\`) need Godot 4.5; this project targets ${target}.`,
+          message: `Variadic parameters (\`...args\`) need Godot ${since('variadic')}; this project targets ${target}.`,
           fix: { tier: 'manual', note: 'Take an Array parameter instead.' },
-          facts: { feature: 'variadic parameter', since: '4.5', target }, docs,
+          facts: { feature: 'variadic parameter', since: since('variadic'), target }, docs,
         });
       }
     }
     for (const c of ctx.nodes('Case')) {
-      if (c.guard && !atLeast(4, 2)) {
+      if (c.guard && lacks('matchGuard')) {
         ctx.report(rule, {
           s: guardStart(ast, c), e: c.guard.e,
-          message: `\`match\` guards (\`pattern when condition:\`) need Godot 4.2; this project targets ${target}.`,
+          message: `\`match\` guards (\`pattern when condition:\`) need Godot ${since('matchGuard')}; this project targets ${target}.`,
           fix: { tier: 'manual', note: 'Test the condition with an if inside the case body.' },
-          facts: { feature: 'match guard', since: '4.2', target }, docs,
+          facts: { feature: 'match guard', since: since('matchGuard'), target }, docs,
         });
       }
     }

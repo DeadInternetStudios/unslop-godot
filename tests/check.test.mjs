@@ -303,6 +303,23 @@ test('the command prints the engine\'s errors with their rule and exits 1', { sk
   assert.equal(treeHash(root), before);
 });
 
+test('errors in a script the engine could not load are said to be unreached; others are said to be invisible to it', { skip: !posix }, async () => {
+  const bin = temp('unslop-fake-');
+  const out = 'SCRIPT ERROR: Parse Error: Unexpected "Identifier" in class body.\n          at: GDScript::reload (res://a.gd:2)\n@@UNSLOP_UNLOADED@@ res://a.gd\n';
+  const godot = fakeGodot(bin, { output: out });
+  const root = project({
+    'a.gd': 'extends KinematicBody2D\nexport var speed = 1\nvar k = KinematicBody2D.new()\n',
+    'b.gd': 'extends Node\nfunc f():\n\tvar k = KinematicBody2D.new()\n',
+  });
+  const r = await runCli(['check', root, '--binary', godot, '--no-color']);
+  const text = r.out;
+  const stopped = text.slice(text.indexOf('never reached these'));
+  assert.match(text, /The scan found 2 errors\n\s+The engine stops at the first error in a script it cannot load, so it never reached these\./);
+  assert.match(text, /a\.gd:1\s+V001/);
+  assert.match(text, /The scan found 1 error\n\s+The engine did not mention these\./);
+  assert.match(stopped.slice(stopped.indexOf('b.gd')), /b\.gd:3\s+V001/);
+});
+
 test('--json is the same document the scan prints, with the engine\'s part added', { skip: !posix }, async () => {
   const bin = temp('unslop-fake-');
   const godot = fakeGodot(bin, { output: '' });

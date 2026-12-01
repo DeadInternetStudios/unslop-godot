@@ -50,11 +50,19 @@ function renderText(check, scan, c, { limit = 12 } = {}) {
 
   const silent = engineSilent(check, scan);
   if (silent.length) {
-    out.push(c.bold(`The scan found ${pluralize(silent.length, 'error')} the engine did not mention`));
-    out.push(c.dim(wrapText('That is expected for a member that does not exist on a typed object, a wrong API for this version, or a bad path: the engine finds these only when the line runs.', 100, '  ')));
-    for (const f of silent.slice(0, 5)) out.push(`  ${c.dim(where(f).padEnd(24))} ${f.id}  ${f.message}`);
-    if (silent.length > 5) out.push(c.dim(`  …and ${silent.length - 5} more`));
-    out.push('');
+    const stopped = new Set(check.unloaded);
+    const cut = silent.filter((f) => stopped.has(f.file));
+    const unseen = silent.filter((f) => !stopped.has(f.file));
+    const block = (list, title, why) => {
+      if (!list.length) return;
+      out.push(c.bold(`${title} ${pluralize(list.length, 'error')}`));
+      out.push(c.dim(wrapText(why, 100, '  ')));
+      for (const f of list.slice(0, 5)) out.push(`  ${c.dim(where(f).padEnd(24))} ${f.id}  ${f.message}`);
+      if (list.length > 5) out.push(c.dim(`  …and ${list.length - 5} more`));
+      out.push('');
+    };
+    block(cut, 'The scan found', 'The engine stops at the first error in a script it cannot load, so it never reached these. Fix the first error, then run check again.');
+    block(unseen, 'The scan found', 'The engine did not mention these. That is expected for a member that does not exist on a typed object, a wrong API for this version, or a bad path: the engine finds them only when the line runs.');
   }
   if (check.suppressed.length) {
     out.push(c.dim(`Set aside: ${pluralize(check.suppressed.length, 'engine message')}. ${check.suppressed[0].reason}${check.suppressed.length > 1 ? ' (and similar)' : ''}.`));
