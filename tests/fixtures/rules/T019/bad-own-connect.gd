@@ -1,9 +1,10 @@
-#! godot 4.3
+#! godot 4.4
 extends Node
 
-# A project's own `connect` method is not Object.connect().
+# `client.connect(...)` calls the class's own method, so V005 stays quiet. Godot 4 does not let a
+# class replace Object.connect(), though, and T019 reports the declaration.
 class Client:
-	func connect(host: String, port: int, name: String) -> void:
+	func connect(host: String, port: int, name: String) -> void:  #~ T019
 		pass
 
 func _ready():

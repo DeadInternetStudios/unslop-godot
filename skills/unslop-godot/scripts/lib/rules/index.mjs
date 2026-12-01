@@ -13,6 +13,7 @@ import './r-runtime.mjs';
 import './t-typing.mjs';
 import './t-infer.mjs';
 import './t-onready.mjs';
+import './t-members.mjs';
 import './v-shaders.mjs';
 import './k-saving.mjs';
 import './r-signals.mjs';

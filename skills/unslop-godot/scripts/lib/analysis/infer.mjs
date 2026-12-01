@@ -462,7 +462,7 @@ export class Annotator {
       if (auto.script) return inst(auto.script.model.className ?? n, { model: auto.script.model, autoload: true });
       return inst('Node', { open: true, autoload: true, guessed: true });
     }
-    const sc = this.project.classNames.get(n);
+    const sc = this.project.globalClass(n);
     if (sc) { node._ref = { kind: 'class', model: sc.model }; return { k: 'script', model: sc.model }; }
     const nativeBase = this.resolver.chain(this.model).native;
     const enumOwner = nativeBase ? this.facts.enumOwner(nativeBase, n) : null;

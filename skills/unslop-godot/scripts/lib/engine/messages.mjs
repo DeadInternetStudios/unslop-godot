@@ -25,7 +25,9 @@ const PATTERNS = [
   { re: /^Too (?:many|few) arguments for "[^"]+\(\)" call/, rule: 'A002' },
   { re: /^The default value is using "[^"]*" which won't return nodes in the scene tree before "_ready\(\)" is called/, rule: 'T003' },
   { re: /^"@onready" will set the default value after "@export" takes effect/, rule: 'T004' },
-  { re: /^The method "[^"]+\(\)" overrides a method from native class/, rule: 'T009' },
+  { re: /^Member "[^"]+" redefined \(original in native class/, rule: 'T009' },
+  { re: /^The member "[^"]+" already exists in parent class/, rule: 'T009' },
+  { re: /^The method "[^"]+\(\)" overrides a method from native class/, rule: 'T019' },
   { re: /^Identifier "(\w+)" not declared in the current scope/, name: 1 },
   { re: /^Identifier not found: (\w+)/, name: 1 },
   { re: /^Function "(\w+)\(\)" not found in base (\w+(?:\.\w+)*)/, name: 1, base: 2 },
@@ -87,13 +89,14 @@ export function knownAt(facts, name, idx, { base = null } = {}) {
 
 /**
  * @param options  `facts` for the project's version; `resolveBase()` gives the engine class a
- *   script's `self` stands for (what its chain of `extends` ends in), when the caller knows
+ *   script's `self` stands for (what its chain of `extends` ends in), when the caller knows;
+ *   `patterns` replaces the table (tests only)
  * @returns {{ rule: string|null, name: string|null, cls: string|null }} the rule the message
  *   belongs to, the name it is about (for messages that name an identifier) and the engine class
  *   the engine looked in, when that is known
  */
-export function classifyMessage(message, { facts, resolveBase = null } = {}) {
-  for (const p of PATTERNS) {
+export function classifyMessage(message, { facts, resolveBase = null, patterns = PATTERNS } = {}) {
+  for (const p of patterns) {
     const m = p.re.exec(message);
     if (!m) continue;
     if (p.rule) return { rule: getRule(p.rule) ? p.rule : null, name: null, cls: null };

@@ -110,7 +110,8 @@ export class Project {
     this.scripts = new Map(); // res path -> ScriptFile
     this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)
     this.shaders = new Map(); // res path -> ShaderFile (.gdshader and .gdshaderinc)
-    this.classNames = new Map(); // class_name -> ScriptFile
+    this.classNames = new Map(); // class_name -> ScriptFile (the last one, when several scripts claim the name)
+    this.duplicateClassNames = new Map(); // class_name -> every ScriptFile that claims it, for names more than one script claims
     this.autoloads = new Map(); // name -> { path, script, singleton }
     this.declared = new Set(); // every member name declared by any project script
     this.target = this.pickTarget(options);
@@ -160,7 +161,15 @@ export class Project {
       try { src = this.readText(abs); } catch { continue; }
       const file = new ScriptFile(this, abs, src);
       this.scripts.set(file.res, file);
-      if (file.model.className && !file.gdignored) this.classNames.set(file.model.className, file);
+      if (file.model.className && !file.gdignored) {
+        const prior = this.classNames.get(file.model.className);
+        if (prior) {
+          const claimants = this.duplicateClassNames.get(file.model.className) ?? [prior];
+          claimants.push(file);
+          this.duplicateClassNames.set(file.model.className, claimants);
+        }
+        this.classNames.set(file.model.className, file);
+      }
       this.collectDeclared(file.model);
     }
     this.indexEmbeddedScripts();
@@ -169,6 +178,11 @@ export class Project {
       const script = this.scripts.get(a.path) ?? null;
       this.autoloads.set(name, { ...a, script });
     }
+  }
+
+  /** The script a global class_name stands for, or null when none has it or several claim it (which one the engine keeps is not for us to guess). */
+  globalClass(name) {
+    return this.duplicateClassNames.has(name) ? null : this.classNames.get(name) ?? null;
   }
 
   /** C# scripts attach members GDScript cannot see; every word in them counts as declared. */

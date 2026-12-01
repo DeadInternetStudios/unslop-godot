@@ -12,13 +12,16 @@
 //          making; a line rejected but unmarked is a gap in the fixture)
 //   good*  the engine must print nothing at all
 //   *.fixed*.gd  what the fixer makes of a bad fixture: the engine must no longer print
-//          the rule's error (other errors may stay: the fix is for one rule)
+//          the rule's error, except on the lines that still carry the rule's marker (a fix
+//          that only offers advice leaves those, and the engine must still reject them)
 //
 //   node tools/engine-agree.mjs T001 [--godot 4.2,4.7] [--list]
 //
 // A bad fixture whose problem only shows when the code runs (a call on an untyped variable
 // fails on the first call, not on load) says `#! engine: runtime` and is not compared here;
-// the good and fixed files still are.
+// the good and fixed files still are. A fixture about a name the engine had before some version
+// and has now (a member that came with 4.3 is free to declare in 4.2) says `#! engine: until 4.2`
+// and runs only on engines of that minor or older.
 //
 // `--godot` takes version prefixes of binaries that `unslop-godot version` would find;
 // the default is every one found. Fixtures are written to load on 4.2 and newer, except
@@ -38,6 +41,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MATCHERS = {
   T001: /Cannot infer the type of|inferred from a Variant value/,
   A002: /Too (?:few|many) arguments/,
+  T009: /redefined \(original in native class|already exists in parent class/,
+  T019: /overrides a method from native class/,
 };
 
 const args = process.argv.slice(2);
@@ -75,7 +80,8 @@ if (list) {
 const matcher = MATCHERS[rule] ?? /./;
 let failed = false;
 for (const engine of engines) {
-  const runnable = fixtures.filter((f) => minorOf(engine.version) >= Math.max(2, minorOf(f.godot) > 3 ? minorOf(f.godot) : 2));
+  const until = (f) => { const m = /^#!\s*engine:\s*until\s+\d+\.(\d+)/m.exec(f.files[f.name]); return m ? Number(m[1]) : Infinity; };
+  const runnable = fixtures.filter((f) => minorOf(engine.version) >= Math.max(2, minorOf(f.godot) > 3 ? minorOf(f.godot) : 2) && minorOf(engine.version) <= until(f));
   const root = mkdtempSync(join(tmpdir(), 'unslop-godot-agree-'));
   try {
     writeFileSync(join(root, 'project.godot'), 'config_version=5\n\n[application]\nconfig/name="agree"\n');
@@ -91,6 +97,7 @@ for (const engine of engines) {
     const result = await askEngine(root, names, { godot: engine.path, timeoutMs: 180_000 });
     if (result.crashed || result.timedOut || result.refused || !result.finished) {
       console.log(`${engine.version}: the engine run did not finish (crashed ${result.crashed}, timed out ${result.timedOut}); nothing was compared`);
+      if (result.raw) console.log(result.raw.split('\n').slice(-30).join('\n'));
       failed = true;
       break;
     }
@@ -106,7 +113,8 @@ for (const engine of engines) {
       const kind = /\.fixed[-\w]*\.gd$/.test(f.name) ? 'fixed' : f.name.startsWith('bad') ? 'bad' : 'good';
       const notes = [];
       if (kind === 'fixed') {
-        for (const line of rejected) notes.push(`line ${line} is still rejected after the fix: ${engineLines.get(line)[0]}`);
+        for (const line of rejected) if (!marked.has(line)) notes.push(`line ${line} is still rejected after the fix: ${engineLines.get(line)[0]}`);
+        for (const line of marked) if (!rejected.has(line)) notes.push(`line ${line} still carries a ${rule} marker after the fix but the engine accepts it`);
       } else if (kind === 'bad') {
         const runtimeOnly = /^#!\s*engine:\s*runtime/m.test(f.files[f.name]);
         if (!runtimeOnly) for (const line of marked) if (!rejected.has(line)) notes.push(`line ${line} is marked ${rule} but the engine accepts it${engineLines.has(line) ? ` (it says: ${engineLines.get(line)[0]})` : ''}`);

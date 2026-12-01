@@ -329,6 +329,8 @@ export class Facts {
     const getter = this._own(owner, 'method', `get_${member}`, idx) ?? this._own(owner, 'method', `is_${member}`, idx);
     const setter = this._own(owner, 'method', `set_${member}`, idx);
     if (!setter || !getter) return null;
+    // `get_meta(name)` and `set_meta(name, value)` look up an entry by name: they are not the accessors of a property.
+    if ((getter.params?.length ?? 0) !== 0 || setter.params?.length !== 1) return null;
     // Accessors the reference marks deprecated are what is left of a property that moved elsewhere.
     if (setter.deprecated || getter.deprecated) return null;
     return { type: getter.returns ?? 'Variant', implicit: true, via: 'accessors' };

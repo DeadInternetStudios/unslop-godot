@@ -34,3 +34,18 @@ export const LEVEL_NUMBER = { ignore: 0, warn: 1, error: 2 };
 export function errorsByDefault(minor) {
   return Object.entries(warningsAt(minor).levels).filter(([, level]) => level === 'error').map(([name]) => name);
 }
+
+const LEVEL_NAME = ['ignore', 'warn', 'error'];
+
+/**
+ * What a project makes of one warning: `ignore`, `warn` or `error`. The project's own
+ * `debug/gdscript/warnings/...` setting wins; `enable=false` turns every warning off; otherwise
+ * the default of the project's Godot version. `null` when the facts do not know the warning.
+ */
+export function warningLevel(project, name) {
+  const read = (key) => project.config?.setting?.('debug', key)?.trim();
+  if (read('gdscript/warnings/enable') === 'false') return 'ignore';
+  const own = read(settingKey(name));
+  if (own !== undefined && /^[012]$/.test(own)) return LEVEL_NAME[Number(own)];
+  return warningsAt(project.facts?.target?.minor).levels[name] ?? null;
+}

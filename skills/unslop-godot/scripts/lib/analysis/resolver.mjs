@@ -48,7 +48,7 @@ export class Resolver {
       if (m.inner.has(name)) return m.inner.get(name);
       if (m.name === name && m.parent) return m;
     }
-    return this.project.classNames.get(name)?.model ?? null;
+    return this.project.globalClass(name)?.model ?? null;
   }
 
   /**

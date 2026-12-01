@@ -76,7 +76,9 @@ test('a message that names a type nobody knows is left unmapped, not called an u
 
 test('a rule this tool does not have yet is never named', () => {
   const facts = Facts.load({ target: '4.2' });
-  assert.equal(classifyMessage('The method "get_node()" overrides a method from native class "Node".', { facts }).rule, null);
+  const patterns = [{ re: /^The engine says something new/, rule: 'Z999' }];
+  assert.equal(classifyMessage('The engine says something new.', { facts, patterns }).rule, null);
+  assert.equal(classifyMessage('The method "get_node()" overrides a method from native class "Node".', { facts }).rule, 'T019', 'a rule it has is named');
 });
 
 test('knownAt tells a class, a member and a global function apart by version', () => {

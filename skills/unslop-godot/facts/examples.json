@@ -516,6 +516,26 @@
         ]
       }
     },
+    "T009": {
+      "file": "bad-inner.gd",
+      "line": 5,
+      "code": [
+        "class Marker extends Node2D:",
+        "\tvar position = Vector2.ZERO",
+        "\tvar hp = 3"
+      ],
+      "message": "`position` is already a property of `Node2D`, so this script cannot declare it again. Godot says \"Member \"position\" redefined (original in native class 'Node2D')\" and the script does not load.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_node2d.html#class-node2d-property-position"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tvar position = Vector2.ZERO"
+        ],
+        "after": []
+      }
+    },
     "T012": {
       "file": "bad.gd",
       "line": 4,
@@ -555,6 +575,25 @@
         "after": [
           "\tprint(\"four spaces\")"
         ]
+      }
+    },
+    "T019": {
+      "file": "bad-own-connect.gd",
+      "line": 7,
+      "code": [
+        "class Client:",
+        "\tfunc connect(host: String, port: int, name: String) -> void:",
+        "\t\tpass"
+      ],
+      "message": "`connect()` is already a method of `Object`. A script cannot replace it: Godot says \"This won't be called by the engine and may not work as expected\", and by default that stops the script from loading.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.4/classes/class_object.html#class-object-method-connect"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Rename it (and the calls to it) to a name of your own, for example `client_connect`. Keep the engine's `connect()` for the engine."
       }
     },
     "U001": {
