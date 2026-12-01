@@ -391,6 +391,53 @@
         ]
       }
     },
+    "T003": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "var label = $Label",
+        "var sprite: Sprite2D = $Sprite2D"
+      ],
+      "message": "`label` is set from `$Label` when the script is created. The node is not in the scene tree yet, and its children do not exist, so the lookup finds nothing: `label` stays `null` and the first line that uses it fails.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/gdscript_basics.html#onready-annotation"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "var label = $Label"
+        ],
+        "after": [
+          "@onready var label = $Label"
+        ]
+      }
+    },
+    "T004": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "@export @onready var speed = 5",
+        "@onready @export var jump_height: float = 3.0"
+      ],
+      "message": "`speed` is both `@export` and `@onready`. `@onready` sets the default again just before `_ready()` and overwrites what the inspector set.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/gdscript_basics.html#onready-annotation"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "@export @onready var speed = 5",
+          "@onready @export var jump_height: float = 3.0",
+          "@export @onready var sprite: Sprite2D = $Sprite2D",
+          "@export"
+        ],
+        "after": [
+          "@export var speed = 5",
+          "@export var jump_height: float = 3.0",
+          "@onready var sprite: Sprite2D = $Sprite2D"
+        ]
+      }
+    },
     "T012": {
       "file": "bad.gd",
       "line": 4,
@@ -550,6 +597,27 @@
         ],
         "after": [
           "\tif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:"
+        ]
+      }
+    },
+    "V007": {
+      "file": "bad.gdshader",
+      "line": 4,
+      "code": [
+        "uniform vec4 tint : hint_color = vec4(1.0);",
+        "uniform sampler2D albedo_tex : hint_albedo;"
+      ],
+      "message": "`hint_color` is the Godot 3 name; Godot 4 calls it `source_color`. It marks a uniform as a color.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/migrating/upgrading_to_godot_4.html"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "uniform vec4 tint : hint_color = vec4(1.0);"
+        ],
+        "after": [
+          "uniform vec4 tint : source_color = vec4(1.0);"
         ]
       }
     },

@@ -11,7 +11,8 @@
 // A `#! godot 4.2` line anywhere in a script sets the project's version (default 4.3).
 // `bad*` fixtures must match their markers exactly. `good*` fixtures must raise nothing.
 // `bad.fixed.gd` is what `fix --tier auto` makes of `bad.gd`; its own markers are what is left
-// to find afterwards. `bad.fixed-review.gd` is the same for `--tier review`.
+// to find afterwards. `bad.fixed-review.gd` is the same for `--tier review`. A shader fixture
+// is `bad.gdshader`, `good.gdshader`, `bad.fixed.gdshader`.
 
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -170,7 +171,7 @@ export function checkFixture(path, kind) {
   return { fixture: fx, run, problems };
 }
 
-/** Run `bad.fixed*.gd` against `bad.gd`: the text after the real fixer, and what is still found. */
+/** Run `bad.fixed*.gd` against `bad.gd` (or the `.gdshader` pair): the text after the real fixer, and what is still found. */
 export function checkFixed(badPath, fixedPath, tiers) {
   const bad = loadFixture(badPath);
   const want = loadFixture(fixedPath);
@@ -196,9 +197,9 @@ export function discoverRuleFixtures(dir) {
     const items = { bad: [], good: [], fixed: [] };
     for (const name of entries) {
       const abs = join(ruleDir, name);
-      const fixed = /^(bad[-\w]*)\.(fixed|fixed-review)(\.gd)$/.exec(name);
-      if (fixed) { items.fixed.push({ name, path: abs, bad: join(ruleDir, `${fixed[1]}.gd`), tiers: fixed[2] === 'fixed' ? ['auto'] : ['auto', 'review'] }); continue; }
-      const m = /^(bad|good)([-\w]*)(\.gd)?$/.exec(name);
+      const fixed = /^(bad[-\w]*)\.(fixed|fixed-review)(\.gd|\.gdshader)$/.exec(name);
+      if (fixed) { items.fixed.push({ name, path: abs, bad: join(ruleDir, `${fixed[1]}${fixed[3]}`), tiers: fixed[2] === 'fixed' ? ['auto'] : ['auto', 'review'] }); continue; }
+      const m = /^(bad|good)([-\w]*)(\.gd|\.gdshader)?$/.exec(name);
       if (m) items[m[1]].push({ name, path: abs });
     }
     out.set(id, items);

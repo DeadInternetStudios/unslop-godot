@@ -64,9 +64,11 @@ function changeAt(before, after, line) {
 /** One example for a rule: a few lines that trip it, what the scanner says, and what the fixer makes of them. */
 function exampleFor(id, items) {
   const candidates = [...items.bad];
-  // A fixture with a fix tells the better story, so it goes first.
+  // A fixture with a fix tells the better story, an automatic one the best, so they go first.
   const hasFix = (b) => items.fixed.some((f) => f.bad === b.path);
-  candidates.sort((a, b) => Number(hasFix(b)) - Number(hasFix(a)) || a.name.localeCompare(b.name));
+  const hasAutoFix = (b) => items.fixed.some((f) => f.bad === b.path && f.tiers.length === 1);
+  const rank = (b) => (hasAutoFix(b) ? 2 : hasFix(b) ? 1 : 0);
+  candidates.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
   for (const bad of candidates) {
     const fx = loadFixture(bad.path);
     const marks = fx.expected.filter((m) => m.id === id);
@@ -103,6 +105,13 @@ export function buildExamples() {
 
 const fence = (lines, lang = 'gdscript') => `\`\`\`${lang}\n${lines.join('\n')}\n\`\`\``;
 
+/** The syntax a code block is highlighted as, from the file the example came from. */
+function languageOf(file) {
+  if (/\.gdshader(inc)?$/.test(file)) return 'glsl';
+  if (/\.(tscn|tres|godot|cfg)$/.test(file)) return 'ini';
+  return 'gdscript';
+}
+
 const TIER_WORD = {
   auto: 'automatic: `fix` applies it, and it keeps what the code does',
   review: 'review: a fix exists, and it changes what the code does, so read it first',
@@ -131,7 +140,7 @@ export function buildCatalog(examples = buildExamples()) {
     lines.push(`**Why it breaks.** ${r.why}`, '');
     const ex = examples.rules[r.id];
     if (ex) {
-      lines.push('**Example.**', '', fence(ex.code), '');
+      lines.push('**Example.**', '', fence(ex.code, languageOf(ex.file)), '');
       if (ex.message) lines.push(`The scanner says: ${ex.message}`, '');
       if (ex.fix?.before?.length || ex.fix?.after?.length) {
         lines.push(`The ${ex.fix.tier === 'auto' ? 'automatic' : 'review-tier'} fix:`, '');

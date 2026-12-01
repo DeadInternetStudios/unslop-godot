@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Shader" id="Shader_1"]
+code = "shader_type spatial;
+
+uniform vec4 tint : hint_color = vec4(1.0); ;~ V007
+
+void vertex() {
+	vec3 world = (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz; ;~ V007
+}
+
+void fragment() {
+	ALBEDO = tint.rgb;
+	NORMALMAP = vec3(0.5, 0.5, 1.0); ;~ V007
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+shader = SubResource("Shader_1")
+
+[node name="Main" type="MeshInstance3D"]
+material_override = SubResource("ShaderMaterial_1")

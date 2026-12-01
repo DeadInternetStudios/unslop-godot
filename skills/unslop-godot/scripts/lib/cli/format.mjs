@@ -112,7 +112,8 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
 
   const { text } = summaryParts(result.findings);
   const scenes = result.stats.scenes ? ` ${c.dim('·')} ${pluralize(result.stats.scenes, 'scene')}` : '';
-  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
+  const shaders = result.stats.shaders ? ` ${c.dim('·')} ${pluralize(result.stats.shaders, 'shader')}` : '';
+  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes}${shaders} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
 
   const fixes = fixCounts(result.findings);
   const call = ctx.command ?? 'unslop-godot';

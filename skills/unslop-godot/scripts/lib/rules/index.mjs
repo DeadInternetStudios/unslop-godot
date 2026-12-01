@@ -12,6 +12,8 @@ import './d-frame.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';
 import './t-infer.mjs';
+import './t-onready.mjs';
+import './v-shaders.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';
 

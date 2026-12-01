@@ -7,6 +7,8 @@
 //   });
 //
 // `severity` is error | warning | advisory (E / W / A in the catalog).
+// `check` reads a script, `checkScene` a .tscn or .tres, `checkShader` a .gdshader and `checkProject`
+// the whole project.
 // `tier` is auto | review | manual: who may apply the fix.
 // `confidence` is high | medium | context | judgment.
 // `cascades: true` says that the fix can uncover more findings of the same rule further down
@@ -26,7 +28,7 @@ export function defineRule(def) {
   if (!SEVERITIES.has(def.severity)) throw new Error(`rule ${def.id}: bad severity ${def.severity}`);
   if (!TIERS.has(def.tier)) throw new Error(`rule ${def.id}: bad tier ${def.tier}`);
   if (!CONFIDENCE.has(def.confidence)) throw new Error(`rule ${def.id}: bad confidence ${def.confidence}`);
-  if (!['check', 'checkScene', 'checkProject'].some((k) => typeof def[k] === 'function')) throw new Error(`rule ${def.id} has no check`);
+  if (!['check', 'checkScene', 'checkShader', 'checkProject'].some((k) => typeof def[k] === 'function')) throw new Error(`rule ${def.id} has no check`);
   if (REGISTRY.has(def.id)) throw new Error(`duplicate rule id ${def.id}`);
   const rule = { slug: def.id.toLowerCase(), languages: ['gdscript'], scope: 'script', ...def };
   REGISTRY.set(rule.id, rule);

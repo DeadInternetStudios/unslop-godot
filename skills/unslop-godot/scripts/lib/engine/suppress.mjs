@@ -1,11 +1,11 @@
-// `# unslop:ignore D003` on a line, or alone on the line above it, silences
+// `# unslop:ignore D003` (`; ` in scenes, `// ` in shaders) on a line, or alone on the line above it, silences
 // that rule there. `# unslop:ignore-file V012` in the first five lines
 // silences it for the whole file. Ids are comma separated; `*` wildcards work.
 
 import { idMatches } from '../rules/registry.mjs';
 
-const LINE = /[#;]\s*unslop:ignore(?!-file)(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
-const FILE = /[#;]\s*unslop:ignore-file(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
+const LINE = /(?:[#;]|\/\/)\s*unslop:ignore(?!-file)(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
+const FILE = /(?:[#;]|\/\/)\s*unslop:ignore-file(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
 
 function parseIds(text) {
   if (!text) return ['*'];

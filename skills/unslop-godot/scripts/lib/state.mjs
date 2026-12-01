@@ -25,6 +25,7 @@ export function fingerprint(project) {
   const rows = [[project.configFile.rel, project.configFile.hash]];
   for (const f of project.scripts.values()) rows.push([f.rel, f.hash]);
   for (const f of project.scenes.values()) rows.push([f.rel, f.hash]);
+  for (const f of project.shaders.values()) rows.push([f.rel, f.hash]);
   rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   for (const [rel, h] of rows) hash.update(`${rel}\0${h}\n`);
   return hash.digest('hex');

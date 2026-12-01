@@ -178,6 +178,7 @@ export class Scan {
     const rules = this.selectRules();
     const fileRules = rules.filter((r) => typeof r.check === 'function');
     const sceneRules = rules.filter((r) => typeof r.checkScene === 'function');
+    const shaderRules = rules.filter((r) => typeof r.checkShader === 'function');
     const projectRules = rules.filter((r) => typeof r.checkProject === 'function');
     const wanted = this.options.files ? new Set(this.options.files) : null;
     let files = this.project.ownScripts();
@@ -213,6 +214,21 @@ export class Scan {
         }
       }
     }
+    let shaders = [];
+    if (shaderRules.length) {
+      shaders = this.project.ownShaders();
+      if (wanted) shaders = shaders.filter((f) => wanted.has(f.rel));
+      for (const shader of shaders) {
+        const ctx = this.context(shader);
+        for (const rule of shaderRules) {
+          try {
+            rule.checkShader(ctx, rule);
+          } catch (err) {
+            this.internalErrors.push({ rule: rule.id, file: shader.rel, message: err.message, stack: err.stack });
+          }
+        }
+      }
+    }
     for (const rule of projectRules) {
       try {
         rule.checkProject(this, rule, files);
@@ -230,7 +246,7 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, scenes: scenes.length, rules: rules.length, ms: Date.now() - started },
+      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, rules: rules.length, ms: Date.now() - started },
     };
   }
 }

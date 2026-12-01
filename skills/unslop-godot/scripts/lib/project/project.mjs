@@ -10,6 +10,7 @@ import { forEachChild, parseGDScript } from '../gdscript/parser.mjs';
 import { Assets } from './assets.mjs';
 import { readProject } from './godot-config.mjs';
 import { SceneFile } from './scene-file.mjs';
+import { ShaderFile } from './shader-file.mjs';
 import { SceneTrees } from './scene-tree.mjs';
 import { sha1, TextFile } from './text-file.mjs';
 
@@ -108,12 +109,14 @@ export class Project {
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
     this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)
+    this.shaders = new Map(); // res path -> ShaderFile (.gdshader and .gdshaderinc)
     this.classNames = new Map(); // class_name -> ScriptFile
     this.autoloads = new Map(); // name -> { path, script, singleton }
     this.declared = new Set(); // every member name declared by any project script
     this.target = this.pickTarget(options);
     this.facts = options.facts ?? Facts.load({ target: this.target.version ?? undefined });
     this.indexScenes();
+    this.indexShaders();
     this.indexScripts();
   }
 
@@ -125,6 +128,17 @@ export class Project {
       try { src = this.readText(abs); } catch { continue; }
       const file = new SceneFile(this, abs, src);
       this.scenes.set(file.res, file);
+    }
+  }
+
+  /** Every .gdshader and .gdshaderinc, read once. */
+  indexShaders() {
+    for (const abs of this.allFiles) {
+      if (!abs.endsWith('.gdshader') && !abs.endsWith('.gdshaderinc')) continue;
+      let src;
+      try { src = this.readText(abs); } catch { continue; }
+      const file = new ShaderFile(this, abs, src);
+      this.shaders.set(file.res, file);
     }
   }
 
@@ -202,7 +216,7 @@ export class Project {
 
   /** The script or scene at a `res://` path, or null. Fixes read and patch these. */
   fileAt(res) {
-    return this.scripts.get(res) ?? this.scenes.get(res) ?? null;
+    return this.scripts.get(res) ?? this.scenes.get(res) ?? this.shaders.get(res) ?? null;
   }
 
   /** The project's files by `res://` path, exact and ignoring case, plus `uid://` ids. */
@@ -235,6 +249,11 @@ export class Project {
    */
   ownScripts({ includeIgnored = this.options.includeIgnored } = {}) {
     return [...this.scripts.values()].filter((s) => !s.thirdParty && (includeIgnored || !s.gdignored));
+  }
+
+  /** The project's own shader files, by the same rule as `ownScripts`. */
+  ownShaders({ includeIgnored = this.options.includeIgnored } = {}) {
+    return [...this.shaders.values()].filter((s) => !s.thirdParty && (includeIgnored || !s.gdignored));
   }
 
   /** The project's own scenes and resources, by the same rule as `ownScripts`. */
