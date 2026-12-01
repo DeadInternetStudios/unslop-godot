@@ -137,6 +137,8 @@ export class Facts {
       data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
       const runtime = join(dir, 'runtime.json');
       data.runtime = existsSync(runtime) ? JSON.parse(readFileSync(runtime, 'utf8')) : null;
+      const compat = join(dir, 'compat_classes.json');
+      data.compat = existsSync(compat) ? JSON.parse(readFileSync(compat, 'utf8')) : null;
       LOADED.set(file, data);
     }
     if (!overlay && data.runtime) return new Facts({ ...data, runtime: null }, target);
@@ -162,6 +164,20 @@ export class Facts {
 
   hasClass(name, idx = this.index) {
     return this._state(name, idx) !== null;
+  }
+
+  /**
+   * What the engine creates when a scene or resource names a class that Godot 4 renamed: the new
+   * class, or null when the engine has no alias for the old name at the target version (the node
+   * then loads as a plain placeholder). Measured on 4.2.2 and 4.7.2: docs/phase0.md.
+   */
+  compatClass(name) {
+    const compat = this.data.compat;
+    const entry = compat?.classes[name];
+    if (!entry) return null;
+    const minor = compat.versions.includes(this.target.minor) ? this.target.minor : compat.versions[compat.versions.length - 1];
+    for (const [to, versions] of Object.entries(entry)) if (versions.includes(minor)) return to;
+    return null;
   }
 
   classInfo(name, idx = this.index) {

@@ -75,3 +75,23 @@ test('the bundled facts are small enough to ship in a skill', () => {
 test('every version has a source commit', () => {
   for (const v of manifest.versions) assert.match(manifest.sourceCommits[v.tag], /^[0-9a-f]{40}$/, v.tag);
 });
+
+// Godot 3 class names the engine still creates in a scene (ClassDB::add_compatibility_class).
+test('an old class name that has an alias says which class the engine creates', () => {
+  const f = Facts.load({ target: '4.3' });
+  assert.equal(f.compatClass('KinematicBody2D'), 'CharacterBody2D');
+  assert.equal(f.compatClass('Sprite'), 'Sprite2D');
+  assert.equal(f.compatClass('Spatial'), 'Node3D');
+  assert.equal(f.compatClass('CharacterBody2D'), null);
+  assert.equal(f.compatClass('NoSuchClass'), null);
+});
+
+test('the alias table covers every minor version the facts cover', () => {
+  const compat = JSON.parse(readFileSync(join(SKILL, 'facts', 'compat_classes.json'), 'utf8'));
+  assert.deepEqual(compat.versions, manifest.versions.map((v) => v.tag.replace(/^(\d+\.\d+).*$/, '$1')).filter((v, i, all) => all.indexOf(v) === i));
+  for (const minor of compat.versions) assert.match(compat.tags[minor].commit, /^[0-9a-f]{40}$/, minor);
+});
+
+test('a version newer than the table uses its last minor', () => {
+  assert.equal(Facts.load({ target: '4.9' }).compatClass('KinematicBody2D'), 'CharacterBody2D');
+});

@@ -4,11 +4,13 @@ The files in this folder are generated from the Godot Engine source.
                     at the stable tags 4.0 to 4.7.2 of https://github.com/godotengine/godot
   renames_3to4.json editor/project_upgrade/renames_map_3_to_4.cpp at the same repository
   runtime.json      measured by running Godot 4.7.2 itself (ClassDB and `name in instance` probes)
+  compat_classes.json  the ClassDB::add_compatibility_class calls in the register_*types.cpp files of each
+                    minor version: the old class names the engine still creates
   manifest.json     the tags, commits and counts the other files were built from
 
 Names, signatures, enum values, deprecation notes and the Godot 3 to 4 rename
-tables come from the engine's own files. tools/build-facts.mjs, build-renames.mjs
-and build-runtime.mjs rebuild them; nothing is typed in by hand.
+tables come from the engine's own files. tools/build-facts.mjs, build-renames.mjs,
+build-runtime.mjs and build-compat.mjs rebuild them; nothing is typed in by hand.
 
 Godot Engine
 Copyright (c) 2014-present Godot Engine contributors.

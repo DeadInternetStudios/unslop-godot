@@ -71,6 +71,34 @@ export class EngineSource {
     return git(this.dir, ['rev-parse', `${tag}^{commit}`]).trim();
   }
 
+  /** Make `tag` known without checking anything out. */
+  fetchTag(tag) {
+    this.ensureRepo();
+    if (!this.hasTag(tag)) {
+      git(this.dir, ['fetch', '-q', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', `refs/tags/${tag}:refs/tags/${tag}`]);
+    }
+    return git(this.dir, ['rev-parse', `${tag}^{commit}`]).trim();
+  }
+
+  /** `[{ path, text }]` for every file of the tag whose path matches `pattern`, fetched with one request and no checkout. */
+  readMatching(tag, pattern) {
+    const tree = git(this.dir, ['ls-tree', '-r', tag]);
+    const entries = tree.split('\n').map((l) => /^\d+ blob ([0-9a-f]+)\t(.+)$/.exec(l)).filter((m) => m && pattern.test(m[2]))
+      .map((m) => ({ sha: m[1], path: m[2] }));
+    const raw = execFileSync('git', ['cat-file', '--batch'], { cwd: this.dir, input: `${entries.map((e) => e.sha).join('\n')}\n`, maxBuffer: 1 << 29 });
+    const files = [];
+    let at = 0;
+    for (const entry of entries) {
+      const nl = raw.indexOf(0x0a, at);
+      const [, type, size] = raw.subarray(at, nl).toString('utf8').split(' ');
+      if (type !== 'blob') throw new Error(`unexpected object for ${entry.path}`);
+      const start = nl + 1;
+      files.push({ path: entry.path, text: raw.subarray(start, start + Number(size)).toString('utf8') });
+      at = start + Number(size) + 1;
+    }
+    return files;
+  }
+
   path(...parts) {
     return join(this.dir, ...parts);
   }

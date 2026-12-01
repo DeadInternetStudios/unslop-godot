@@ -1,0 +1,2114 @@
+{
+ "schema": 1,
+ "about": "Class names the engine still creates through ClassDB::add_compatibility_class, by minor version. Read from the register_*types.cpp files of each tag.",
+ "versions": [
+  "4.0",
+  "4.1",
+  "4.2",
+  "4.3",
+  "4.4",
+  "4.5",
+  "4.6",
+  "4.7"
+ ],
+ "tags": {
+  "4.0": {
+   "tag": "4.0.4-stable",
+   "commit": "fc0b241c9b0be3890712c3b72248d6bd790e7889"
+  },
+  "4.1": {
+   "tag": "4.1.4-stable",
+   "commit": "fe0e8e55752b0c2e64997025717b491703e0f8ad"
+  },
+  "4.2": {
+   "tag": "4.2.2-stable",
+   "commit": "15073afe3856abd2aa1622492fe50026c7d63dc1"
+  },
+  "4.3": {
+   "tag": "4.3-stable",
+   "commit": "77dcf97d82cbfe4e4615475fa52ca03da645dbd8"
+  },
+  "4.4": {
+   "tag": "4.4.1-stable",
+   "commit": "49a5bc7b616bd04689a2c89e89bda41f50241464"
+  },
+  "4.5": {
+   "tag": "4.5.2-stable",
+   "commit": "6ce3de25aa58466e14ef354703ba8d9791a417da"
+  },
+  "4.6": {
+   "tag": "4.6.3-stable",
+   "commit": "35e80b3a8822a9df9be390814b62f44c0a9c69e8"
+  },
+  "4.7": {
+   "tag": "4.7.2-stable",
+   "commit": "ed1daf0bf001b61586d9930840f2f1394092c079"
+  }
+ },
+ "classes": {
+  "ARVRAnchor": {
+   "XRAnchor3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVRCamera": {
+   "XRCamera3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVRController": {
+   "XRController3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVRInterface": {
+   "XRInterface": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVROrigin": {
+   "XROrigin3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVRPositionalTracker": {
+   "XRPositionalTracker": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ARVRServer": {
+   "XRServer": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "AStar": {
+   "AStar3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "AnimatedSprite": {
+   "AnimatedSprite2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "AnimationTreePlayer": {
+   "AnimationTree": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Area": {
+   "Area3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "AudioStreamOGGVorbis": {
+   "AudioStreamOggVorbis": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "AudioStreamSample": {
+   "AudioStreamWAV": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "BakedLightmap": {
+   "LightmapGI": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "BakedLightmapData": {
+   "LightmapGIData": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "BitmapFont": {
+   "FontFile": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "BoneAttachment": {
+   "BoneAttachment3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "BoxShape": {
+   "BoxShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CPUParticles": {
+   "CPUParticles3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGBox": {
+   "CSGBox3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGCombiner": {
+   "CSGCombiner3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGCylinder": {
+   "CSGCylinder3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGMesh": {
+   "CSGMesh3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGPolygon": {
+   "CSGPolygon3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGPrimitive": {
+   "CSGPrimitive3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGShape": {
+   "CSGShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGSphere": {
+   "CSGSphere3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CSGTorus": {
+   "CSGTorus3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Camera": {
+   "Camera3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CapsuleShape": {
+   "CapsuleShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ClippedCamera": {
+   "ClippedCamera3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CollisionObject": {
+   "CollisionObject3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CollisionPolygon": {
+   "CollisionPolygon3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CollisionShape": {
+   "CollisionShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ConcavePolygonShape": {
+   "ConcavePolygonShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ConeTwistJoint": {
+   "ConeTwistJoint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ConvexPolygonShape": {
+   "ConvexPolygonShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CubeMesh": {
+   "BoxMesh": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "CylinderShape": {
+   "CylinderShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "DirectionalLight": {
+   "DirectionalLight3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "DynamicFont": {
+   "FontFile": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "DynamicFontData": {
+   "FontFile": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "EditorSpatialGizmo": {
+   "EditorNode3DGizmo": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "EditorSpatialGizmoPlugin": {
+   "EditorNode3DGizmoPlugin": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "GIProbe": {
+   "VoxelGI": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "GIProbeData": {
+   "VoxelGIData": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Generic6DOFJoint": {
+   "Generic6DOFJoint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "GradientTexture": {
+   "GradientTexture1D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "HeightMapShape": {
+   "HeightMapShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "HingeJoint": {
+   "HingeJoint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Joint": {
+   "Joint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "KinematicBody": {
+   "CharacterBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "KinematicBody2D": {
+   "CharacterBody2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "KinematicCollision": {
+   "KinematicCollision3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Light": {
+   "Light3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Light2D": {
+   "PointLight2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "LineShape2D": {
+   "WorldBoundaryShape2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Listener": {
+   "AudioListener3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "MeshInstance": {
+   "MeshInstance3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "MultiMeshInstance": {
+   "MultiMeshInstance3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Navigation2D": {
+   "Node2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Navigation2DServer": {
+   "NavigationServer2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Navigation3D": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationAgent": {
+   "NavigationAgent3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationMeshInstance": {
+   "NavigationRegion3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationObstacle": {
+   "NavigationObstacle3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationPolygonInstance": {
+   "NavigationRegion2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationRegion": {
+   "NavigationRegion3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NavigationServer": {
+   "NavigationServer3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "NoiseTexture": {
+   "NoiseTexture2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "OGGPacketSequence": {
+   "OggPacketSequence": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Occluder": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "OccluderShapeSphere": {
+   "Resource": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "OmniLight": {
+   "OmniLight3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "OpenSimplexNoise": {
+   "FastNoiseLite": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PanoramaSky": {
+   "Sky": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Particles": {
+   "GPUParticles3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Particles2D": {
+   "GPUParticles2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ParticlesMaterial": {
+   "ParticleProcessMaterial": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Path": {
+   "Path3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PathFollow": {
+   "PathFollow3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicalBone": {
+   "PhysicalBone3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Physics2DDirectBodyState": {
+   "PhysicsDirectBodyState2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Physics2DDirectSpaceState": {
+   "PhysicsDirectSpaceState2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Physics2DServer": {
+   "PhysicsServer2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Physics2DShapeQueryParameters": {
+   "PhysicsShapeQueryParameters2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Physics2DTestMotionResult": {
+   "PhysicsTestMotionResult2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicsBody": {
+   "PhysicsBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicsDirectBodyState": {
+   "PhysicsDirectBodyState3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicsDirectSpaceState": {
+   "PhysicsDirectSpaceState3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicsServer": {
+   "PhysicsServer3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PhysicsShapeQueryParameters": {
+   "PhysicsShapeQueryParameters3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PinJoint": {
+   "PinJoint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "PlaneShape": {
+   "WorldBoundaryShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Portal": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Position2D": {
+   "Marker2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Position3D": {
+   "Marker3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ProceduralSky": {
+   "Sky": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ProximityGroup": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RayCast": {
+   "RayCast3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RayShape": {
+   "SeparationRayShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RayShape2D": {
+   "SeparationRayShape2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RemoteTransform": {
+   "RemoteTransform3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RigidBody": {
+   "RigidBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RigidDynamicBody2D": {
+   "RigidBody2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RigidDynamicBody3D": {
+   "RigidBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Room": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RoomGroup": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "RoomManager": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Shape": {
+   "Shape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ShortCut": {
+   "Shortcut": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Skeleton": {
+   "Skeleton3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SkeletonIK": {
+   "SkeletonIK3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SliderJoint": {
+   "SliderJoint3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SoftBody": {
+   "SoftBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SoftDynamicBody3D": {
+   "SoftBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Spatial": {
+   "Node3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SpatialGizmo": {
+   "Node3DGizmo": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SpatialMaterial": {
+   "StandardMaterial3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SphereShape": {
+   "SphereShape3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SpotLight": {
+   "SpotLight3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "SpringArm": {
+   "SpringArm3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Sprite": {
+   "Sprite2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StaticBody": {
+   "StaticBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamCubemap": {
+   "CompressedCubemap": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamCubemapArray": {
+   "CompressedCubemapArray": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamTexture": {
+   "CompressedTexture2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamTexture2D": {
+   "CompressedTexture2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamTexture2DArray": {
+   "CompressedTexture2DArray": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamTexture3D": {
+   "CompressedTexture3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "StreamTextureLayered": {
+   "CompressedTextureLayered": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "TextureProgress": {
+   "TextureProgressBar": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ToolButton": {
+   "Button": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VehicleBody": {
+   "VehicleBody3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VehicleWheel": {
+   "VehicleWheel3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VideoPlayer": {
+   "VideoStreamPlayer": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "Viewport": {
+   "SubViewport": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "ViewportContainer": {
+   "SubViewportContainer": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisibilityEnabler": {
+   "VisibleOnScreenEnabler3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisibilityNotifier": {
+   "VisibleOnScreenNotifier3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisibilityNotifier2D": {
+   "VisibleOnScreenNotifier2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisibilityNotifier3D": {
+   "VisibleOnScreenNotifier3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualServer": {
+   "RenderingServer": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeBooleanUniform": {
+   "VisualShaderNodeBooleanParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeColorUniform": {
+   "VisualShaderNodeColorParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeCubeMapUniform": {
+   "VisualShaderNodeCubeMapParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeFloatUniform": {
+   "VisualShaderNodeFloatParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarClamp": {
+   "VisualShaderNodeClamp": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarConstant": {
+   "VisualShaderNodeFloatConstant": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarDerivativeFunc": {
+   "VisualShaderNodeDerivativeFunc": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarFunc": {
+   "VisualShaderNodeFloatFunc": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarInterp": {
+   "VisualShaderNodeMix": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarOp": {
+   "VisualShaderNodeFloatOp": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarSmoothStep": {
+   "VisualShaderNodeSmoothStep": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarSwitch": {
+   "VisualShaderNodeSwitch": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarTransformMult": {
+   "VisualShaderNodeTransformOp": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeScalarUniform": {
+   "VisualShaderNodeFloatParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeTextureUniform": {
+   "VisualShaderNodeTexture2DParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeTextureUniformTriplanar": {
+   "VisualShaderNodeTextureParameterTriplanar": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeTransformUniform": {
+   "VisualShaderNodeTransformParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeUniform": {
+   "VisualShaderNodeParameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeUniformRef": {
+   "VisualShaderNodeParameterRef": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVec3Uniform": {
+   "VisualShaderNodeVec3Parameter": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorClamp": {
+   "VisualShaderNodeClamp": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorDerivativeFunc": {
+   "VisualShaderNodeDerivativeFunc": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorInterp": {
+   "VisualShaderNodeMix": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorScalarMix": {
+   "VisualShaderNodeMix": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorScalarSmoothStep": {
+   "VisualShaderNodeSmoothStep": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorScalarStep": {
+   "VisualShaderNodeStep": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "VisualShaderNodeVectorSmoothStep": {
+   "VisualShaderNodeSmoothStep": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "World": {
+   "World3D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  },
+  "YSort": {
+   "Node2D": [
+    "4.0",
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7"
+   ]
+  }
+ }
+}
