@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "source": "https://github.com/godotengine/godot",
+  "generator": "tools/build-facts.mjs",
+  "generatorCommit": "a71b190",
+  "versions": [
+    {
+      "id": "4.0",
+      "tag": "4.0-stable",
+      "minor": "4.0"
+    },
+    {
+      "id": "4.0.1",
+      "tag": "4.0.1-stable",
+      "minor": "4.0"
+    },
+    {
+      "id": "4.0.2",
+      "tag": "4.0.2-stable",
+      "minor": "4.0"
+    },
+    {
+      "id": "4.0.3",
+      "tag": "4.0.3-stable",
+      "minor": "4.0"
+    },
+    {
+      "id": "4.0.4",
+      "tag": "4.0.4-stable",
+      "minor": "4.0"
+    },
+    {
+      "id": "4.1",
+      "tag": "4.1-stable",
+      "minor": "4.1"
+    },
+    {
+      "id": "4.1.1",
+      "tag": "4.1.1-stable",
+      "minor": "4.1"
+    },
+    {
+      "id": "4.1.2",
+      "tag": "4.1.2-stable",
+      "minor": "4.1"
+    },
+    {
+      "id": "4.1.3",
+      "tag": "4.1.3-stable",
+      "minor": "4.1"
+    },
+    {
+      "id": "4.1.4",
+      "tag": "4.1.4-stable",
+      "minor": "4.1"
+    },
+    {
+      "id": "4.2",
+      "tag": "4.2-stable",
+      "minor": "4.2"
+    },
+    {
+      "id": "4.2.1",
+      "tag": "4.2.1-stable",
+      "minor": "4.2"
+    },
+    {
+      "id": "4.2.2",
+      "tag": "4.2.2-stable",
+      "minor": "4.2"
+    },
+    {
+      "id": "4.3",
+      "tag": "4.3-stable",
+      "minor": "4.3"
+    },
+    {
+      "id": "4.4",
+      "tag": "4.4-stable",
+      "minor": "4.4"
+    },
+    {
+      "id": "4.4.1",
+      "tag": "4.4.1-stable",
+      "minor": "4.4"
+    },
+    {
+      "id": "4.5",
+      "tag": "4.5-stable",
+      "minor": "4.5"
+    },
+    {
+      "id": "4.5.1",
+      "tag": "4.5.1-stable",
+      "minor": "4.5"
+    },
+    {
+      "id": "4.5.2",
+      "tag": "4.5.2-stable",
+      "minor": "4.5"
+    },
+    {
+      "id": "4.6",
+      "tag": "4.6-stable",
+      "minor": "4.6"
+    },
+    {
+      "id": "4.6.1",
+      "tag": "4.6.1-stable",
+      "minor": "4.6"
+    },
+    {
+      "id": "4.6.2",
+      "tag": "4.6.2-stable",
+      "minor": "4.6"
+    },
+    {
+      "id": "4.6.3",
+      "tag": "4.6.3-stable",
+      "minor": "4.6"
+    },
+    {
+      "id": "4.7",
+      "tag": "4.7-stable",
+      "minor": "4.7"
+    },
+    {
+      "id": "4.7.1",
+      "tag": "4.7.1-stable",
+      "minor": "4.7"
+    },
+    {
+      "id": "4.7.2",
+      "tag": "4.7.2-stable",
+      "minor": "4.7"
+    }
+  ],
+  "sourceCommits": {
+    "4.0-stable": "92bee43adba8d2401ef40e2480e53087bcb1eaf1",
+    "4.0.1-stable": "cacf49999e3fb37281d66cc591ca8bebc5712d4d",
+    "4.0.2-stable": "7a0977ce2c558fe6219f0a14f8bd4d05aea8f019",
+    "4.0.3-stable": "5222a99f5d38cd5346254cefed8f65315bca4fcb",
+    "4.0.4-stable": "fc0b241c9b0be3890712c3b72248d6bd790e7889",
+    "4.1-stable": "970459615f6b2b4151742ec6d7ef8559f87fd5c5",
+    "4.1.1-stable": "bd6af8e0ea69167dd0627f3bd54f9105bda0f8b5",
+    "4.1.2-stable": "399c9dc393f6f84c0b4e4d4117906c70c048ecf2",
+    "4.1.3-stable": "fc79201851a16215f9554884aa242ed957801b10",
+    "4.1.4-stable": "fe0e8e55752b0c2e64997025717b491703e0f8ad",
+    "4.2-stable": "46dc277917a93cbf601bbcf0d27d00f6feeec0d5",
+    "4.2.1-stable": "b09f793f564a6c95dc76acc654b390e68441bd01",
+    "4.2.2-stable": "15073afe3856abd2aa1622492fe50026c7d63dc1",
+    "4.3-stable": "77dcf97d82cbfe4e4615475fa52ca03da645dbd8",
+    "4.4-stable": "4c311cbee68c0b66ff8ebb8b0defdd9979dd2a41",
+    "4.4.1-stable": "49a5bc7b616bd04689a2c89e89bda41f50241464",
+    "4.5-stable": "876b290332ec6f2e6d173d08162a02aa7e6ca46d",
+    "4.5.1-stable": "f62fdbde15035c5576dad93e586201f4d41ef0cb",
+    "4.5.2-stable": "6ce3de25aa58466e14ef354703ba8d9791a417da",
+    "4.6-stable": "89cea143987d564363e15d207438530651d943ac",
+    "4.6.1-stable": "14d19694e0c88a3f9e82d899a0400f27a24c176e",
+    "4.6.2-stable": "001aa128b1cd80dc4e47e823c360bccf45ed6bad",
+    "4.6.3-stable": "35e80b3a8822a9df9be390814b62f44c0a9c69e8",
+    "4.7-stable": "5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88",
+    "4.7.1-stable": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+    "4.7.2-stable": "ed1daf0bf001b61586d9930840f2f1394092c079"
+  },
+  "counts": [
+    {
+      "version": "4.0",
+      "classes": 871,
+      "symbols": 18194,
+      "deprecated": 0
+    },
+    {
+      "version": "4.0.1",
+      "classes": 871,
+      "symbols": 18195,
+      "deprecated": 0
+    },
+    {
+      "version": "4.0.2",
+      "classes": 871,
+      "symbols": 18213,
+      "deprecated": 0
+    },
+    {
+      "version": "4.0.3",
+      "classes": 871,
+      "symbols": 18226,
+      "deprecated": 0
+    },
+    {
+      "version": "4.0.4",
+      "classes": 871,
+      "symbols": 18227,
+      "deprecated": 0
+    },
+    {
+      "version": "4.1",
+      "classes": 884,
+      "symbols": 18645,
+      "deprecated": 0
+    },
+    {
+      "version": "4.1.1",
+      "classes": 884,
+      "symbols": 18646,
+      "deprecated": 0
+    },
+    {
+      "version": "4.1.2",
+      "classes": 885,
+      "symbols": 18654,
+      "deprecated": 0
+    },
+    {
+      "version": "4.1.3",
+      "classes": 885,
+      "symbols": 18654,
+      "deprecated": 0
+    },
+    {
+      "version": "4.1.4",
+      "classes": 885,
+      "symbols": 18655,
+      "deprecated": 0
+    },
+    {
+      "version": "4.2",
+      "classes": 918,
+      "symbols": 19321,
+      "deprecated": 0
+    },
+    {
+      "version": "4.2.1",
+      "classes": 918,
+      "symbols": 19325,
+      "deprecated": 0
+    },
+    {
+      "version": "4.2.2",
+      "classes": 918,
+      "symbols": 19330,
+      "deprecated": 0
+    },
+    {
+      "version": "4.3",
+      "classes": 962,
+      "symbols": 20767,
+      "deprecated": 189
+    },
+    {
+      "version": "4.4",
+      "classes": 994,
+      "symbols": 21970,
+      "deprecated": 221
+    },
+    {
+      "version": "4.4.1",
+      "classes": 994,
+      "symbols": 21988,
+      "deprecated": 221
+    },
+    {
+      "version": "4.5",
+      "classes": 1013,
+      "symbols": 23001,
+      "deprecated": 240
+    },
+    {
+      "version": "4.5.1",
+      "classes": 1013,
+      "symbols": 23005,
+      "deprecated": 240
+    },
+    {
+      "version": "4.5.2",
+      "classes": 1013,
+      "symbols": 23005,
+      "deprecated": 240
+    },
+    {
+      "version": "4.6",
+      "classes": 1065,
+      "symbols": 23633,
+      "deprecated": 270
+    },
+    {
+      "version": "4.6.1",
+      "classes": 1065,
+      "symbols": 23633,
+      "deprecated": 270
+    },
+    {
+      "version": "4.6.2",
+      "classes": 1065,
+      "symbols": 23637,
+      "deprecated": 270
+    },
+    {
+      "version": "4.6.3",
+      "classes": 1065,
+      "symbols": 23638,
+      "deprecated": 270
+    },
+    {
+      "version": "4.7",
+      "classes": 1078,
+      "symbols": 24402,
+      "deprecated": 480
+    },
+    {
+      "version": "4.7.1",
+      "classes": 1078,
+      "symbols": 24402,
+      "deprecated": 480
+    },
+    {
+      "version": "4.7.2",
+      "classes": 1078,
+      "symbols": 24402,
+      "deprecated": 480
+    }
+  ],
+  "symbols": {
+    "file": "symbols.json.gz",
+    "bytesJson": 1963531,
+    "bytesGzip": 291293,
+    "sha256": "de4c67a66456c3b76de5bb724c83d57f08ac4f51c1aab8d6a019c41269e700c5",
+    "classes": 1081
+  }
+}

@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+// Build skills/unslop-godot/facts/ from the engine's own class reference.
+//
+//   node tools/build-facts.mjs                 all stable 4.x tags
+//   node tools/build-facts.mjs --tags 4.2-stable,4.3-stable --out /tmp/facts
+//
+// Nothing here is typed in by hand: every symbol, signature and deprecation
+// comes from doc/classes/*.xml (and the module and platform doc folders) at a
+// git tag of godotengine/godot. A symbol is stored as runs over the ordered
+// version list, so gaps (removed, later re-added) and members that move to a
+// base class stay visible.
+
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { compatCounts, readAllClasses } from './lib/class-docs.mjs';
+import { EngineSource } from './lib/engine-source.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+
+export const STABLE_TAGS = [
+  '4.0-stable', '4.0.1-stable', '4.0.2-stable', '4.0.3-stable', '4.0.4-stable',
+  '4.1-stable', '4.1.1-stable', '4.1.2-stable', '4.1.3-stable', '4.1.4-stable',
+  '4.2-stable', '4.2.1-stable', '4.2.2-stable',
+  '4.3-stable',
+  '4.4-stable', '4.4.1-stable',
+  '4.5-stable', '4.5.1-stable', '4.5.2-stable',
+  '4.6-stable', '4.6.1-stable', '4.6.2-stable', '4.6.3-stable',
+  '4.7-stable', '4.7.1-stable', '4.7.2-stable',
+];
+
+const KINDS = ['methods', 'props', 'signals', 'consts', 'annotations'];
+const KEY_OF = { methods: 'm', props: 'p', signals: 's', consts: 'c', annotations: 'a' };
+
+function trim(arr) {
+  const out = arr.slice();
+  while (out.length > 2 && (out[out.length - 1] === '' || out[out.length - 1] === undefined)) out.pop();
+  return out;
+}
+
+function encode(kind, v) {
+  switch (kind) {
+    case 'methods': return trim([v.ret, v.params, v.flags, v.deprecated ?? '', v.experimental ?? '']);
+    case 'props': return trim([v.type, v.setter, v.getter, v.enumName, v.deprecated ?? '', v.experimental ?? '']);
+    case 'signals': return trim([v.params, v.deprecated ?? '', v.experimental ?? '']).slice(0, 3);
+    case 'consts': return trim([v.value, v.enumName, v.deprecated ?? '', v.experimental ?? '']);
+    case 'annotations': return trim([v.params, v.flags, v.deprecated ?? '']);
+    default: throw new Error(kind);
+  }
+}
+
+/** Runs of identical values over consecutive version indexes. */
+class Runs {
+  constructor() { this.list = []; }
+  add(index, value) {
+    const key = JSON.stringify(value);
+    const last = this.list[this.list.length - 1];
+    if (last && last.to === index - 1 && last.key === key) last.to = index;
+    else this.list.push({ from: index, to: index, key, value });
+  }
+  out() { return this.list.map((r) => [r.from, r.to, r.value]); }
+}
+
+function minorOf(label) {
+  return label.split('.').slice(0, 2).join('.');
+}
+
+function git(cwd, args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+}
+
+function parseArgs(argv) {
+  const opts = { tags: STABLE_TAGS, out: join(ROOT, 'skills/unslop-godot/facts'), src: undefined, quiet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--tags') opts.tags = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+    else if (a === '--out') opts.out = resolve(argv[++i]);
+    else if (a === '--src') opts.src = resolve(argv[++i]);
+    else if (a === '--quiet') opts.quiet = true;
+    else throw new Error(`unknown option ${a}`);
+  }
+  return opts;
+}
+
+export function buildFacts({ tags, src, log = () => {} }) {
+  const engine = src ? new EngineSource(src) : new EngineSource();
+  const versions = [];
+  const classes = new Map();
+  const sourceCommits = {};
+  const counts = [];
+  const problems = [];
+
+  tags.forEach((tag, index) => {
+    const started = Date.now();
+    const commit = engine.checkout(tag);
+    const label = tag.replace(/-stable$/, '');
+    versions.push({ id: label, tag, minor: minorOf(label) });
+    sourceCommits[tag] = commit;
+
+    const { classes: docs, problems: readProblems } = readAllClasses(engine.dir, engine.docDirs());
+    for (const p of readProblems) problems.push(`${label}: ${p}`);
+    const compat = compatCounts(docs);
+    counts.push({ version: label, classes: docs.size, symbols: compat.symbols, deprecated: compat.deprecated });
+
+    for (const rec of docs.values()) {
+      let slot = classes.get(rec.name);
+      if (!slot) {
+        slot = { state: new Runs(), m: new Map(), p: new Map(), s: new Map(), c: new Map(), a: new Map() };
+        classes.set(rec.name, slot);
+      }
+      const state = [rec.inherits];
+      if (rec.deprecated !== undefined || rec.origin !== 'core') state.push(rec.deprecated ?? '');
+      if (rec.origin !== 'core') state.push(rec.origin);
+      slot.state.add(index, state);
+      for (const kind of KINDS) {
+        const bucket = slot[KEY_OF[kind]];
+        for (const [name, value] of rec[kind]) {
+          let runs = bucket.get(name);
+          if (!runs) { runs = new Runs(); bucket.set(name, runs); }
+          runs.add(index, encode(kind, value));
+        }
+      }
+    }
+    log(`${tag}: ${docs.size} classes, ${compat.symbols} symbols, ${compat.deprecated} deprecated (${Date.now() - started} ms)`);
+  });
+
+  const out = {};
+  for (const name of [...classes.keys()].sort()) {
+    const slot = classes.get(name);
+    const rec = { r: slot.state.out() };
+    for (const key of ['m', 'p', 's', 'c', 'a']) {
+      if (slot[key].size === 0) continue;
+      const bucket = {};
+      for (const member of [...slot[key].keys()].sort()) bucket[member] = slot[key].get(member).out();
+      rec[key] = bucket;
+    }
+    out[name] = rec;
+  }
+  return { versions, classes: out, sourceCommits, counts, problems };
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const log = opts.quiet ? () => {} : (m) => console.error(m);
+  const built = buildFacts({ tags: opts.tags, src: opts.src, log });
+
+  const data = { schema: 1, versions: built.versions, classes: built.classes };
+  const json = JSON.stringify(data);
+  const gz = gzipSync(Buffer.from(json), { level: 9 });
+  mkdirSync(opts.out, { recursive: true });
+  writeFileSync(join(opts.out, 'symbols.json.gz'), gz);
+
+  let generator = 'unknown';
+  try { generator = git(ROOT, ['rev-parse', '--short', 'HEAD']); } catch { /* not a repo yet */ }
+  const manifest = {
+    schema: 1,
+    source: 'https://github.com/godotengine/godot',
+    generator: 'tools/build-facts.mjs',
+    generatorCommit: generator,
+    versions: built.versions,
+    sourceCommits: built.sourceCommits,
+    counts: built.counts,
+    symbols: {
+      file: 'symbols.json.gz',
+      bytesJson: Buffer.byteLength(json),
+      bytesGzip: gz.length,
+      sha256: createHash('sha256').update(gz).digest('hex'),
+      classes: Object.keys(built.classes).length,
+    },
+  };
+  writeFileSync(join(opts.out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  for (const p of built.problems) console.error(`problem: ${p}`);
+  console.error(`wrote ${Object.keys(built.classes).length} classes, ${(json.length / 1024).toFixed(0)} KB json, ${(gz.length / 1024).toFixed(0)} KB gzipped, to ${opts.out}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -1,0 +1,338 @@
+// The facts API: what Godot's API looked like in each version, generated from
+// the engine's class reference (tools/build-facts.mjs). Nothing here is
+// remembered by hand.
+//
+// A symbol is stored as runs over the ordered version list, so every question
+// is answered for the project's own version: does it exist, what is it called
+// through the base classes, what did it replace, since when is it deprecated.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_FACTS_DIR = join(HERE, '..', '..', 'facts');
+
+const BUCKETS = { method: 'm', property: 'p', signal: 's', constant: 'c', annotation: 'a' };
+const KIND_ORDER = ['method', 'property', 'signal', 'constant', 'annotation'];
+
+export function parseVersion(text) {
+  const m = /^(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(text).trim());
+  if (!m) return null;
+  return { major: +m[1], minor: +m[2], patch: m[3] === undefined ? 0 : +m[3], text: `${m[1]}.${m[2]}${m[3] === undefined ? '' : `.${m[3]}`}` };
+}
+
+export function compareVersions(a, b) {
+  const pa = typeof a === 'string' ? parseVersion(a) : a;
+  const pb = typeof b === 'string' ? parseVersion(b) : b;
+  return pa.major - pb.major || pa.minor - pb.minor || pa.patch - pb.patch;
+}
+
+function runAt(runs, idx) {
+  if (!runs) return undefined;
+  for (let i = 0; i < runs.length; i++) {
+    const r = runs[i];
+    if (idx >= r[0] && idx <= r[1]) return r[2];
+  }
+  return undefined;
+}
+
+function decodeParams(rows) {
+  return (rows ?? []).map((p) => ({ name: p[0], type: p[1], default: p[2] }));
+}
+
+const DECODE = {
+  method: (v) => ({ returns: v[0], params: decodeParams(v[1]), flags: v[2] ?? '', deprecated: v[3] || undefined, experimental: v[4] || undefined }),
+  property: (v) => ({ type: v[0], setter: v[1] ?? '', getter: v[2] ?? '', enumName: v[3] ?? '', deprecated: v[4] || undefined, experimental: v[5] || undefined }),
+  signal: (v) => ({ params: decodeParams(v[0]), deprecated: v[1] || undefined, experimental: v[2] || undefined }),
+  constant: (v) => ({ value: v[0], enumName: v[1] ?? '', deprecated: v[2] || undefined, experimental: v[3] || undefined }),
+  annotation: (v) => ({ params: decodeParams(v[0]), flags: v[1] ?? '', deprecated: v[2] || undefined }),
+};
+
+/** Replacement symbols named in a deprecation note, e.g. "Use [method foo] instead." */
+export function replacementsFromNote(note) {
+  if (!note) return [];
+  const out = [];
+  for (const m of note.matchAll(/\[(?:(method|member|signal|constant|enum|constructor|annotation|theme_item)\s+)?([A-Za-z_@][A-Za-z0-9_@.]*)\]/g)) {
+    if (m[1] === 'param') continue;
+    out.push({ kind: m[1] ?? 'class', name: m[2] });
+  }
+  return out;
+}
+
+function editDistance(a, b) {
+  if (a === b) return 0;
+  const m = a.length;
+  const n = b.length;
+  if (!m || !n) return Math.max(m, n);
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+
+export class Facts {
+  /**
+   * @param data the parsed symbols file
+   * @param target a version such as "4.2" or "4.2.2"; the newest facts when omitted
+   */
+  constructor(data, target) {
+    this.data = data;
+    this.versions = data.versions;
+    this.classes = data.classes;
+    this._accessors = new Map();
+    this._chains = new Map();
+    const last = this.versions.length - 1;
+    if (!target) {
+      this.target = { label: this.versions[last].id, index: last, minor: this.versions[last].minor, known: true };
+    } else {
+      const parsed = parseVersion(target);
+      if (!parsed) throw new Error(`not a Godot version: ${target}`);
+      const exact = parsed.text === `${parsed.major}.${parsed.minor}` ? null : this.versions.findIndex((v) => v.id === parsed.text);
+      const minor = `${parsed.major}.${parsed.minor}`;
+      let index = exact !== null && exact >= 0 ? exact : -1;
+      if (index < 0) {
+        for (let i = last; i >= 0; i--) if (this.versions[i].minor === minor) { index = i; break; }
+      }
+      if (index < 0) {
+        // Newer (or older) than the facts. Use the nearest and say so.
+        const newer = compareVersions(parsed.text, this.versions[last].id) > 0;
+        index = newer ? last : 0;
+        this.target = { label: parsed.text, index, minor, known: false, nearest: this.versions[index].id };
+      } else {
+        this.target = { label: parsed.text, index, minor, known: true };
+      }
+    }
+  }
+
+  static load({ dir = DEFAULT_FACTS_DIR, target } = {}) {
+    const file = join(dir, 'symbols.json.gz');
+    if (!existsSync(file)) throw new Error(`facts not found at ${file}; run: node tools/build-facts.mjs`);
+    const data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+    return new Facts(data, target);
+  }
+
+  get index() { return this.target.index; }
+
+  versionLabel(idx) {
+    const v = this.versions[idx];
+    const first = this.versions.findIndex((x) => x.minor === v.minor);
+    return first === idx ? v.minor : v.id;
+  }
+
+  // ---- classes -----------------------------------------------------------
+
+  _state(name, idx = this.index) {
+    const rec = this.classes[name];
+    if (!rec) return null;
+    const s = runAt(rec.r, idx);
+    return s === undefined ? null : s;
+  }
+
+  hasClass(name, idx = this.index) {
+    return this._state(name, idx) !== null;
+  }
+
+  classInfo(name, idx = this.index) {
+    const s = this._state(name, idx);
+    if (!s) return null;
+    return { name, inherits: s[0] || null, deprecated: s[1] || undefined, origin: s[2] ?? 'core' };
+  }
+
+  /** Base classes of `name` at a version, nearest first. */
+  ancestors(name, idx = this.index) {
+    const key = `${idx}:${name}`;
+    let chain = this._chains.get(key);
+    if (chain) return chain;
+    chain = [];
+    const seen = new Set([name]);
+    let cur = this._state(name, idx);
+    while (cur && cur[0] && !seen.has(cur[0])) {
+      chain.push(cur[0]);
+      seen.add(cur[0]);
+      cur = this._state(cur[0], idx);
+    }
+    this._chains.set(key, chain);
+    return chain;
+  }
+
+  isSubclassOf(name, base, idx = this.index) {
+    return name === base || this.ancestors(name, idx).includes(base);
+  }
+
+  // ---- members -----------------------------------------------------------
+
+  _own(owner, kind, member, idx) {
+    const rec = this.classes[owner];
+    if (!rec) return undefined;
+    const bucket = rec[BUCKETS[kind]];
+    if (!bucket) return undefined;
+    const v = runAt(bucket[member], idx);
+    return v === undefined ? undefined : DECODE[kind](v);
+  }
+
+  /** accessor name -> property, for every class at a version (built once). */
+  _accessorTable(idx) {
+    let table = this._accessors.get(idx);
+    if (table) return table;
+    table = new Map();
+    for (const [cls, rec] of Object.entries(this.classes)) {
+      if (!rec.p || runAt(rec.r, idx) === undefined) continue;
+      let perClass;
+      for (const [prop, runs] of Object.entries(rec.p)) {
+        const v = runAt(runs, idx);
+        if (!v) continue;
+        for (const acc of [v[1], v[2]]) {
+          if (!acc) continue;
+          perClass ??= new Map();
+          if (!perClass.has(acc)) perClass.set(acc, { property: prop, role: acc === v[1] ? 'setter' : 'getter', type: v[0] });
+        }
+      }
+      if (perClass) table.set(cls, perClass);
+    }
+    this._accessors.set(idx, table);
+    return table;
+  }
+
+  /**
+   * Resolve `member` on `className` through its base classes at a version.
+   * Returns { owner, kind, via?, ...entry } or null. Property setters and
+   * getters count as callable methods (`set_position`), because the XML lists
+   * them only as attributes of the property.
+   */
+  resolve(className, member, { idx = this.index, kinds = KIND_ORDER } = {}) {
+    const chain = [className, ...this.ancestors(className, idx)];
+    for (const owner of chain) {
+      if (!this.hasClass(owner, idx)) continue;
+      for (const kind of kinds) {
+        const entry = this._own(owner, kind, member, idx);
+        if (entry) return { owner, kind, ...entry };
+      }
+      if (kinds.includes('method')) {
+        const acc = this._accessorTable(idx).get(owner)?.get(member);
+        if (acc) {
+          return { owner, kind: 'method', via: 'property', property: acc.property, role: acc.role, returns: acc.role === 'getter' ? acc.type : 'void', params: acc.role === 'setter' ? [{ name: 'value', type: acc.type }] : [], flags: '' };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Names a script could call or read on `className`: for "did you mean". */
+  memberNames(className, idx = this.index) {
+    const out = new Set();
+    for (const owner of [className, ...this.ancestors(className, idx)]) {
+      const rec = this.classes[owner];
+      if (!rec || runAt(rec.r, idx) === undefined) continue;
+      for (const key of ['m', 'p', 's', 'c']) {
+        if (!rec[key]) continue;
+        for (const [name, runs] of Object.entries(rec[key])) if (runAt(runs, idx) !== undefined) out.add(name);
+      }
+      const acc = this._accessorTable(idx).get(owner);
+      if (acc) for (const name of acc.keys()) out.add(name);
+    }
+    return out;
+  }
+
+  suggest(className, member, limit = 3) {
+    const names = [...this.memberNames(className)];
+    const want = member.toLowerCase();
+    const scored = [];
+    for (const name of names) {
+      const d = editDistance(want, name.toLowerCase());
+      const limitD = Math.max(2, Math.floor(want.length / 3));
+      if (d <= limitD || name.toLowerCase().startsWith(want) || want.startsWith(name.toLowerCase())) scored.push([d, name]);
+    }
+    scored.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+    return scored.slice(0, limit).map((s) => s[1]);
+  }
+
+  // ---- globals (utility functions, constants, annotations) --------------
+
+  /** A bare identifier at script scope: utility function, global enum, GDScript built-in. */
+  resolveGlobal(name, { idx = this.index } = {}) {
+    for (const owner of ['@GDScript', '@GlobalScope']) {
+      if (!this.hasClass(owner, idx)) continue;
+      for (const kind of ['method', 'constant', 'property']) {
+        const entry = this._own(owner, kind, name, idx);
+        if (entry) return { owner, kind, ...entry };
+      }
+    }
+    return null;
+  }
+
+  annotation(name, idx = this.index) {
+    const entry = this._own('@GDScript', 'annotation', name.startsWith('@') ? name : `@${name}`, idx);
+    return entry ?? null;
+  }
+
+  // ---- history -----------------------------------------------------------
+
+  /**
+   * How a symbol behaves across every version we have. `symbol` is `Class`,
+   * `Class.member`, or `@GDScript.@annotation`. Members count as present when
+   * they resolve through the inheritance chain of that version.
+   */
+  history(symbol) {
+    const dot = symbol.indexOf('.', symbol.startsWith('@') ? 1 : 0);
+    const cls = dot === -1 ? symbol : symbol.slice(0, dot);
+    const member = dot === -1 ? null : symbol.slice(dot + 1);
+    const rows = [];
+    for (let idx = 0; idx < this.versions.length; idx++) {
+      if (member === null) {
+        const info = this.classInfo(cls, idx);
+        rows.push(info ? { owner: cls, kind: 'class', deprecated: info.deprecated } : null);
+      } else {
+        const hit = this.resolve(cls, member, { idx });
+        rows.push(hit ? { owner: hit.owner, kind: hit.kind, deprecated: hit.deprecated, via: hit.via } : null);
+      }
+    }
+    const present = rows.map((r) => r !== null);
+    const first = present.indexOf(true);
+    const last = present.lastIndexOf(true);
+    const out = { symbol, known: first !== -1, presentAtTarget: rows[this.index] !== null };
+    if (first === -1) return out;
+    out.kind = rows[last].kind;
+    out.addedIn = this.versionLabel(first);
+    if (last < this.versions.length - 1) {
+      out.removedAfter = this.versions[last].minor;
+      out.removedIn = this.versionLabel(last + 1);
+    }
+    const depIdx = rows.findIndex((r) => r && r.deprecated !== undefined);
+    if (depIdx !== -1) {
+      out.deprecatedIn = this.versionLabel(depIdx);
+      const row = rows[last] ?? rows[depIdx];
+      out.note = row.deprecated || rows[depIdx].deprecated;
+      out.replacements = replacementsFromNote(out.note);
+    }
+    // Gaps: removed and brought back.
+    const gaps = [];
+    for (let i = first + 1; i < last; i++) if (!present[i]) gaps.push(this.versions[i].id);
+    if (gaps.length) out.gaps = gaps;
+    if (member !== null && rows[last].owner !== cls) out.owner = rows[last].owner;
+    const owners = new Set(rows.filter(Boolean).map((r) => r.owner));
+    if (owners.size > 1) out.movedBetween = [...owners];
+    return out;
+  }
+
+  /** Human sentence for a lookup. */
+  describe(symbol) {
+    const h = this.history(symbol);
+    if (!h.known) return `${symbol}: not in any Godot ${this.versions[0].minor} to ${this.versions[this.versions.length - 1].minor} class reference.`;
+    const parts = [];
+    parts.push(h.presentAtTarget ? `${symbol}: exists in Godot ${this.target.label}` : `${symbol}: does not exist in Godot ${this.target.label}`);
+    parts.push(`added in ${h.addedIn}`);
+    if (h.removedIn) parts.push(`removed in ${h.removedIn}`);
+    if (h.deprecatedIn) parts.push(`deprecated since ${h.deprecatedIn}${h.note ? `: ${h.note}` : ''}`);
+    return parts.join('; ');
+  }
+}
