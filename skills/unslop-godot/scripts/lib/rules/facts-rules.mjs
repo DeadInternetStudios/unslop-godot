@@ -15,6 +15,7 @@ import { defineRule } from './registry.mjs';
 import { hintFor } from './hints.mjs';
 import { isKnownRename } from './renames-data.mjs';
 import { classDocsUrl } from './util.mjs';
+import { editDistance } from '../util/distance.mjs';
 
 const tick = (s) => `\`${s}\``;
 
@@ -337,7 +338,7 @@ defineRule({
       if (ref.kind === 'name') {
         const near = ref.cls ? facts.suggest(ref.cls, ref.member, 3, ref.called) : [];
         const own = [...ctx.model.funcs.keys(), ...ctx.model.vars.keys(), ...ctx.model.consts.keys()].filter((n) => n !== ref.member);
-        const close = own.filter((n) => levenshtein(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
+        const close = own.filter((n) => editDistance(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
         const sugg = [...close, ...near].slice(0, 3);
         ctx.report(rule, {
           s: ref.s, e: ref.e, confidence: 'medium',
@@ -353,7 +354,7 @@ defineRule({
       let message;
       if (ref.scriptName) {
         const own = [...new Set(ctx.resolver.chain(ref.model).models.flatMap((m) => [...m.funcs.keys(), ...m.vars.keys(), ...m.consts.keys(), ...m.signals.keys()]))];
-        const close = own.filter((n) => levenshtein(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
+        const close = own.filter((n) => editDistance(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
         near = [...close, ...near].slice(0, 3);
         message = `${tick(ref.member)} is not a member of ${tick(ref.scriptName)}, of what it extends (${ref.cls}), or of any script that extends it.`;
       } else {
@@ -385,16 +386,4 @@ function acceptsArgs(facts, cls, name, argc) {
   if (String(m.flags).includes('vararg')) return true;
   const required = m.params.filter((p) => p.default === undefined || p.default === null || p.default === '').length;
   return argc >= required && argc <= m.params.length;
-}
-
-function levenshtein(a, b) {
-  if (a === b) return 0;
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-  }
-  return dp[a.length][b.length];
 }

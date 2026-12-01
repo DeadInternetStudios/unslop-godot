@@ -16,10 +16,14 @@ class FileContext {
     this.project = scan.project;
     this.facts = scan.project.facts;
     this.resolver = scan.resolver;
-    this.model = file.model;
-    this.ast = file.ast;
+    this.model = file.model ?? null;
+    this.ast = file.ast ?? null;
     this.target = scan.project.facts.target;
-    this.index = indexFile(file);
+  }
+
+  /** Nodes of a script by parent, function and class (scripts only). */
+  get index() {
+    return (this._index ??= indexFile(this.file));
   }
 
   nodes(type) {
@@ -97,6 +101,21 @@ export class Scan {
     this.unusedSuppressions = [];
     this._seen = new Set();
     this._suppress = new Map();
+    this._contexts = new Map();
+    this._memo = new Map();
+  }
+
+  /** Compute something once per scan and let every rule share it. */
+  memo(key, make) {
+    if (!this._memo.has(key)) this._memo.set(key, make());
+    return this._memo.get(key);
+  }
+
+  /** The context a rule reports through for `file`, one per file. Project rules use it to point at any file. */
+  context(file) {
+    let ctx = this._contexts.get(file);
+    if (!ctx) this._contexts.set(file, (ctx = new FileContext(this, file)));
+    return ctx;
   }
 
   add(file, finding) {
@@ -137,6 +156,7 @@ export class Scan {
   run() {
     const rules = this.selectRules();
     const fileRules = rules.filter((r) => typeof r.check === 'function');
+    const sceneRules = rules.filter((r) => typeof r.checkScene === 'function');
     const projectRules = rules.filter((r) => typeof r.checkProject === 'function');
     const wanted = this.options.files ? new Set(this.options.files) : null;
     let files = this.project.ownScripts();
@@ -148,12 +168,27 @@ export class Scan {
       } catch (err) {
         this.internalErrors.push({ rule: 'annotate', file: file.rel, message: err.message, stack: err.stack });
       }
-      const ctx = new FileContext(this, file);
+      const ctx = this.context(file);
       for (const rule of fileRules) {
         try {
           rule.check(ctx, rule);
         } catch (err) {
           this.internalErrors.push({ rule: rule.id, file: file.rel, message: err.message, stack: err.stack });
+        }
+      }
+    }
+    let scenes = [];
+    if (sceneRules.length) {
+      scenes = this.project.ownScenes();
+      if (wanted) scenes = scenes.filter((f) => wanted.has(f.rel));
+      for (const scene of scenes) {
+        const ctx = this.context(scene);
+        for (const rule of sceneRules) {
+          try {
+            rule.checkScene(ctx, rule);
+          } catch (err) {
+            this.internalErrors.push({ rule: rule.id, file: scene.rel, message: err.message, stack: err.stack });
+          }
         }
       }
     }
@@ -174,7 +209,7 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, rules: rules.length, ms: Date.now() - started },
+      stats: { files: files.length, scenes: scenes.length, rules: rules.length, ms: Date.now() - started },
     };
   }
 }

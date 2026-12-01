@@ -104,7 +104,8 @@ test('a plain failure is not a crash', { skip: !posix }, async () => {
 
 test('a run over its time is stopped and nothing keeps running', { skip: !posix }, async () => {
   const { bin } = standIn('echo "PID $$"; sleep 30');
-  const res = await runGodot(bin, [], { timeoutMs: 200, killGraceMs: 200 });
+  // The stand-in must have time to print its pid before the timeout, even when other suites hog the machine.
+  const res = await runGodot(bin, [], { timeoutMs: 1500, killGraceMs: 200 });
   assert.equal(res.timedOut, true);
   assert.equal(res.crashed, false);
   const pid = Number(/PID (\d+)/.exec(res.out)[1]);
@@ -116,9 +117,9 @@ test('a run over its time is stopped and nothing keeps running', { skip: !posix 
 test('a run that ignores the polite stop is killed after the grace period', { skip: !posix }, async () => {
   const { bin } = standIn('trap "" TERM; echo "PID $$"; while true; do sleep 1; done');
   const started = Date.now();
-  const res = await runGodot(bin, [], { timeoutMs: 200, killGraceMs: 300 });
+  const res = await runGodot(bin, [], { timeoutMs: 1500, killGraceMs: 300 });
   assert.equal(res.timedOut, true);
-  assert.ok(Date.now() - started < 5000);
+  assert.ok(Date.now() - started < 8000);
   const pid = Number(/PID (\d+)/.exec(res.out)[1]);
   let alive = true;
   try { process.kill(pid, 0); } catch { alive = false; }

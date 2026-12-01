@@ -23,7 +23,7 @@ export function defineRule(def) {
   if (!SEVERITIES.has(def.severity)) throw new Error(`rule ${def.id}: bad severity ${def.severity}`);
   if (!TIERS.has(def.tier)) throw new Error(`rule ${def.id}: bad tier ${def.tier}`);
   if (!CONFIDENCE.has(def.confidence)) throw new Error(`rule ${def.id}: bad confidence ${def.confidence}`);
-  if (typeof def.check !== 'function' && typeof def.checkProject !== 'function') throw new Error(`rule ${def.id} has no check`);
+  if (!['check', 'checkScene', 'checkProject'].some((k) => typeof def[k] === 'function')) throw new Error(`rule ${def.id} has no check`);
   if (REGISTRY.has(def.id)) throw new Error(`duplicate rule id ${def.id}`);
   const rule = { slug: def.id.toLowerCase(), languages: ['gdscript'], scope: 'script', ...def };
   REGISTRY.set(rule.id, rule);

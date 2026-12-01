@@ -41,8 +41,8 @@ export function planFixes(findings, project, { tiers = ['auto'] } = {}) {
 
   const files = [];
   for (const [rel, list] of byFile) {
-    const script = project.scripts.get(toRes(rel));
-    if (!script) { for (const f of list) skipped.push({ finding: f, reason: 'the file is not a script in this project' }); continue; }
+    const script = project.fileAt(toRes(rel));
+    if (!script) { for (const f of list) skipped.push({ finding: f, reason: 'the file is not a script or scene of this project' }); continue; }
     const candidates = [];
     for (const f of list) {
       if (f.fix.fileHash !== script.hash) { skipped.push({ finding: f, reason: 'the file changed after the scan; scan again' }); continue; }

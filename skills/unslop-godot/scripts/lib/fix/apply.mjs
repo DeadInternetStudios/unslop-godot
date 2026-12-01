@@ -109,7 +109,7 @@ export function applyFixes(root, options = {}) {
     if (pass === 1) report.findingsBefore = scan.findings;
     if (pass === 1) {
       for (const rel of new Set(scan.findings.filter((f) => f.fix?.edits?.length).map((f) => f.file))) {
-        const script = project.scripts.get(toRes(rel));
+        const script = project.fileAt(toRes(rel));
         if (script && !isRoundTrip(script.abs, script.src)) {
           locked.add(rel);
           report.skipped.push({ file: rel, line: null, id: null, reason: 'it is not plain UTF-8 text, so a fix could change bytes it should not touch' });
@@ -138,8 +138,8 @@ export function applyFixes(root, options = {}) {
     for (const f of plan.files) {
       const res = toRes(f.rel);
       const why = harm({
-        before: project.scripts.get(res),
-        after: patched.scripts.get(res),
+        before: project.fileAt(res),
+        after: patched.fileAt(res),
         findingsBefore: before.get(f.rel),
         findingsAfter: after.get(f.rel),
         groups: f.groups,
@@ -205,7 +205,7 @@ export function applyFixes(root, options = {}) {
     const res = toRes(f.rel);
     const why = forced.has(f.rel)
       ? 'a check run after the write failed'
-      : harm({ before: baseProject.scripts.get(res), after: diskProject.scripts.get(res), findingsBefore: baseline.get(f.rel), findingsAfter: onDisk.get(f.rel), groups: null, fixedIds: fixedIds.get(f.rel) ?? new Set() });
+      : harm({ before: baseProject.fileAt(res), after: diskProject.fileAt(res), findingsBefore: baseline.get(f.rel), findingsAfter: onDisk.get(f.rel), groups: null, fixedIds: fixedIds.get(f.rel) ?? new Set() });
     if (!why) continue;
     writeAtomic(f.abs, f.before);
     report.reverted.push({ file: f.rel, reason: `${why}; the original was put back`, ids: [...(fixedIds.get(f.rel) ?? [])].sort() });

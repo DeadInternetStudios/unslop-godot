@@ -2,20 +2,21 @@
 // files that matter and indexing every script, so rules can ask "is this class
 // or member declared anywhere in the project" before they call something wrong.
 
-import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { Facts, parseVersion } from '../facts.mjs';
 import { buildModel } from '../analysis/model.mjs';
 import { forEachChild, parseGDScript } from '../gdscript/parser.mjs';
+import { Assets } from './assets.mjs';
 import { readProject } from './godot-config.mjs';
+import { SceneFile } from './scene-file.mjs';
+import { SceneTrees } from './scene-tree.mjs';
+import { sha1, TextFile } from './text-file.mjs';
 
 const SKIP_DIRS = new Set(['.git', '.godot', '.import', '.mono', '.vs', '.idea', '.vscode', 'node_modules', '.svn', '.hg', '.100x', '.unslop', '.claude', '.cursor', '.agents', 'build', 'export']);
 export const TEXT_EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cs', '.godot', '.cfg', '.import', '.gdextension']);
 
-export function sha1(text) {
-  return createHash('sha1').update(text).digest('hex');
-}
+export { sha1 };
 
 /** Walk up from `start` to the folder that holds project.godot. */
 export function findProjectRoot(start) {
@@ -61,19 +62,19 @@ function listFiles(root, { includeAddons = true } = {}) {
   return out;
 }
 
-export class ScriptFile {
+export class ScriptFile extends TextFile {
   constructor(project, abs, src) {
-    this.abs = abs;
-    this.rel = relative(project.root, abs).split(sep).join('/');
-    this.res = `res://${this.rel}`;
-    this.src = src;
-    this.hash = sha1(src);
-    this.thirdParty = this.rel.startsWith('addons/');
-    /** In a folder the editor ignores: loads by path, but its class_name is never registered. */
-    this.gdignored = project.allFiles.ignoredDirs.some((d) => abs.startsWith(d));
+    super(project, abs, src);
     this.ast = parseGDScript(src);
     this.model = buildModel(this.ast, { path: this.res });
-    this.project = project;
+  }
+
+  get lineStarts() {
+    return this.ast.lineStarts;
+  }
+
+  get comments() {
+    return this.ast.comments;
   }
 
   /** How badly the file parses: syntax errors plus statements the parser could only keep as tokens. */
@@ -89,26 +90,6 @@ export class ScriptFile {
     }
     return this._health;
   }
-
-  lineText(line) {
-    const starts = this.ast.lineStarts;
-    const s = starts[line - 1];
-    if (s === undefined) return '';
-    const e = starts[line] === undefined ? this.src.length : starts[line] - 1;
-    return this.src.slice(s, e).replace(/\r$/, '');
-  }
-
-  /** 1-based line and column of a source offset. */
-  position(offset) {
-    const starts = this.ast.lineStarts;
-    let lo = 0;
-    let hi = starts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
-    }
-    return { line: lo + 1, col: offset - starts[lo] + 1 };
-  }
 }
 
 export class Project {
@@ -118,13 +99,27 @@ export class Project {
     this.configText = readFileSync(join(root, 'project.godot'), 'utf8');
     this.config = readProject(this.configText);
     this.allFiles = listFiles(root);
+    this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
+    this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)
     this.classNames = new Map(); // class_name -> ScriptFile
     this.autoloads = new Map(); // name -> { path, script, singleton }
     this.declared = new Set(); // every member name declared by any project script
     this.target = this.pickTarget(options);
     this.facts = options.facts ?? Facts.load({ target: this.target.version ?? undefined });
+    this.indexScenes();
     this.indexScripts();
+  }
+
+  /** Every .tscn and .tres, read once. Parsing waits until a rule asks for `parsed`. */
+  indexScenes() {
+    for (const abs of this.allFiles) {
+      if (!abs.endsWith('.tscn') && !abs.endsWith('.tres')) continue;
+      let src;
+      try { src = this.readText(abs); } catch { continue; }
+      const file = new SceneFile(this, abs, src);
+      this.scenes.set(file.res, file);
+    }
   }
 
   pickTarget({ godot }) {
@@ -169,14 +164,11 @@ export class Project {
   /** Scripts stored inside scenes and resources (`script/source = "..."`) declare members too. */
   indexEmbeddedScripts() {
     this.embedded = [];
-    for (const abs of this.allFiles) {
-      if (!abs.endsWith('.tscn') && !abs.endsWith('.tres')) continue;
-      let text;
-      try { text = this.readText(abs); } catch { continue; }
-      if (!text.includes('script/source')) continue;
-      for (const m of text.matchAll(/^script\/source = "((?:[^"\\]|\\.)*)"/gm)) {
+    for (const scene of this.scenes.values()) {
+      if (!scene.src.includes('script/source')) continue;
+      for (const m of scene.src.matchAll(/^script\/source = "((?:[^"\\]|\\.)*)"/gm)) {
         const src = m[1].replace(/\\(["\\nt])/g, (_, c) => (c === 'n' ? '\n' : c === 't' ? '\t' : c));
-        const file = new ScriptFile(this, `${abs}#embedded${this.embedded.length}`, src);
+        const file = new ScriptFile(this, `${scene.abs}#embedded${this.embedded.length}`, src);
         this.embedded.push(file);
         this.collectDeclared(file.model);
       }
@@ -195,6 +187,21 @@ export class Project {
 
   get files() {
     return this.allFiles;
+  }
+
+  /** The script or scene at a `res://` path, or null. Fixes read and patch these. */
+  fileAt(res) {
+    return this.scripts.get(res) ?? this.scenes.get(res) ?? null;
+  }
+
+  /** The project's files by `res://` path, exact and ignoring case, plus `uid://` ids. */
+  get assets() {
+    return (this._assets ??= new Assets(this));
+  }
+
+  /** Expanded scene trees (instances and inheritance resolved), built when first asked for. */
+  get trees() {
+    return (this._trees ??= new SceneTrees(this));
   }
 
   filesWithExtension(ext) {
@@ -217,6 +224,11 @@ export class Project {
    */
   ownScripts({ includeIgnored = this.options.includeIgnored } = {}) {
     return [...this.scripts.values()].filter((s) => !s.thirdParty && (includeIgnored || !s.gdignored));
+  }
+
+  /** The project's own scenes and resources, by the same rule as `ownScripts`. */
+  ownScenes({ includeIgnored = this.options.includeIgnored } = {}) {
+    return [...this.scenes.values()].filter((s) => !s.thirdParty && (includeIgnored || !s.gdignored));
   }
 }
 

@@ -4,8 +4,8 @@
 
 import { idMatches } from '../rules/registry.mjs';
 
-const LINE = /#\s*unslop:ignore(?!-file)(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
-const FILE = /#\s*unslop:ignore-file(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
+const LINE = /[#;]\s*unslop:ignore(?!-file)(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
+const FILE = /[#;]\s*unslop:ignore-file(?:[ \t]+([A-Za-z0-9_*?,\t ]+))?/;
 
 function parseIds(text) {
   if (!text) return ['*'];
@@ -16,10 +16,10 @@ function parseIds(text) {
 export function parseSuppressions(file) {
   const lineEntries = []; // { ids, line, appliesTo: Set<number>, used: Set<string> }
   const fileEntries = [];
-  const lines = file.ast.lineStarts;
+  const lines = file.lineStarts;
   const blank = (line) => file.lineText(line).trim() === '';
 
-  for (const c of file.ast.comments) {
+  for (const c of file.comments) {
     const fm = FILE.exec(c.text);
     if (fm && c.line <= 5) {
       fileEntries.push({ ids: parseIds(fm[1]), line: c.line, used: new Set() });

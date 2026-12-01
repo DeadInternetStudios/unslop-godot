@@ -60,8 +60,13 @@ function readTree(dir) {
   return out;
 }
 
-export function projectGodot(version) {
-  return `config_version=5\n\n[application]\n\nconfig/name="fixture"\nconfig/features=PackedStringArray("${version}")\n`;
+// Actions the fixtures' scripts use, so R002 does not fire in fixtures that are about something else.
+const FIXTURE_ACTIONS = ['left', 'right', 'up', 'down', 'jump'];
+
+export function projectGodot(version, mainScene = null) {
+  const main = mainScene ? `run/main_scene="res://${mainScene}"\n` : '';
+  const input = FIXTURE_ACTIONS.map((a) => `${a}={\n"deadzone": 0.5,\n"events": []\n}\n`).join('');
+  return `config_version=5\n\n[application]\n\nconfig/name="fixture"\n${main}config/features=PackedStringArray("${version}")\n\n[input]\n\n${input}`;
 }
 
 /** Read a fixture (a file, or a folder that is a whole project) into clean files and expected marks. */
@@ -79,7 +84,19 @@ export function loadFixture(path) {
     const pragma = /^#!\s*godot\s+(\d+\.\d+(?:\.\d+)?)/m.exec(clean);
     if (pragma && !godot) godot = pragma[1];
   }
-  if (!files['project.godot']) files['project.godot'] = projectGodot(godot ?? DEFAULT_GODOT);
+  // A script on its own names files it never ships (res://enemy.tscn). They exist as stubs, so
+  // R012 and F002 stay out of fixtures that are about something else. Folder fixtures are exact.
+  if (!isDir) {
+    for (const text of Object.values(files)) {
+      for (const m of text.matchAll(/["']res:\/\/([^"'\s:{%*]+)["']/g)) {
+        if (files[m[1]] !== undefined || m[1].endsWith('/')) continue;
+        files[m[1]] = m[1].endsWith('.tscn') ? '[gd_scene format=3]\n\n[node name="Stub" type="Node"]\n' : '';
+      }
+    }
+  }
+  // A project with scenes has a main scene, so P003 does not fire in fixtures about something else.
+  const firstScene = Object.keys(files).filter((f) => f.endsWith('.tscn')).sort()[0] ?? null;
+  if (!files['project.godot']) files['project.godot'] = projectGodot(godot ?? DEFAULT_GODOT, firstScene);
   return { path, name: basename(path), isDir, files, expected, godot: godot ?? DEFAULT_GODOT };
 }
 
