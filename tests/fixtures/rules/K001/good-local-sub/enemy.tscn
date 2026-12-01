@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://enemy.gd" id="1_enemy"]
+
+[sub_resource type="Shader" id="Shader_flash"]
+code = "shader_type canvas_item;
+uniform float flash = 0.0;
+void fragment() { COLOR.rgb += vec3(flash); }
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
+shader = SubResource("Shader_flash")
+resource_local_to_scene = true
+
+[node name="Enemy" type="CharacterBody2D"]
+script = ExtResource("1_enemy")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_flash")

@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://goblin.gd" id="1_goblin"]
+[ext_resource type="Resource" path="res://goblin_stats.tres" id="2_stats"]
+
+[node name="Goblin" type="CharacterBody2D"]
+script = ExtResource("1_goblin")
+stats = ExtResource("2_stats")

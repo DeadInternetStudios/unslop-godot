@@ -2,14 +2,16 @@
 #
 # Packs a scene whose node has a shape and a shader material, makes two instances and changes the
 # resource through one of them. Then the same with resource_local_to_scene turned on, and with
-# duplicate() in the instance, which are the two ways out.
+# duplicate() in the instance, which are the two ways out. The last two runs write the material to a
+# .tres file first, so the scene points to a file instead of holding the material itself: the file is
+# loaded once and every instance gets the same object, unless the flag is saved inside the file.
 #
 #   node tools/run-probe.mjs tools/probes/shared-resource.gd --godot 4.2
 extends SceneTree
 
 const SHADER_CODE := "shader_type canvas_item;\nuniform float flash = 0.0;\nvoid fragment() { COLOR.rgb += vec3(flash); }\n"
 
-func build(local: bool) -> PackedScene:
+func build(local: bool, file: String = "") -> PackedScene:
 	var holder := Node2D.new()
 	holder.name = "Enemy"
 	var shape_node := CollisionShape2D.new()
@@ -27,6 +29,9 @@ func build(local: bool) -> PackedScene:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.resource_local_to_scene = local
+	if file != "":
+		ResourceSaver.save(mat, file)
+		mat = ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE)
 	sprite.material = mat
 	holder.add_child(sprite)
 	sprite.owner = holder
@@ -58,5 +63,7 @@ func _initialize() -> void:
 	run("resource in the scene, shared", build(false), false)
 	run("resource_local_to_scene = true", build(true), false)
 	run("duplicate() in each instance", build(false), true)
+	run("material in a .tres file", build(false, "user://k001_shared.tres"), false)
+	run("material in a .tres file saved with resource_local_to_scene = true", build(true, "user://k001_local.tres"), false)
 	print("done")
 	quit()

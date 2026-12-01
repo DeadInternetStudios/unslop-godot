@@ -10,7 +10,7 @@
 import { walk } from '../gdscript/parser.mjs';
 import { effectiveProcessMode } from '../project/scene-tree.mjs';
 import { defineRule } from './registry.mjs';
-import { attachmentsOf, backtick, docsUrl, eolOf, indentAt, indentUnit, nodePathOf, squash, targetsOf } from './util.mjs';
+import { backtick, docsUrl, eolOf, indentAt, indentUnit, livePlacesOf, nodePathOf, squash, targetsOf } from './util.mjs';
 
 /** Functions Godot calls on a node only while that node is allowed to process. */
 const CALLBACKS = ['_input', '_unhandled_input', '_unhandled_key_input', '_shortcut_input', '_gui_input', '_process', '_physics_process'];
@@ -139,7 +139,6 @@ defineRule({
     }
     if (!pauses) return;
 
-    const instanced = project.trees.instancedScenes();
     for (const [file, info] of readings) {
       const unpausing = info.sites.filter((s) => s.kind !== 'on');
       if (!unpausing.length || info.touchesMode) continue;
@@ -148,10 +147,7 @@ defineRule({
       const bases = ctx.resolver.chain(ctx.model).models.map((m) => project.scripts.get(m.path)).filter(Boolean);
       if (bases.some((b) => b !== file && readPause(scan.context(b)).touchesMode)) continue; // a script this one builds on sets the mode
       const setElsewhere = targetsOf(scan, { assigns: ['process_mode'], calls: ['set_process_mode'] });
-      let places = attachmentsOf(ctx, file).map((a) => ({ ...a, root: (() => { let n = a.node; while (n.parent) n = n.parent; return n; })() }));
-      const hosted = places.filter((p) => !instanced.has(p.root.sceneRes)); // a scene put inside another one is judged where it ends up
-      if (hosted.length) places = hosted;
-      places = places.filter((p) => {
+      let places = livePlacesOf(ctx, file).filter((p) => {
         const owner = project.scripts.get(p.node.scriptRes);
         if (owner && owner !== file && readPause(scan.context(owner)).touchesMode) return false; // a script built on this one sets the mode
         return !setElsewhere.has(squash(p.node.name)) && !setElsewhere.has(squash(sceneName(p.scene).replace(/\.tscn$/, '')));

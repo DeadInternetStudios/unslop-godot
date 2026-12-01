@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[sub_resource type="Shader" id="Shader_flash"]
+code = "shader_type canvas_item;
+uniform float flash = 0.0;
+void fragment() { COLOR.rgb += vec3(flash); }
+"
+
+[resource]
+resource_local_to_scene = true
+shader = SubResource("Shader_flash")

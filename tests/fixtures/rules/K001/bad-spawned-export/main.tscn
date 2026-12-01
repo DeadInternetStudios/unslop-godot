@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://spawner.gd" id="1_spawner"]
+[ext_resource type="PackedScene" path="res://bat.tscn" id="2_bat"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_spawner")
+bat_scene = ExtResource("2_bat")

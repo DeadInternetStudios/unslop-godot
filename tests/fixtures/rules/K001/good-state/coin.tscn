@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://coin.gd" id="1_coin"]
+[ext_resource type="Resource" path="res://game_state.tres" id="2_state"]
+
+[node name="Coin" type="Area2D"]
+script = ExtResource("1_coin")
+state = ExtResource("2_state")

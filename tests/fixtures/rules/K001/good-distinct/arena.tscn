@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://goblin.tscn" id="1_goblin"]
+[ext_resource type="Resource" path="res://stats_a.tres" id="2_a"]
+[ext_resource type="Resource" path="res://stats_b.tres" id="3_b"]
+
+[node name="Arena" type="Node2D"]
+
+[node name="Goblin1" parent="." instance=ExtResource("1_goblin")]
+stats = ExtResource("2_a")
+
+[node name="Goblin2" parent="." instance=ExtResource("1_goblin")]
+stats = ExtResource("3_b")

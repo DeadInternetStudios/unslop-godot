@@ -328,6 +328,25 @@
         ]
       }
     },
+    "K001": {
+      "file": "enemy.gd",
+      "line": 8,
+      "code": [
+        "\tvar mat := sprite.material as ShaderMaterial",
+        "\tmat.set_shader_parameter(\"flash\", 1.0)"
+      ],
+      "message": "`sprite.material` is one `ShaderMaterial` that both copies of `enemy.tscn` in `level.tscn` use, so `set_shader_parameter()` here changes it for every copy, not just this one.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_resource.html#class-resource-property-resource-local-to-scene",
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/resources.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Give each copy its own ShaderMaterial: turn on Local to Scene for it in the Inspector (`resource_local_to_scene`), or write `sprite.material = sprite.material.duplicate()` in `_ready()` before the first change. `duplicate()` makes a copy that belongs to this node alone."
+      }
+    },
     "K007": {
       "file": "bad.gd",
       "line": 3,

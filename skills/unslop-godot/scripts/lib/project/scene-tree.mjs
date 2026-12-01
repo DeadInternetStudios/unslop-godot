@@ -30,6 +30,7 @@ class TreeNode {
     this.processMode = null; // the number a scene gives `process_mode` (0 inherit, 1 pausable, 2 when paused, 3 always, 4 disabled); null when it never says
     this.canvasLayer = null; // the number a scene gives `layer` (NaN when written some other way); null when it never says
     this.reordered = false; // a scene put this node somewhere other than the end with `index=`
+    this.layers = []; // every node block that wrote this node, first the scene that defines it, then each scene that instances it: { decl, scene }
   }
 
   get path() {
@@ -43,7 +44,7 @@ class TreeNode {
     Object.assign(copy, {
       scriptRes: this.scriptRes, scriptEmbedded: this.scriptEmbedded, scriptScene: this.scriptScene, unique: this.unique, groups: [...this.groups],
       instanceOf: this.instanceOf, unknown: this.unknown, unit: this.unit, props: this.props, processMode: this.processMode, connectionsIn: [...this.connectionsIn],
-      canvasLayer: this.canvasLayer, reordered: this.reordered,
+      canvasLayer: this.canvasLayer, reordered: this.reordered, layers: [...this.layers],
     });
     copy.parent = parent;
     for (const [k, child] of this.children) copy.children.set(k, child.clone(copy));
@@ -78,6 +79,20 @@ export function effectiveProcessMode(node) {
     if (n.processMode) return n.processMode;
   }
   return 1;
+}
+
+/**
+ * The value a scene gives a node's property: `{ raw, scene, line }`, or null when no scene writes it. A
+ * scene that instances another one writes over what the instanced scene says, so the last layer
+ * that has the property wins; `scene` is the file that layer is written in.
+ */
+export function propertyOf(node, key) {
+  for (let i = node.layers.length - 1; i >= 0; i--) {
+    const { decl, scene } = node.layers[i];
+    const p = decl.props?.get(key);
+    if (p) return { raw: p.raw, scene, line: p.line };
+  }
+  return null;
 }
 
 /** The path that leads from `to` to `from` ("." for the same node, "Panel/Resume" below it, "../HUD" beside it), or null when they are in different trees. */
@@ -227,6 +242,7 @@ export class SceneTrees {
   apply(scene, node, decl) {
     node.sceneNode = decl;
     node.sceneRes = scene.res;
+    node.layers.push({ decl, scene: scene.res });
     const script = decl.scriptRef;
     if (script) {
       node.scriptScene = scene.res;

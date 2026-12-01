@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://enemy.tscn" id="1_scene"]
+
+[node name="Level" type="Node2D"]
+
+[node name="Enemy1" parent="." instance=ExtResource("1_scene")]
+position = Vector2(100, 50)
+
+[node name="Enemy2" parent="." instance=ExtResource("1_scene")]
+position = Vector2(200, 50)

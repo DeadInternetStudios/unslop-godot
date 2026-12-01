@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://fire.gd" id="1_fire"]
+
+[sub_resource type="Shader" id="Shader_glow"]
+code = "shader_type canvas_item;
+uniform float glow = 0.0;
+void fragment() { COLOR.rgb += vec3(glow); }
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_glow"]
+shader = SubResource("Shader_glow")
+
+[node name="Fire" type="Sprite2D"]
+material = SubResource("ShaderMaterial_glow")
+script = ExtResource("1_fire")

@@ -120,6 +120,24 @@ export function attachmentsOf(ctx, file) {
   return out;
 }
 
+/**
+ * The copies of the script's node that really exist: the places in scenes that no other scene
+ * instances (a scene put inside another one is judged where it ends up). Each is `{ scene, node, root }`,
+ * `root` being the top of the tree the node is in. When every scene is put inside another one, all places.
+ */
+export function livePlacesOf(ctx, file) {
+  return ctx.scan.memo(`live-places:${file.res}`, () => {
+    const instanced = ctx.project.trees.instancedScenes();
+    const places = attachmentsOf(ctx, file).map((a) => {
+      let root = a.node;
+      while (root.parent) root = root.parent;
+      return { ...a, root };
+    });
+    const hosted = places.filter((p) => !instanced.has(p.root.sceneRes));
+    return hosted.length ? hosted : places;
+  });
+}
+
 /** One level of indentation in this file: a tab, or the spaces the file uses. */
 export function indentUnit(file) {
   const { usesTabs, usesSpaces, char } = file.ast.indent;
