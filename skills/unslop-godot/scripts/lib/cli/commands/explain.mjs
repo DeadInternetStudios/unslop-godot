@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR } from '../../facts.mjs';
+import { pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
 import { allRules, idMatches } from '../../rules/registry.mjs';
 import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
@@ -27,6 +28,7 @@ export function explainRule(rule) {
     id: rule.id,
     family: rule.family,
     title: rule.title,
+    status: 'shipped',
     severity: rule.severity,
     confidence: rule.confidence,
     tier: rule.tier,
@@ -36,33 +38,65 @@ export function explainRule(rule) {
   };
 }
 
+/** A rule that the design documents name and no scanner checks: what it is and where to read about it. */
+export function explainUnscanned(entry) {
+  const page = pageFor(entry.id);
+  return {
+    id: entry.id,
+    family: entry.family,
+    title: entry.title,
+    status: entry.status,
+    meaning: STATUS_MEANING[entry.status],
+    severity: entry.severity,
+    tier: entry.tier,
+    detect: entry.detect,
+    ...(entry.sameAs ? { sameAs: entry.sameAs } : {}),
+    page: page ? `references/${page}` : null,
+  };
+}
+
+function unscannedText(r) {
+  const out = [`${r.id}  ${r.title}`];
+  if (r.status === 'covered') out.push(`Not a rule of its own: ${r.sameAs} reports the same mistake. unslop-godot explain ${r.sameAs} says what it checks.`);
+  else out.push(wrapText(`No rule scans for this: ${STATUS_MEANING[r.status]}.`, 92));
+  const facts = [r.severity ? `severity ${r.severity}` : null, r.tier ? `fix tier ${r.tier}` : null, r.detect.length ? `check kind ${r.detect.join(' + ')}` : null].filter(Boolean);
+  if (facts.length) out.push(`The design documents rate it: ${facts.join(', ')}.`);
+  if (r.page) out.push(`Read ${r.page} for what to look for.`);
+  return out.join('\n');
+}
+
 export function explain(argv) {
   const args = parseArgs(argv, { flags: ['json'], known: ['json'] });
   if (!args._.length) {
     io.err('Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)\n');
     return 2;
   }
-  const rules = allRules();
+  const all = ruleList();
+  const shipped = new Map(allRules().map((r) => [r.id, r]));
   const found = [];
   const missing = [];
   for (const raw of args._) {
     const want = raw.toUpperCase();
-    const hits = rules.filter((r) => r.id === want || idMatches(want, r.id));
+    const hits = all.filter((r) => r.id === want || idMatches(want, r.id));
     if (hits.length) found.push(...hits);
     else missing.push(raw);
   }
   for (const m of missing) {
-    const close = nearest(m.toUpperCase(), rules.map((r) => r.id), { limit: 3 });
+    const close = nearest(m.toUpperCase(), all.map((r) => r.id), { limit: 3 });
     io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} unslop-godot rules lists them.\n`);
   }
   if (!found.length) return 2;
-  const list = found.map(explainRule);
+  const list = found.map((r) => (shipped.has(r.id) ? explainRule(shipped.get(r.id)) : explainUnscanned(r)));
   if (args.opts.json) {
     io.out(`${JSON.stringify(list.length === 1 ? list[0] : list, null, 2)}\n`);
     return missing.length ? 2 : 0;
   }
   const out = [];
   for (const r of list) {
+    if (r.status && r.status !== 'shipped') {
+      out.push(unscannedText(r), '', '');
+      continue;
+    }
     out.push(`${r.id}  ${r.title}`);
     out.push(`${r.severity}, confidence ${r.confidence}, fix: ${TIER_WORD[r.tier] ?? r.tier}`);
     out.push('', wrapText(r.summary, 92));

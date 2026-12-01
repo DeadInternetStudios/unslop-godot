@@ -175,12 +175,14 @@ test('every Godot name a note puts in backticks exists in Godot 4', () => {
 });
 
 test('every rule id the notes and references mention is a rule the tool has', () => {
+  // The review checklist's generated block names the rules that nothing scans for, on purpose.
+  const generated = /<!-- unscanned:start -->[\s\S]*?<!-- unscanned:end -->/;
   const ids = new Set(allRules().map((r) => r.id));
   const dirs = [join(SKILL, 'references'), DOMAINS];
   const files = dirs.flatMap((d) => readdirSync(d).filter((n) => n.endsWith('.md') && n !== 'slop-catalog.md').map((n) => join(d, n)));
   const unknown = [];
   for (const f of files) {
-    for (const [id] of readFileSync(f, 'utf8').matchAll(/\b[A-Z]\d{3}\b/g)) if (!ids.has(id)) unknown.push(`${basename(f)}: ${id}`);
+    for (const [id] of readFileSync(f, 'utf8').replace(generated, '').matchAll(/\b[A-Z]\d{3}\b/g)) if (!ids.has(id)) unknown.push(`${basename(f)}: ${id}`);
   }
   assert.deepEqual(unknown, []);
 });

@@ -4,6 +4,14 @@
 
 import { main } from './lib/cli/main.mjs';
 
+// `unslop-godot scan | head` closes the pipe early. That is the reader's choice, not an error.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (err) => {
+    if (err.code === 'EPIPE') process.exit(0);
+    throw err;
+  });
+}
+
 main(process.argv.slice(2)).then(
   (code) => { process.exitCode = code; },
   (err) => {

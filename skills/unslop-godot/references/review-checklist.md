@@ -23,6 +23,62 @@ Apply it only to code the AI wrote or changed in this task. For older code, say 
 - Offer, do not impose: "Want me to convert `ItemData` from a Node to a Resource? It is about 20 lines."
 - Style is out of scope unless the user asked for it. Do not rename, reformat or reorder code that works.
 
+<!-- unscanned:start -->
+## Also look for (no scanner checks these)
+
+42 mistakes take judgment, so no rule scans for them. Read the page for the area you are reviewing. `unslop-godot explain <ID>` says which page an ID belongs to.
+
+- `references/domains/architecture.md`
+  - B001 Defensive null checks everywhere
+  - B002 has_method() / call("…") duck typing between your own classes
+  - B003 Manager/singleton for everything
+  - B004 Event bus for parent–child communication
+  - B005 Abstract base classes / "interfaces" with one implementation
+  - B006 Over-engineered state machines
+  - B007 Object pools without measurement
+  - B008 Re-implementing engine features
+  - B009 Comment noise
+  - B010 Placeholder/stub code presented as done
+  - B011 Debug leftovers
+  - B012 Duplicate logic copy-pasted across enemy scripts
+  - B014 Magic numbers for layers, speeds, timings scattered
+  - B015 Unused signals, variables, functions
+  - S005 Stringly-typed calls
+  - S006 God script
+  - S007 Building static scenes in code
+  - S008 Repeated lookups in hot paths
+  - S009 Loading in hot paths
+  - S010 Untyped code
+  - S011 Signal spaghetti through get_tree().root
+  - S012 Groups vs signals vs direct calls
+  - S013 Child classes reaching into parents and vice versa
+  - S014 Logic in UI scripts
+  - S015 Scene dependencies on external context
+- `references/domains/gdscript-traps.md`
+  - T020 Initializer order surprises
+  - T021 Copy vs reference for Arrays and Dictionaries
+- `references/domains/physics-movement.md`
+  - Y003 Tunneling (fast objects pass through walls)
+  - Y009 Composite colliders for tiles
+  - Y010 Physics "spiral of death"
+  - Y011 Physics isn't deterministic
+  - Y013 Large worlds
+- `references/domains/resources-data.md`
+  - K003 Dictionary-typed "structs"
+  - K004 preload vs load
+  - K005 Loading screens done wrong
+  - K006 Cyclic references between RefCounted objects leak
+- `references/domains/saving-files.md`
+  - K011 Non-atomic saves
+  - K012 No save versioning
+  - K014 Settings in JSON instead of ConfigFile
+- `references/domains/scene-lifecycle.md`
+  - L004 _ready used as "reset"
+- `references/domains/ui.md`
+  - U007 Gamepad/keyboard can't navigate menus
+  - U008 Theme overrides everywhere
+<!-- unscanned:end -->
+
 ## Where each kind of mistake is explained
 
 - `references/slop-catalog.md`: every rule with an example and its fix.

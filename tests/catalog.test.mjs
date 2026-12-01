@@ -52,6 +52,6 @@ test('explain takes lower case ids, wildcards and several ids', async () => {
 test('explain suggests the rule that was meant, and exits 2', async () => {
   const res = await runCli(['explain', 'T0O1']);
   assert.equal(res.code, 2);
-  assert.match(res.err, /no rule called T0O1\. Did you mean T001\?/);
+  assert.match(res.err, /no rule called T0O1\. Did you mean T001/);
   assert.equal((await runCli(['explain'])).code, 2);
 });
