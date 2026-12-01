@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Menu" type="Button" parent="."]
+offset_right = 80.0
+offset_bottom = 31.0
+text = "Menu"
+
+[node name="Flash" type="Panel" parent="."] ;~ U001
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0

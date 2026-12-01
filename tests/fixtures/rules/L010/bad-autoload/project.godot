@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+
+[autoload]
+
+PauseManager="*res://pause_manager.gd"
+
+[input]
+
+jump={
+"deadzone": 0.5,
+"events": []
+}

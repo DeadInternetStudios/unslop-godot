@@ -26,6 +26,10 @@ class TreeNode {
     this.sceneRes = sceneRes; // the scene file this node was written in
     this.sceneNode = sceneNode; // the parsed node block
     this.props = null;
+    this.connectionsIn = []; // `[connection]` lines whose target is this node: { signal, method, rel, scene, line }; `rel` is the path from this node to the one the signal comes from
+    this.processMode = null; // the number a scene gives `process_mode` (0 inherit, 1 pausable, 2 when paused, 3 always, 4 disabled); null when it never says
+    this.canvasLayer = null; // the number a scene gives `layer` (NaN when written some other way); null when it never says
+    this.reordered = false; // a scene put this node somewhere other than the end with `index=`
   }
 
   get path() {
@@ -38,7 +42,8 @@ class TreeNode {
     const copy = new TreeNode({ name: rename ?? this.name, type: this.type, sceneRes: this.sceneRes, sceneNode: this.sceneNode });
     Object.assign(copy, {
       scriptRes: this.scriptRes, scriptEmbedded: this.scriptEmbedded, scriptScene: this.scriptScene, unique: this.unique, groups: [...this.groups],
-      instanceOf: this.instanceOf, unknown: this.unknown, unit: this.unit, props: this.props,
+      instanceOf: this.instanceOf, unknown: this.unknown, unit: this.unit, props: this.props, processMode: this.processMode, connectionsIn: [...this.connectionsIn],
+      canvasLayer: this.canvasLayer, reordered: this.reordered,
     });
     copy.parent = parent;
     for (const [k, child] of this.children) copy.children.set(k, child.clone(copy));
@@ -61,6 +66,33 @@ class TreeNode {
 }
 
 export { TreeNode };
+
+/**
+ * What `process_mode` makes of a node once the nodes above it are counted: 1 pausable, 2 when
+ * paused, 3 always, 4 disabled, or null when a scene wrote something this cannot read.
+ * "Inherit" takes the parent's mode, and the root of the tree is pausable.
+ */
+export function effectiveProcessMode(node) {
+  for (let n = node; n; n = n.parent) {
+    if (Number.isNaN(n.processMode)) return null;
+    if (n.processMode) return n.processMode;
+  }
+  return 1;
+}
+
+/** The path that leads from `to` to `from` ("." for the same node, "Panel/Resume" below it, "../HUD" beside it), or null when they are in different trees. */
+export function relativePath(to, from) {
+  if (to === from) return '.';
+  const above = [];
+  for (let n = to; n; n = n.parent) above.push(n);
+  const chain = [];
+  for (let n = from; n; n = n.parent) {
+    chain.push(n);
+    const at = above.indexOf(n);
+    if (at !== -1) return [...Array(at).fill('..'), ...chain.slice(0, -1).reverse().map((x) => x.name)].join('/') || '.';
+  }
+  return null;
+}
 
 /** `$"A/B"` and `$A/B` and `"A/B"` -> `A/B`. */
 export function pathText(raw) {
@@ -175,6 +207,14 @@ export class SceneTrees {
       this.count++;
       this.apply(scene, node, decl);
     }
+    for (const c of parsed.connections) {
+      if (!c.method) continue;
+      const from = this.lookup(root, c.from).node;
+      const to = this.lookup(root, c.to).node;
+      if (!from || !to) continue;
+      const rel = relativePath(to, from);
+      if (rel !== null) to.connectionsIn.push({ signal: c.signal, method: c.method, rel, scene: res, line: c.line });
+    }
     return { root, problems, unknown: false, scene: res };
   }
 
@@ -197,6 +237,17 @@ export class SceneTrees {
       }
     }
     if (decl.unique) node.unique = true;
+    const mode = decl.props?.get('process_mode');
+    if (mode) {
+      const n = Number(mode.raw);
+      node.processMode = Number.isInteger(n) && n >= 0 && n <= 4 ? n : NaN; // NaN: written some other way, so what it does cannot be told
+    }
+    const layer = decl.props?.get('layer');
+    if (layer && (decl.type ?? node.type) !== null && /CanvasLayer|ParallaxBackground/.test(decl.type ?? node.type)) {
+      const n = Number(layer.raw);
+      node.canvasLayer = Number.isFinite(n) ? n : NaN;
+    }
+    if (decl.attrs?.has('index')) node.reordered = true;
     if (decl.groups.length) node.groups = [...new Set([...node.groups, ...decl.groups])];
     if (decl.type) node.type = decl.type;
   }
@@ -269,6 +320,75 @@ export class SceneTrees {
     };
     const node = owner.unique && owner.name === name ? owner : visit(owner);
     return node ? { node } : { node: null, unknown };
+  }
+
+  /** The scene files that some other scene instances or inherits from: the places their nodes really live are the scenes that hold them. */
+  instancedScenes() {
+    if (!this._instanced) {
+      this._instanced = new Set();
+      for (const res of this.project.scenes.keys()) {
+        const t = this.tree(res);
+        if (!t.root) continue;
+        for (const n of [t.root, ...t.root.descendants()]) if (n.instanceOf && n.instanceOf !== res) this._instanced.add(n.instanceOf);
+      }
+    }
+    return this._instanced;
+  }
+
+  /**
+   * Where a node block of some scene lands once scenes are put together: the scene that has it, and
+   * every scene that instances that one, each as `{ res, node }` in that scene's expanded tree.
+   */
+  placesOf(decl) {
+    if (!this._places) {
+      this._places = new Map();
+      for (const res of this.project.scenes.keys()) {
+        const t = this.tree(res);
+        if (!t.root) continue;
+        for (const node of [t.root, ...t.root.descendants()]) {
+          const d = node.sceneNode;
+          if (!d) continue;
+          if (!this._places.has(d)) this._places.set(d, []);
+          this._places.get(d).push({ res, node });
+        }
+      }
+    }
+    return this._places.get(decl) ?? [];
+  }
+
+  /**
+   * The order the engine gives the controls of a scene for clicks: the last one on top. Each node of
+   * the expanded tree gets `{ layer, rank, view }`: the canvas layer it draws on (0 for the main one,
+   * a CanvasLayer's `layer`, 1 when it has none), its place in tree order, and the SubViewport or
+   * Window it lives in (null for the main one). A higher layer wins, then a later place in tree order
+   * (measured with the engine on 4.2.2 and 4.7.2). `layer` is null where it cannot be told.
+   */
+  stacking(res) {
+    this._stacking ??= new Map();
+    if (this._stacking.has(res)) return this._stacking.get(res);
+    const out = new Map();
+    const t = this.tree(res);
+    if (t.root) {
+      const all = [t.root, ...t.root.descendants()];
+      const shuffled = all.some((n) => n.reordered);
+      const { facts } = this.project;
+      const kind = (node, name) => !!node.type && (node.type === name || facts.isSubclassOf(node.type, name));
+      let rank = 0;
+      const visit = (node, layer, view) => {
+        let here = layer;
+        let inside = view;
+        if (kind(node, 'CanvasLayer')) {
+          const given = node.canvasLayer;
+          here = given === null ? (kind(node, 'ParallaxBackground') ? -100 : 1) : Number.isNaN(given) ? null : given;
+        }
+        if (kind(node, 'Viewport') || kind(node, 'Window')) inside = node;
+        out.set(node, { layer: shuffled ? null : here, rank: rank++, view: inside });
+        for (const child of node.children.values()) visit(child, here, inside);
+      };
+      visit(t.root, 0, null);
+    }
+    this._stacking.set(res, out);
+    return out;
   }
 
   /** Every place a script file is attached in any scene, with the scene tree expanded around it. */

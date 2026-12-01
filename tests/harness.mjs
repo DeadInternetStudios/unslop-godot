@@ -12,7 +12,8 @@
 // `bad*` fixtures must match their markers exactly. `good*` fixtures must raise nothing.
 // `bad.fixed.gd` is what `fix --tier auto` makes of `bad.gd`; its own markers are what is left
 // to find afterwards. `bad.fixed-review.gd` is the same for `--tier review`. A shader fixture
-// is `bad.gdshader`, `good.gdshader`, `bad.fixed.gdshader`.
+// is `bad.gdshader`, `good.gdshader`, `bad.fixed.gdshader`. A folder fixture `bad-menu/` has its
+// fixed versions in folders too, `bad-menu.fixed-review/`, holding only the files the fix changes.
 
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -175,14 +176,18 @@ export function checkFixture(path, kind) {
 export function checkFixed(badPath, fixedPath, tiers) {
   const bad = loadFixture(badPath);
   const want = loadFixture(fixedPath);
-  const name = basename(badPath);
   const run = fixFiles(bad.files, { tiers });
   const problems = [];
-  const wantText = want.files[basename(fixedPath)];
-  if (run.after[name] !== wantText) problems.push(`the fix produced different text than ${basename(fixedPath)}:\n--- got\n${run.after[name]}\n--- want\n${wantText}`);
+  // A single file is compared with the file of that name; a folder, file by file with every file it holds.
+  const pairs = want.isDir
+    ? Object.keys(readTree(fixedPath)).map((rel) => ({ rel, want: want.files[rel] }))
+    : [{ rel: basename(badPath), want: want.files[basename(fixedPath)], label: basename(fixedPath) }];
+  for (const pair of pairs) {
+    if (run.after[pair.rel] !== pair.want) problems.push(`the fix produced different text than ${pair.label ?? pair.rel}:\n--- got\n${run.after[pair.rel]}\n--- want\n${pair.want}`);
+  }
   if (run.second.files.length) problems.push(`a second run would still change ${run.second.files.map((f) => f.rel).join(', ')}`);
   for (const r of run.first.reverted) problems.push(`the fixer put back ${r.file}: ${r.reason}`);
-  const marks = want.expected.map((m) => ({ ...m, file: name }));
+  const marks = want.isDir ? want.expected : want.expected.map((m) => ({ ...m, file: basename(badPath) }));
   problems.push(...compareMarks(marks, run.leftovers).map((p) => `after the fix: ${p}`));
   return { problems };
 }
@@ -197,8 +202,12 @@ export function discoverRuleFixtures(dir) {
     const items = { bad: [], good: [], fixed: [] };
     for (const name of entries) {
       const abs = join(ruleDir, name);
-      const fixed = /^(bad[-\w]*)\.(fixed|fixed-review)(\.gd|\.gdshader)$/.exec(name);
-      if (fixed) { items.fixed.push({ name, path: abs, bad: join(ruleDir, `${fixed[1]}${fixed[3]}`), tiers: fixed[2] === 'fixed' ? ['auto'] : ['auto', 'review'] }); continue; }
+      const fixed = /^(bad[-\w]*)\.(fixed|fixed-review)(\.gd|\.gdshader)?$/.exec(name);
+      if (fixed) {
+        const dir = statSync(abs).isDirectory();
+        items.fixed.push({ name, path: abs, dir, bad: join(ruleDir, `${fixed[1]}${dir ? '' : fixed[3] ?? ''}`), tiers: fixed[2] === 'fixed' ? ['auto'] : ['auto', 'review'] });
+        continue;
+      }
       const m = /^(bad|good)([-\w]*)(\.gd|\.gdshader)?$/.exec(name);
       if (m) items[m[1]].push({ name, path: abs });
     }

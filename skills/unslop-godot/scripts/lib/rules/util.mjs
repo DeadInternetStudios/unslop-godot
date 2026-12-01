@@ -107,3 +107,60 @@ export function tokenGroup(toks, openIdx) {
   }
   return null;
 }
+
+/** Where the script is attached, and where scripts built on it are attached. */
+export function attachmentsOf(ctx, file) {
+  const trees = ctx.project.trees;
+  const out = [...trees.attachments(file.res)];
+  for (const other of ctx.project.scripts.values()) {
+    if (other === file) continue;
+    if (ctx.resolver.chain(other.model).models.includes(file.model)) out.push(...trees.attachments(other.res));
+  }
+  return out;
+}
+
+/** One level of indentation in this file: a tab, or the spaces the file uses. */
+export function indentUnit(file) {
+  const { usesTabs, usesSpaces, char } = file.ast.indent;
+  return usesTabs && !usesSpaces ? '\t' : char === ' ' ? '    ' : '\t';
+}
+
+/** The line break this file uses. */
+export const eolOf = (file) => (file.src.includes('\r\n') ? '\r\n' : '\n');
+
+/** The whitespace at the start of the line that holds `offset`. */
+export function indentAt(file, offset) {
+  return /^[ \t]*/.exec(file.lineText(file.position(offset).line))[0];
+}
+
+/** "$UI/Pause Menu", `menu` and `get_node("PauseMenu")` all squash to the name they stand for: lower case, letters and digits only. */
+export function squash(text) {
+  const quoted = /["']([^"']*)["']/.exec(text);
+  let t = quoted ? quoted[1] : text;
+  t = t.replace(/^[$%]/, '');
+  t = t.slice(t.lastIndexOf('/') + 1);
+  t = t.slice(t.lastIndexOf('.') + 1);
+  return t.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+}
+
+/**
+ * The squashed names of the things other scripts act on: the receiver of `x.prop = ...` for
+ * each of `assigns`, and of `x.method(...)` for each of `calls`. A rule uses it to leave a node
+ * alone when some script manages that property by name, wherever the node came from.
+ */
+export function targetsOf(scan, { assigns = [], calls = [] }) {
+  return scan.memo(`targets:${assigns.join(',')}:${calls.join(',')}`, () => {
+    const out = new Set();
+    const words = [...assigns, ...calls];
+    for (const file of scan.project.scripts.values()) {
+      if (file.thirdParty || !file.ast.tokens.some((t) => typeof t.v === 'string' && words.some((w) => t.v.includes(w)))) continue;
+      const visit = (node) => {
+        if (node.type === 'Assign' && node.target.type === 'Attr' && assigns.includes(node.target.name)) out.add(squash(file.src.slice(node.target.obj.s, node.target.obj.e)));
+        else if (node.type === 'Call' && node.callee.type === 'Attr' && calls.includes(node.callee.name)) out.add(squash(file.src.slice(node.callee.obj.s, node.callee.obj.e)));
+        forEachChild(node, visit);
+      };
+      for (const stmt of file.ast.body) visit(stmt);
+    }
+    return out;
+  });
+}

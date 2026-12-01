@@ -33,6 +33,13 @@ export const FAMILIES = {
   F: 'Files and scenes',
   P: 'Project configuration',
   H: 'Shaders',
+  K: 'Saving and loading',
+  I: 'Input',
+  L: 'Lifecycle and pausing',
+  U: 'User interface',
+  G: 'Graphics and audio',
+  N: 'Navigation',
+  Y: 'Physics',
 };
 
 const CONTEXT = 1;
@@ -47,9 +54,24 @@ function lineWindow(text, line) {
   return out;
 }
 
-/** The change the fixer made at `line` of `before`, as the lines it removed and the lines it wrote. */
-function changeAt(before, after, line) {
-  const hunk = unifiedHunks(before, after, { context: 0 }).find((h) => h.oldStart <= line && line <= h.oldStart + Math.max(h.oldCount, 1) - 1);
+/** A scene or resource block: its `[node ...]` line and the property lines under it. */
+function blockWindow(text, line) {
+  const lines = text.split('\n');
+  let end = line;
+  while (end < lines.length && lines[end].trim() !== '' && !lines[end].startsWith('[') && end - line < 8) end++;
+  return lines.slice(line - 1, end);
+}
+
+/**
+ * The change the fixer made at `line` of `before`, as the lines it removed and the lines it wrote.
+ * `span` more lines below `line` count too: a fix to a scene node adds its property at the end of the block.
+ */
+function changeAt(before, after, line, span = 0) {
+  const hunk = unifiedHunks(before, after, { context: 0 }).find((h) => {
+    // A pure insertion goes in before old line `oldStart`.
+    if (h.oldCount === 0) return line < h.oldStart && h.oldStart <= line + span + 1;
+    return h.oldStart <= line + span && line <= h.oldStart + h.oldCount - 1;
+  });
   if (!hunk) return null;
   const removed = hunk.lines.filter((l) => l.t === '-').map((l) => l.text);
   const added = hunk.lines.filter((l) => l.t === '+').map((l) => l.text);
@@ -75,12 +97,14 @@ function exampleFor(id, items) {
     if (!marks.length) continue;
     // The automatic fix first, then the one that needs a look.
     const fixed = items.fixed.filter((f) => f.bad === bad.path).sort((a, b) => a.tiers.length - b.tiers.length)
-      .map((f) => ({ tier: f.tiers.length === 1 ? 'auto' : 'review', after: loadFixture(f.path).files[basename(f.path)] }));
+      .map((f) => ({ tier: f.tiers.length === 1 ? 'auto' : 'review', dir: f.dir, after: f.dir ? loadFixture(f.path).files : loadFixture(f.path).files[basename(f.path)] }));
     let mark = marks[0];
     let fix = null;
+    const isScene = (file) => /\.(tscn|tres)$/.test(file);
+    const span = (m) => (isScene(m.file) ? blockWindow(fx.files[m.file], m.line).length - 1 : 0);
     search: for (const f of fixed) {
       for (const m of marks) {
-        const change = changeAt(fx.files[m.file], f.after, m.line);
+        const change = changeAt(fx.files[m.file], f.dir ? f.after[m.file] : f.after, m.line, span(m));
         if (change) { mark = m; fix = { tier: f.tier, ...change }; break search; }
       }
     }
@@ -88,7 +112,7 @@ function exampleFor(id, items) {
     const result = withProject(fx.files, (project) => scanProject(project, {}));
     const finding = result.findings.find((f) => f.id === id && f.file === mark.file && f.line === mark.line);
     if (!fix && finding?.fix?.note) fix = { tier: finding.fix.tier, before: [], after: [], note: finding.fix.note };
-    return { file: mark.file, line: mark.line, code: lineWindow(text, mark.line), message: finding?.message ?? null, docs: finding?.docs ?? [], fix };
+    return { file: mark.file, line: mark.line, code: isScene(mark.file) ? blockWindow(text, mark.line) : lineWindow(text, mark.line), message: finding?.message ?? null, docs: finding?.docs ?? [], fix };
   }
   return null;
 }

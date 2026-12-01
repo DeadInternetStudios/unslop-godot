@@ -255,8 +255,7 @@
       "file": "main.tscn",
       "line": 3,
       "code": [
-        "[ext_resource type=\"Script\" path=\"res://scripts/player.gd\" id=\"1_abc\"]",
-        "[ext_resource type=\"Texture2D\" path=\"res://art/hero.png\" id=\"2_def\"]"
+        "[ext_resource type=\"Script\" path=\"res://scripts/player.gd\" id=\"1_abc\"]"
       ],
       "message": "`res://scripts/player.gd` does not exist. `res://player.gd` exists, so the file was probably moved.",
       "docs": [],
@@ -303,6 +302,28 @@
         ],
         "after": [
           "const SAVE_PATH = \"user://savegame.json\""
+        ]
+      }
+    },
+    "L010": {
+      "file": "pause_manager.gd",
+      "line": 5,
+      "code": [
+        "\tif event.is_action_pressed(\"jump\"):",
+        "\t\tget_tree().paused = not get_tree().paused"
+      ],
+      "message": "`_input` lifts the pause, but the autoload `PauseManager` stops with the game, so once the game is paused Godot no longer calls `_input` and nothing can lift the pause.",
+      "docs": [
+        "https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [
+          "",
+          "",
+          "func _ready() -> void:",
+          "\tprocess_mode = Node.PROCESS_MODE_ALWAYS"
         ]
       }
     },
@@ -380,8 +401,7 @@
       "file": "main.tscn",
       "line": 12,
       "code": [
-        "[connection signal=\"pressed\" from=\"Button\" to=\".\" method=\"_on_Button_pressed\"]",
-        "[connection signal=\"timeout\" from=\"Timer\" to=\".\" method=\"_on_timer_timeout\"]"
+        "[connection signal=\"pressed\" from=\"Button\" to=\".\" method=\"_on_Button_pressed\"]"
       ],
       "message": "The scene connects `pressed` of `Button` to `_on_Button_pressed`, but `main.gd` has no function with that name. It has `_on_button_pressed`.",
       "docs": [],
@@ -534,6 +554,30 @@
         ],
         "after": [
           "\tprint(\"four spaces\")"
+        ]
+      }
+    },
+    "U001": {
+      "file": "main.tscn",
+      "line": 12,
+      "code": [
+        "[node name=\"Fade\" type=\"ColorRect\" parent=\"UI\"]",
+        "anchors_preset = 15",
+        "anchor_right = 1.0",
+        "anchor_bottom = 1.0",
+        "grow_horizontal = 2",
+        "grow_vertical = 2",
+        "color = Color(0, 0, 0, 0)"
+      ],
+      "message": "`Fade` (a ColorRect) covers the whole screen and is see-through, but its Mouse > Filter is Stop, the default. It is drawn over `Play` (a Button), so that control gets no clicks.",
+      "docs": [
+        "https://docs.godotengine.org/en/stable/classes/class_control.html#class-control-property-mouse-filter"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [],
+        "after": [
+          "mouse_filter = 2"
         ]
       }
     },

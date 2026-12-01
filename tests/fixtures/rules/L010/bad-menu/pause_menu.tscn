@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://pause_menu.gd" id="1_menu"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+script = ExtResource("1_menu")
+
+[node name="Panel" type="Panel" parent="."]
+
+[node name="Resume" type="Button" parent="Panel"]
+text = "Resume"
+
+[connection signal="pressed" from="Panel/Resume" to="." method="_on_resume_pressed"]

@@ -7,7 +7,7 @@ import { forEachChild } from '../gdscript/parser.mjs';
 import { pathText } from '../project/scene-tree.mjs';
 import { nearest, strongMatch } from '../util/distance.mjs';
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, joinList } from './util.mjs';
+import { attachmentsOf, backtick, calleeOf, joinList } from './util.mjs';
 
 const isString = (n) => n?.type === 'Literal' && (n.kind === 'string' || n.kind === 'stringname' || n.kind === 'nodepath');
 
@@ -154,17 +154,6 @@ function nodeLookups(ctx) {
     const arg = call.args[0];
     if (!isString(arg) || call.args.length !== 1) continue;
     out.push({ node: arg, path: arg.value, kind: 'call' });
-  }
-  return out;
-}
-
-/** Where the script is attached, and where scripts built on it are attached. */
-function attachmentsOf(ctx, file) {
-  const trees = ctx.project.trees;
-  const out = [...trees.attachments(file.res)];
-  for (const other of ctx.project.scripts.values()) {
-    if (other === file) continue;
-    if (ctx.resolver.chain(other.model).models.includes(file.model)) out.push(...trees.attachments(other.res));
   }
   return out;
 }
