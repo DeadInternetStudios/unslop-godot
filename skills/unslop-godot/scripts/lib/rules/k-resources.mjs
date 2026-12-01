@@ -13,11 +13,10 @@
 // that writes a constant, which every copy writes the same way.
 
 import { forEachChild } from '../gdscript/parser.mjs';
-import { resolveResPath } from '../project/res-path.mjs';
 import { resourceBehind } from '../project/resources.mjs';
 import { propertyOf } from '../project/scene-tree.mjs';
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, classDocsUrl, declarationFor, docsUrl, isTestFile, joinList, livePlacesOf, nodePathOf } from './util.mjs';
+import { backtick, calleeOf, classDocsUrl, declarationFor, docsUrl, isTestFile, joinList, livePlacesOf, loadedScene, nodePathOf, unwrap } from './util.mjs';
 
 /** Functions that run once when a copy is made: a value every copy writes the same way does no harm there. */
 const SETUP = new Set(['_init', '_ready', '_enter_tree']);
@@ -28,11 +27,6 @@ const MUTATORS = new Set(['set_shader_parameter']);
 const VALUE_TYPES = /^(?:Vector[234]i?|Color|Rect2i?|Transform[23]D|Basis|Quaternion|Plane|AABB|Projection|NodePath|StringName)$/;
 
 const isSelf = (e) => e?.type === 'Self';
-const unwrap = (e) => {
-  let x = e;
-  while (x?.type === 'As') x = x.value;
-  return x;
-};
 const isExported = (v) => (v.annotations ?? []).some((a) => a.name.startsWith('@export'));
 const sceneName = (res) => res.slice(res.lastIndexOf('/') + 1);
 
@@ -179,34 +173,6 @@ function replacedElsewhere(ctx, source) {
   return [...memo.get(prop)].some((f) => f !== ctx.file);
 }
 
-/** The scene a receiver of `instantiate()` stands for: `preload("res://a.tscn")`, `load(...)`, or a variable or constant set from one. */
-function sceneOf(fctx, e, depth = 0) {
-  const x = unwrap(e);
-  const { project, file } = fctx;
-  const place = (text) => {
-    const res = text.startsWith('uid://') ? project.assets.uidTarget(text) : resolveResPath(file.res, text);
-    return res && project.scenes.get(res)?.isScene ? res : null;
-  };
-  if (x.type === 'Call') {
-    const c = calleeOf(x);
-    if ((c.name !== 'preload' && c.name !== 'load') || c.recv || x.args.length !== 1) return null;
-    const a = unwrap(x.args[0]);
-    if (a.type === 'Literal' && a.kind === 'string') return place(a.value);
-    if (a.type === 'Name' && depth < 2) {
-      const decl = fctx.model.consts.get(a.name) ?? fctx.model.vars.get(a.name);
-      const init = unwrap(decl?.init);
-      if (init?.type === 'Literal' && init.kind === 'string') return place(init.value);
-    }
-    return null;
-  }
-  if (x.type === 'Name' && depth < 2) {
-    const local = declarationFor(x, x.name);
-    const decl = local ? local.decl : fctx.model.consts.get(x.name) ?? fctx.model.vars.get(x.name);
-    return decl?.type === 'VarDecl' && decl.init ? sceneOf(fctx, decl.init, depth + 1) : null;
-  }
-  return null;
-}
-
 /** Functions that run again and again, or that say they make things: a scene copied there is copied many times. */
 const REPEATED = /^(?:_process|_physics_process|_input|_unhandled_input|_unhandled_key_input|_on_\w+|on_\w+)$|spawn|shoot|fire|create|drop|emit|launch|throw|summon|generate|(?:^|_)(?:add|make)(?:_|$)/i;
 
@@ -239,7 +205,7 @@ function spawnedScenes(ctx) {
         const repeat = c.name === 'instantiate' && c.recv ? repeatOf(call) : null;
         if (!repeat) continue;
         const where = `${file.rel}:${file.position(call.s).line}`;
-        const res = sceneOf(fctx, c.recv);
+        const res = loadedScene(fctx, c.recv);
         if (res) { note(res, where, repeat); continue; }
         const recv = unwrap(c.recv);
         const v = recv.type === 'Name' && !declarationFor(recv, recv.name) ? file.model.vars.get(recv.name) : null;

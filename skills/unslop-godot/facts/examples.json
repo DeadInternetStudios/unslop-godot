@@ -1111,6 +1111,23 @@
           "\t\tset_collision_mask_value(i + 1, true)"
         ]
       }
+    },
+    "Y002": {
+      "file": "level.tscn",
+      "line": 9,
+      "code": [
+        "scale = Vector2(3, 3)"
+      ],
+      "message": "`Ball` is a RigidBody2D with a scale of (3, 3), and Godot throws away the scale of a RigidBody2D (it is back to 1 once the physics runs) and never scales its collision shapes, so the picture and the collision stop matching.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_rigidbody2d.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Leave the body at scale 1 and scale what it is made of: `CollisionShape2D` (its Scale, or the size of the shape itself: a RectangleShape2D has `size`, a CircleShape2D has `radius`) and the sprite, by the same amount. A mirrored body needs the sprite flipped, not the body. A body that you move yourself (CharacterBody2D) or a frozen one keeps its scale."
+      }
     }
   }
 }

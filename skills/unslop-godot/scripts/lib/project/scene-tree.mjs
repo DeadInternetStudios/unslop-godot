@@ -82,7 +82,8 @@ export function effectiveProcessMode(node) {
 }
 
 /**
- * The value a scene gives a node's property: `{ raw, scene, line }`, or null when no scene writes it. A
+ * The value a scene gives a node's property: `{ raw, scene, line, s, e }` (`s` to `e` is the whole
+ * `key = value` text in `scene`), or null when no scene writes it. A
  * scene that instances another one writes over what the instanced scene says, so the last layer
  * that has the property wins; `scene` is the file that layer is written in.
  */
@@ -90,7 +91,7 @@ export function propertyOf(node, key) {
   for (let i = node.layers.length - 1; i >= 0; i--) {
     const { decl, scene } = node.layers[i];
     const p = decl.props?.get(key);
-    if (p) return { raw: p.raw, scene, line: p.line };
+    if (p) return { raw: p.raw, scene, line: p.line, s: p.keyS, e: p.e };
   }
   return null;
 }

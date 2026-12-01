@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Ball" type="RigidBody2D"]
+position = Vector2(10, 10)
+rotation = 0.785398
+scale = Vector2(1.02, 0.98)

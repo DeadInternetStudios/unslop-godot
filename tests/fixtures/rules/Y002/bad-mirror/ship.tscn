@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ship"]
+size = Vector2(40, 16)
+
+[node name="Ship" type="RigidBody2D"]
+position = Vector2(120, 80)
+scale = Vector2(-1, 1) ;~ Y002
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_ship")

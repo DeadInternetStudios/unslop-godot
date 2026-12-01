@@ -5,6 +5,16 @@
 # expected numbers are in the labels: they are what a shape of the scaled size would give.
 #
 #   node tools/run-probe.mjs tools/probes/scaled-bodies.gd --godot 4.2
+#
+# The 3D numbers depend on the 3D physics engine of the project. Without a setting (what DEFAULT
+# means on 4.2 to 4.8) it is GodotPhysics3D; for Jolt Physics, which 4.4 and later can use:
+#
+#   node tools/run-probe.mjs tools/probes/scaled-bodies.gd --godot 4.7 --setting "physics/3d/physics_engine=Jolt Physics"
+#
+# Measured: GodotPhysics3D drops the scale of a RigidBody3D (the shapes stay as they were, the scale
+# reads 1 afterwards); Jolt keeps a uniform body scale and scales the shapes with it, and prints an
+# error for a scale that is not the same on all axes ("not supported by Jolt Physics for this
+# shape/body"), treating it as a uniform one. 2D is the same on every engine measured.
 extends SceneTree
 
 var holder2: Node2D

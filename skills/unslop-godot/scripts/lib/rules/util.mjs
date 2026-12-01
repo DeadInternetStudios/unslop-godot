@@ -2,6 +2,7 @@
 // expression, and the docs link for the project's Godot version.
 
 import { forEachChild, walk } from '../gdscript/parser.mjs';
+import { resolveResPath } from '../project/res-path.mjs';
 import { pathText } from '../project/scene-tree.mjs';
 
 /** `foo(...)` -> { name: 'foo', recv: null }, `a.b.foo(...)` -> { name: 'foo', recv: <a.b>, nameTok }. */
@@ -272,6 +273,44 @@ export function nodePathOf(ctx, e, depth = 0) {
     if (local) return local.decl.type === 'VarDecl' && local.decl.init ? nodePathOf(ctx, local.decl.init, 1) : null;
     const decl = ctx.model.vars.get(e.name);
     if (decl?.init) return nodePathOf(ctx, decl.init, 1);
+  }
+  return null;
+}
+
+/** `x as Foo` is `x` for what a rule asks about its value. */
+export function unwrap(e) {
+  let x = e;
+  while (x?.type === 'As') x = x.value;
+  return x;
+}
+
+/**
+ * The scene file an expression loads: `preload("res://a.tscn")`, `load(...)`, or a variable or
+ * constant that was set from one. Null when it is not a scene of the project.
+ */
+export function loadedScene(fctx, e, depth = 0) {
+  const x = unwrap(e);
+  const { project, file } = fctx;
+  const place = (text) => {
+    const res = text.startsWith('uid://') ? project.assets.uidTarget(text) : resolveResPath(file.res, text);
+    return res && project.scenes.get(res)?.isScene ? res : null;
+  };
+  if (x.type === 'Call') {
+    const c = calleeOf(x);
+    if ((c.name !== 'preload' && c.name !== 'load') || c.recv || x.args.length !== 1) return null;
+    const a = unwrap(x.args[0]);
+    if (a.type === 'Literal' && a.kind === 'string') return place(a.value);
+    if (a.type === 'Name' && depth < 2) {
+      const decl = fctx.model.consts.get(a.name) ?? fctx.model.vars.get(a.name);
+      const init = unwrap(decl?.init);
+      if (init?.type === 'Literal' && init.kind === 'string') return place(init.value);
+    }
+    return null;
+  }
+  if (x.type === 'Name' && depth < 2) {
+    const local = declarationFor(x, x.name);
+    const decl = local ? local.decl : fctx.model.consts.get(x.name) ?? fctx.model.vars.get(x.name);
+    return decl?.type === 'VarDecl' && decl.init ? loadedScene(fctx, decl.init, depth + 1) : null;
   }
   return null;
 }

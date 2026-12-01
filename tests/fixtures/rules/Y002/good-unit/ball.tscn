@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ball.gd" id="1_ball"]
+
+[node name="Ball" type="RigidBody2D"]
+scale = Vector2(1, 1)
+script = ExtResource("1_ball")

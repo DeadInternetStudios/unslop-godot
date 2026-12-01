@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="Wall" type="StaticBody2D"]
+scale = Vector2(4, 0.5)
+
+[node name="Zone" type="Area2D" parent="."]
+scale = Vector2(2, 2)
