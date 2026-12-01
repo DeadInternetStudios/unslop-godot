@@ -1,0 +1,63 @@
+import { findGodotBinaries } from '../../engine/oracle.mjs';
+import { Facts } from '../../facts.mjs';
+import { findProjectRoot, openProject } from '../../project/project.mjs';
+import { resolveVersions } from '../../version.mjs';
+import { parseArgs } from '../args.mjs';
+import { packageVersion } from '../context.mjs';
+
+const FROM = {
+  'project.godot': 'from project.godot',
+  flag: 'from --godot',
+  godot3: 'a Godot 3 project',
+  default: 'project.godot names no version: the newest facts',
+};
+
+/** What this command found, for the people who read it and for `--json`. */
+export function versionReport(args, start = process.cwd()) {
+  const wanted = args._[0] ?? args.opts.project ?? start;
+  const root = findProjectRoot(wanted);
+  const project = root ? openProject(root, { godot: args.opts.godot }) : null;
+  // `--binary` names the one engine to use: nothing else is looked for.
+  const binaries = findGodotBinaries({ explicit: args.opts.binary, search: !args.opts.binary });
+  const facts = project?.facts ?? Facts.load({ target: args.opts.godot });
+  const found = resolveVersions({ project, binaries });
+  return { tool: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found };
+}
+
+export function version(argv) {
+  const args = parseArgs(argv, { flags: ['json'], known: ['godot', 'project', 'binary', 'json'] });
+  const r = versionReport(args);
+  if (args.opts.json) {
+    process.stdout.write(`${JSON.stringify(r, null, 2)}\n`);
+    return 0;
+  }
+  const out = [];
+  out.push(`unslop-godot ${r.tool}`);
+  out.push('');
+  const p = r.project;
+  if (!p) {
+    out.push('project  none: no project.godot at or above here.');
+    out.push(`target   ask which Godot version the code is for. If nobody knows, the newest (${r.facts.last}) is assumed and the report says so.`);
+  } else {
+    out.push(`project  ${p.name ? `${p.name}  ` : ''}${p.root}`);
+    out.push(`target   Godot ${p.target}  (${FROM[p.targetSource] ?? p.targetSource}${p.declared ? `, config/features "${p.declared}"` : ''}${p.configVersion ? `, config_version ${p.configVersion}` : ''})`);
+    const extras = [p.renderer, p.csharp ? 'C# present' : null].filter(Boolean);
+    if (extras.length) out.push(`         ${extras.join(', ')}`);
+  }
+  const f = r.facts;
+  out.push(`facts    Godot ${f.first} to ${f.last} (${f.count} versions)${f.known === false ? `; the target is not covered, answering for ${f.nearest}` : ''}`);
+  if (!r.binaries.length) {
+    out.push('binary   none found. Set GODOT_BIN, or pass --binary <path>, to let the engine check the code.');
+  } else {
+    for (const b of r.binaries) {
+      const used = r.chosen && b.path === r.chosen.path ? '  <- used for engine checks' : '';
+      out.push(`binary   ${b.preRelease ? `${b.version}.${b.channel}` : b.version}${b.mono ? ' mono' : ''}${b.preRelease ? ' (pre-release)' : ''}${used}\n         ${b.path}`);
+    }
+  }
+  out.push('');
+  out.push(r.mismatch);
+  for (const note of p?.notes ?? []) out.push(note);
+  out.push(`engine check: ${r.engineCheck}`);
+  process.stdout.write(`${out.join('\n')}\n`);
+  return 0;
+}

@@ -64,7 +64,7 @@ function versionOf(bin) {
 export function findGodotBinaries({ explicit, onSkip, search = true } = {}) {
   const paths = [];
   if (explicit) paths.push(explicit);
-  for (const key of ['UNSLOP_GODOT', 'GODOT', 'GODOT4']) if (process.env[key]) paths.push(process.env[key]);
+  for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) if (process.env[key]) paths.push(process.env[key]);
   if (search) {
     const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['godot', 'godot4'], { encoding: 'utf8' });
     if (which.status === 0) paths.push(...which.stdout.split('\n').filter(Boolean));

@@ -6,6 +6,7 @@ import { fix } from './commands/fix.mjs';
 import { lookup } from './commands/lookup.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
+import { version } from './commands/version.mjs';
 import { packageVersion } from './context.mjs';
 
 export { invocation, packageVersion } from './context.mjs';
@@ -28,7 +29,7 @@ Commands:
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
   lookup <name>     Does this class, member, annotation or function exist? Since when?
-  version           Print the version
+  version [path]    The project's Godot version, the Godot binaries found, and how they match
 
 Options for scan and fix:
   --godot <ver>     Target Godot version (default: the one in project.godot)
@@ -47,7 +48,7 @@ Options for scan and fix:
 `;
 
 const HELP_WORDS = new Set(['help', '--help', '-h']);
-const VERSION_WORDS = new Set(['version', '--version', '-v']);
+const VERSION_WORDS = new Set(['--version', '-v']);
 
 export async function main(argv) {
   const [command, ...rest] = argv;
@@ -71,6 +72,7 @@ export async function main(argv) {
     case 'restore': return restore(rest);
     case 'rules': return rules(rest);
     case 'lookup': return lookup(rest);
+    case 'version': return version(rest);
     default:
       process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
       return 2;
