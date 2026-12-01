@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
-import { projectGodot } from './harness.mjs';
+import { fixFiles, projectGodot } from './harness.mjs';
 import { lib } from './helpers.mjs';
 
 const { applyFixes } = await lib('fix/apply.mjs');
@@ -55,8 +55,11 @@ function makeProject(files, { git = false } = {}) {
   return root;
 }
 
+// The tests must not depend on, or run, the hooks and settings of whoever runs them.
+const GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
+
 function run(root, ...args) {
-  const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: root, encoding: 'utf8', env: GIT_ENV });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
 }
@@ -268,4 +271,17 @@ test('a project with nothing to fix is left alone', () => {
   assert.ok(!existsSync(join(root, '.unslop')));
   assert.ok(statSync(root).isDirectory());
   assert.ok(sep);
+});
+
+test('T012 never drops a parameter that the body still uses, at any tier', async () => {
+  const src = 'extends Node\n\nfunc _process(delta, extra):\n\tprint(delta, extra)\n\nfunc _ready(delta):\n\tprint(delta)\n';
+  const run = fixFiles({ 'project.godot': projectGodot('4.3'), 'a.gd': src }, { tiers: ['auto', 'review'] });
+  assert.equal(run.after['a.gd'], src, 'the script must be left exactly as it was');
+  assert.deepEqual(run.leftovers.map((f) => f.id).sort(), ['T012', 'T012']);
+});
+
+test('T012 still drops a parameter that nothing uses', async () => {
+  const src = 'extends Node\n\nfunc _process(delta, extra):\n\tprint(delta)\n\nfunc _ready(delta):\n\tpass\n';
+  const run = fixFiles({ 'project.godot': projectGodot('4.3'), 'a.gd': src }, { tiers: ['auto'] });
+  assert.equal(run.after['a.gd'], 'extends Node\n\nfunc _process(delta: float):\n\tprint(delta)\n\nfunc _ready():\n\tpass\n');
 });

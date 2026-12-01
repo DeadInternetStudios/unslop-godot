@@ -313,9 +313,27 @@ export class Annotator {
         return;
       }
       case 'FuncDecl': this.func(stmt); return;
-      case 'Unparsed':
-        for (const s of stmt.children) this.localStatement(s, scope);
+      case 'Unparsed': {
+        // A line that did not parse can still have declared a name that the lines after it use.
+        const d = stmt.declares;
+        if (d && (d.kind === 'var' || d.kind === 'const')) {
+          scope.define(d.name, { kind: d.kind === 'const' ? 'const' : 'local', type: null, node: stmt });
+        }
+        let inner = scope;
+        if (stmt.children.length) {
+          // Its block can use a loop variable or a pattern binding from the broken header.
+          inner = new Scope(scope);
+          inner.fn = scope.fn;
+          const toks = stmt.tokens;
+          for (let i = 0; i < toks.length - 1; i++) {
+            if (toks[i + 1].t !== 'ident') continue;
+            if (toks[i].v === 'for') inner.define(toks[i + 1].v, { kind: 'for', type: null, node: stmt });
+            else if (toks[i].v === 'var') inner.define(toks[i + 1].v, { kind: 'match', type: null, node: stmt });
+          }
+        }
+        for (const s of stmt.children) this.localStatement(s, inner);
         return;
+      }
       default: // Pass, Break, Continue, Breakpoint, AnnotationStmt, nested decls
         if (stmt.type === 'ClassDecl' || stmt.type === 'SignalDecl' || stmt.type === 'EnumDecl') return;
     }

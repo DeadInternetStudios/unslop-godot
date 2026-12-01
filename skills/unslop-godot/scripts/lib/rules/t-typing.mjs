@@ -136,7 +136,12 @@ defineRule({
           const used = extra.some((p) => fn.body.some((s) => mentionsName(s, p.name)));
           edits = [{ s: open.e, e: closeTok.s, text: paramText(expected) }];
           note = `Declare it as ${fn.name}(${paramText(expected)}).`;
-          if (used) { tier = 'review'; note += ` The body uses ${extra.map((p) => p.name).join(', ')}; Godot never passes it.`; }
+          if (used) {
+            // Dropping a parameter the body reads leaves an undeclared name behind: no edit at any tier.
+            tier = 'manual';
+            edits = undefined;
+            note = `The body uses ${extra.map((p) => p.name).join(', ')}, and Godot never passes it. Take those uses out or get the value another way, then declare it as ${fn.name}(${paramText(expected)}).`;
+          }
         } else {
           tier = 'review';
           note = `Godot passes ${expected.length} argument${expected.length === 1 ? '' : 's'} to ${fn.name}: (${paramText(expected)}).`;
