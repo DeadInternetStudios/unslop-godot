@@ -8,5 +8,6 @@ import './a-casing.mjs';
 import './d-delta.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';
+import './scene-rules.mjs';
 
 export { allRules, getRule, idMatches } from './registry.mjs';

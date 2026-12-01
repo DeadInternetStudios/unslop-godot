@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://enemy.tscn" id="1_abc"]
+
+[node name="Main" type="Node2D"]
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Player" type="Node2D" parent="World"]
+
+[node name="Sprite" type="Sprite2D" parent="World/Player"]
+
+[node name="Enemy" parent="World" instance=ExtResource("1_abc")]
+position = Vector2(10, 10)
+
+[node name="Body" parent="World/Enemy"]
+visible = false
+
+[node name="Label" type="Label" parent="World/Enemy"]

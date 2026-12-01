@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Player" type="Node2D" parent="."]
+
+[node name="Sprite" type="Sprite2D" parent="Player/Body"] ;~ F001
+
+[node name="Enemy" type="Node2D" parent="."]
+
+[node name="Enemy" type="Node2D" parent="."] ;~ F001
+
+[connection signal="ready" from="Ghost" to="." method="_on_ghost_ready"] ;~ F001
+[connection signal="ready" from="Player" to="Nowhere" method="_on_player_ready"] ;~ F001

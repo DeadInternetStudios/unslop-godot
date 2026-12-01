@@ -37,6 +37,16 @@ export class Assets {
     return this.exact.has(res);
   }
 
+  /**
+   * The `res://` form of a path from a setting such as run/main_scene, which Godot also reads
+   * without the prefix ("pong.tscn"); null for anything that is not a file of the project.
+   */
+  localize(path) {
+    if (path.startsWith('res://')) return path;
+    if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(path) || path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path)) return null;
+    return `res://${path.replace(/^\.\//, '')}`;
+  }
+
   /** The real path when `res` differs from a file's name only in letter case. */
   otherCase(res) {
     const hits = (this.folded.get(res.toLowerCase()) ?? []).filter((p) => p !== res);
