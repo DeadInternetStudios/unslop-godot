@@ -1,0 +1,311 @@
+// The session state and the report: what was fixed is what the first scan had and the last scan
+// does not. No engine runs here.
+
+import assert from 'node:assert/strict';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, test } from 'node:test';
+import { fakeGodot, lib, runCli } from './helpers.mjs';
+
+await lib('rules/index.mjs');
+const { openProject } = await lib('project/project.mjs');
+const { scanProject } = await lib('engine/scan.mjs');
+const { compareWithBaseline, currentSession, fingerprint, readState, recordScan, SESSION_IDLE_MS, STATE_FILE } = await lib('state.mjs');
+const { buildReport, lineOf, renderMarkdown } = await lib('report.mjs');
+const { findingJson, stableId, verificationLevel } = await lib('schema.mjs');
+
+const posix = process.platform !== 'win32';
+const dirs = [];
+afterEach(() => {
+  delete process.env.UNSLOP_NO_STATE;
+  while (dirs.length) {
+    const d = dirs.pop();
+    try { chmodSync(d, 0o755); } catch { /* gone */ }
+    rmSync(d, { recursive: true, force: true });
+  }
+});
+
+function temp(prefix = 'unslop-report-') {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  dirs.push(dir);
+  return dir;
+}
+
+function project(files, features = '"4.2"') {
+  const root = temp();
+  const all = { 'project.godot': `config_version=5\n\n[application]\nconfig/name="Demo"\nconfig/features=PackedStringArray(${features})\n`, ...files };
+  for (const [rel, text] of Object.entries(all)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  }
+  return root;
+}
+
+const OLD = 'extends KinematicBody2D\nfunc f(data):\n\tvar x := data.value\n\treturn x\n';
+const OLD_PLUS = `${OLD}func g():\n\treturn Input.is_action_pressed("fire")\n`;
+const state = (root) => readState(root);
+const scan = async (root, ...args) => runCli(['scan', root, '--no-color', ...args]);
+
+test('the first full scan starts the session and keeps what it found', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  const s = state(root).session;
+  assert.equal(s.target, '4.2');
+  assert.deepEqual(s.baseline.findings.map((f) => f.id).sort(), ['T001', 'V001']);
+  assert.equal(s.baseline.findings[0].file, 'a.gd');
+  assert.equal(readFileSync(join(root, '.unslop', '.gitignore'), 'utf8'), '*\n', 'the folder ignores itself');
+});
+
+test('a later scan does not move the "before"', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  const first = state(root).session.baseline.at;
+  writeFileSync(join(root, 'a.gd'), 'extends Node\n');
+  await scan(root);
+  assert.equal(state(root).session.baseline.at, first);
+  assert.equal(state(root).session.baseline.findings.length, 2);
+});
+
+test('a scan limited to some rules or files is not a "before"', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root, '--only', 'V001');
+  assert.equal(existsSync(join(root, STATE_FILE)), false);
+  await scan(root, '--files', 'a.gd');
+  assert.equal(existsSync(join(root, STATE_FILE)), false);
+});
+
+test('UNSLOP_NO_STATE turns the writing off', async () => {
+  process.env.UNSLOP_NO_STATE = '1';
+  const root = project({ 'a.gd': OLD });
+  const r = await scan(root);
+  assert.equal(r.code, 1);
+  assert.equal(existsSync(join(root, '.unslop')), false);
+});
+
+test('a damaged state file is ignored, not trusted and not fatal', async () => {
+  const root = project({ 'a.gd': OLD });
+  mkdirSync(join(root, '.unslop'));
+  writeFileSync(join(root, STATE_FILE), '{ not json');
+  const r = await scan(root);
+  assert.equal(r.code, 1);
+  assert.equal(state(root).session.baseline.findings.length, 2, 'the scan wrote a good one over it');
+  writeFileSync(join(root, STATE_FILE), JSON.stringify({ schema: 99, session: { baseline: 'nonsense' } }));
+  assert.equal(readState(root).session, null);
+});
+
+test('a folder that cannot be written to does not stop the scan', { skip: !posix || process.getuid?.() === 0 }, async () => {
+  const root = project({ 'a.gd': OLD });
+  chmodSync(root, 0o555);
+  const r = await scan(root);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /V001/);
+});
+
+test('a session that has been idle for half a day is replaced', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  const s = state(root);
+  s.session.updatedAt = new Date(Date.now() - SESSION_IDLE_MS - 60_000).toISOString();
+  s.session.baseline.findings = [];
+  mkdirSync(join(root, '.unslop'), { recursive: true });
+  writeFileSync(join(root, STATE_FILE), JSON.stringify(s));
+  assert.equal(currentSession(readState(root)), null);
+  await scan(root);
+  assert.equal(state(root).session.baseline.findings.length, 2, 'the new session has its own before');
+});
+
+test('what is gone from the first scan is fixed, whoever fixed it', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  writeFileSync(join(root, 'a.gd'), 'extends CharacterBody2D\nfunc f(data):\n\tvar x := data.value\n\treturn x\n');
+  const r = await runCli(['report', root]);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /^## unslop-godot report: Demo · target Godot 4\.2/);
+  assert.match(r.out, /\*\*Fixed \(1\)\*\*\n- a\.gd:1: `KinematicBody2D` is the Godot 3 name.*\. \[V001\]/);
+  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/);
+  assert.ok(!r.out.includes('Worth knowing'));
+  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
+});
+
+test('a fixed line reads as a result, not as an instruction, unless the tool made the change', async () => {
+  const fixedByHand = { id: 'V010', file: 'p.gd', line: 4, message: 'It was added in 4.3', note: 'Raise the project version', tier: 'review' };
+  const fixedByTool = { ...fixedByHand, id: 'V001', tier: 'auto', note: 'Rename it to CharacterBody2D' };
+  assert.equal(lineOf(fixedByHand, { fixed: true }), 'p.gd:4: It was added in 4.3. [V010]');
+  assert.equal(lineOf(fixedByTool, { fixed: true }), 'p.gd:4: It was added in 4.3 → Rename it to CharacterBody2D. [V001]');
+  assert.equal(lineOf(fixedByHand), 'p.gd:4: It was added in 4.3 → Raise the project version. [V010]');
+});
+
+test('the tool\'s own fixes are on the record, and the report says so', async () => {
+  const root = project({ 'a.gd': OLD_PLUS });
+  const r1 = await runCli(['fix', root, '--backup', '--no-color']);
+  assert.equal(r1.code, 0, r1.err);
+  assert.match(readFileSync(join(root, 'a.gd'), 'utf8'), /^extends CharacterBody2D/);
+  assert.deepEqual(state(root).session.fixes.map((f) => f.id).sort(), ['T001', 'V001']);
+  const r2 = await runCli(['report', root]);
+  assert.match(r2.out, /\*\*Fixed \(2\)\*\*\n- a\.gd:1: .*→ .*\. \[V001\]\n- a\.gd:3: .*→ .*\. \[T001\]/);
+  assert.match(r2.out, /\*\*Needs you \(1\)\*\*\n- a\.gd:6: .*\[R002\]/);
+  assert.match(r2.out, /- a\.gd:3: .* → Write `=` instead of `:=`\. \[T001\]/, 'the note is cut at its first sentence');
+  assert.ok(!r2.out.includes('were not in the first scan'), 'nothing new came in');
+});
+
+test('a dry run leaves nothing on the record', async () => {
+  const root = project({ 'a.gd': OLD });
+  await runCli(['fix', root, '--dry-run']);
+  assert.equal(existsSync(join(root, STATE_FILE)), false);
+});
+
+test('writing the report ends the session; --keep does not', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  await runCli(['report', root, '--keep']);
+  assert.ok(state(root).session, 'still there after --keep');
+  await runCli(['report', root]);
+  assert.equal(state(root).session, null);
+  const again = await runCli(['report', root]);
+  assert.ok(!again.out.includes('**Fixed'), 'nothing is claimed as fixed without a first scan');
+});
+
+test('a mistake whose line was edited but is still there is neither fixed nor new', async () => {
+  const root = project({ 'a.gd': 'extends Node\nfunc f(data):\n\tvar x := data.value\n\treturn x\n' });
+  await scan(root);
+  writeFileSync(join(root, 'a.gd'), 'extends Node\nfunc f(data):\n\tvar x := data.value + 1\n\treturn x\n');
+  const r = await runCli(['report', root, '--json']);
+  const doc = JSON.parse(r.out);
+  assert.equal(doc.report.fixed.length, 0);
+  assert.equal(doc.report.new_since_first_scan, 0);
+  assert.equal(doc.report.needs_you.length, 1);
+});
+
+test('a mistake that came with later edits is counted as new', async () => {
+  const root = project({ 'a.gd': 'extends Node\n' });
+  await scan(root);
+  writeFileSync(join(root, 'a.gd'), OLD);
+  const r = await runCli(['report', root]);
+  assert.match(r.out, /2 of these were not in the first scan: they came with later edits\./);
+});
+
+test('a finding that moved to another line is still the same finding', () => {
+  const base = [{ key: 'V001|a.gd|extends KinematicBody2D', id: 'V001', file: 'a.gd', line: 1, message: 'm' }];
+  const now = [{ id: 'V001', file: 'a.gd', line: 9, message: 'm', evidence: 'extends KinematicBody2D' }];
+  const d = compareWithBaseline(base, now);
+  assert.deepEqual([d.fixed.length, d.introduced.length], [0, 0]);
+});
+
+test('nothing found says so, and says what was checked', async () => {
+  const root = project({ 'a.gd': 'extends Node\n' });
+  const r = await runCli(['report', root]);
+  assert.match(r.out, /Nothing found that this tool looks for\./);
+  assert.match(r.out, /How this was checked/);
+});
+
+test('long lists are cut, with the way to see the rest', async () => {
+  const body = 'extends Node\n' + Array.from({ length: 12 }, (_, i) => `func f${i}(data):\n\tvar x${i} := data.value\n`).join('');
+  const root = project({ 'a.gd': body });
+  const r = await runCli(['report', root, '--limit', '3']);
+  assert.match(r.out, /\*\*Needs you \(12\)\*\*/);
+  assert.match(r.out, /…and 9 more\. `.*scan` lists them\./);
+  assert.equal((r.out.match(/^- a\.gd/gm) ?? []).length, 3);
+  assert.equal((await runCli(['report', root, '--limit', '0'])).code, 2);
+});
+
+test('the report as JSON carries the text and the lists', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  const doc = JSON.parse((await runCli(['report', root, '--json'])).out);
+  assert.equal(doc.tool, 'unslop-godot');
+  assert.equal(doc.schema, 1);
+  assert.equal(doc.verification, 'statically-verified');
+  assert.equal(doc.report.needs_you.length, 2);
+  assert.match(doc.report.markdown, /^## unslop-godot report/);
+  assert.equal(doc.findings.length, 2);
+  assert.equal(doc.counts.error, 2);
+});
+
+test('an engine check that ran on these files is part of the report; once the files change it is out of date', { skip: !posix }, async () => {
+  const bin = temp('unslop-fake-');
+  const godot = fakeGodot(bin, { output: '' });
+  const root = project({ 'a.gd': 'extends Node\n' });
+  const c = await runCli(['check', root, '--binary', godot]);
+  assert.equal(c.code, 0, c.err);
+  const fresh = await runCli(['report', root, '--keep']);
+  assert.match(fresh.out, /\*\*How this was checked:\*\* engine-verified\. Scan \(.*\); engine check with Godot 4\.2\.2: 1 script loaded, no errors\.$/m);
+  writeFileSync(join(root, 'a.gd'), 'extends Node2D\n');
+  const stale = await runCli(['report', root]);
+  assert.match(stale.out, /statically-verified/);
+  assert.match(stale.out, /engine check with Godot 4\.2\.2: out of date, the files changed after it ran\. Run `check` again/);
+});
+
+test('engine errors that the scan did not explain are in the report, those it did explain are not listed twice', { skip: !posix }, async () => {
+  const bin = temp('unslop-fake-');
+  const out = 'SCRIPT ERROR: Parse Error: Cannot infer the type of "x" variable because the value doesn\'t have a set type.\n          at: GDScript::reload (res://a.gd:3)\nSCRIPT ERROR: Parse Error: Expected end of statement after expression, found "Identifier" instead.\n          at: GDScript::reload (res://a.gd:4)\n@@UNSLOP_UNLOADED@@ res://a.gd\n';
+  const godot = fakeGodot(bin, { output: out });
+  const root = project({ 'a.gd': 'extends Node\nfunc f(data):\n\tvar x := data.value\n\tfoo bar\n' });
+  await runCli(['check', root, '--binary', godot]);
+  const r = await runCli(['report', root]);
+  assert.equal((r.out.match(/Cannot infer the type/g) ?? []).length, 0, 'the scan words T001 its own way, once');
+  assert.match(r.out, /a\.gd:4: Expected end of statement after expression/);
+  assert.match(r.out, /engine check with Godot 4\.2\.2: 1 script loaded, 2 errors/);
+});
+
+test('verification is engine-verified only for a complete, fresh, error-free check with a binary that is not older', () => {
+  const ok = { complete: true, relation: 'same', errors: 0 };
+  assert.equal(verificationLevel(ok), 'engine-verified');
+  assert.equal(verificationLevel({ ...ok, relation: 'newer' }), 'engine-verified');
+  assert.equal(verificationLevel({ ...ok, relation: 'older' }), 'statically-verified');
+  assert.equal(verificationLevel({ ...ok, errors: 1 }), 'statically-verified');
+  assert.equal(verificationLevel({ ...ok, complete: false }), 'statically-verified');
+  assert.equal(verificationLevel(ok, { fresh: false }), 'statically-verified');
+  assert.equal(verificationLevel(null), 'statically-verified');
+});
+
+test('a finding keeps its id when its line moves, and loses it when its text changes', () => {
+  assert.equal(stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'), stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'));
+  assert.notEqual(stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'), stableId('V001', 'a.gd', 'extends Sprite', 'm'));
+  assert.match(stableId('V001', 'a.gd', 'x', 'm'), /^f-[0-9a-f]{8}$/);
+});
+
+test('a finding in JSON says where, what, why and the fix, in both path styles', async () => {
+  const root = project({ 'a.gd': OLD });
+  const p = openProject(root);
+  const f = findingJson(scanProject(p).findings.find((x) => x.id === 'V001'));
+  assert.equal(f.file, 'res://a.gd');
+  assert.equal(f.path, 'a.gd');
+  assert.equal(f.rule, 'V001');
+  assert.equal(f.family, 'V');
+  assert.equal(f.severity, 'error');
+  assert.equal(f.source, 'static');
+  assert.equal(f.fix.tier, 'auto');
+  assert.equal(f.fix.auto, true);
+  assert.ok(Array.isArray(f.fix.edits) && f.fix.edits.length === 1);
+  assert.ok(f.why.length > 10);
+  assert.equal(f.line, 1);
+});
+
+test('building a report without a session works from the scan alone', async () => {
+  const root = project({ 'a.gd': OLD });
+  const p = openProject(root);
+  const doc = buildReport({ project: p, scan: scanProject(p), rules: 34, session: null, tool: '9.9.9' });
+  assert.equal(doc.fixed.length, 0);
+  assert.equal(doc.needsYou.length, 2);
+  assert.equal(doc.first, null);
+  assert.equal(doc.newSinceFirstScan, null);
+  assert.match(renderMarkdown(doc), /34 rules/);
+});
+
+test('the fingerprint changes with any script, scene or project.godot byte, and not with other files', () => {
+  const root = project({ 'a.gd': 'extends Node\n', 'main.tscn': '[gd_scene format=3]\n', 'readme.txt': 'hi' });
+  const f0 = fingerprint(openProject(root));
+  writeFileSync(join(root, 'readme.txt'), 'changed');
+  assert.equal(fingerprint(openProject(root)), f0);
+  writeFileSync(join(root, 'main.tscn'), '[gd_scene format=3]\n\n');
+  assert.notEqual(fingerprint(openProject(root)), f0);
+});
+
+test('recording a scan twice from code is the same as from the command', async () => {
+  const root = project({ 'a.gd': OLD });
+  const p = openProject(root);
+  const r = scanProject(p);
+  assert.equal(recordScan(p, r), true);
+  assert.equal(recordScan(p, r, { full: false }), false);
+});

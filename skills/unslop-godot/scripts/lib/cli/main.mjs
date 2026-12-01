@@ -2,13 +2,16 @@
 
 import { findProjectRoot } from '../project/project.mjs';
 import { backup, restore } from './commands/backup.mjs';
+import { check } from './commands/check.mjs';
 import { explain } from './commands/explain.mjs';
 import { fix } from './commands/fix.mjs';
 import { lookup } from './commands/lookup.mjs';
+import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
 import { version } from './commands/version.mjs';
 import { packageVersion } from './context.mjs';
+import { io } from './io.mjs';
 
 export { invocation, packageVersion } from './context.mjs';
 
@@ -25,7 +28,9 @@ safe fixes.
 
 Commands:
   scan [path]       Check a Godot project (default: the current folder)
+  check [path]      Have a real Godot load the project, on a copy, and say what it printed
   fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
+  report [path]     What was fixed, what needs you, and how it was checked
   backup [path]     Copy the files a fix may change into .unslop/backups
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
@@ -42,7 +47,12 @@ Options for scan and fix:
   --allow-dirty     fix: write even when git has uncommitted changes and no backup exists
   --backup          fix: make a backup first when one is needed
   --files <paths>   scan and fix: only these files, comma separated
-  --json            scan: machine-readable output
+  --json            scan, check, report: machine-readable output
+  --binary <path>   check: the Godot executable to use (default: the one that matches the project)
+  --strict          check: also turn on the warnings that find typed-code mistakes
+  --deep            check: also build each scene (runs the _init of attached scripts)
+  --timeout <s>     check: seconds to wait for each engine run (default 120)
+  --keep            report: do not end the session
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
   --preview         scan: also show the diff of the safe fixes
@@ -55,21 +65,23 @@ const VERSION_WORDS = new Set(['--version', '-v']);
 export async function main(argv) {
   const [command, ...rest] = argv;
   if (HELP_WORDS.has(command)) {
-    process.stdout.write(HELP);
+    io.out(HELP);
     return 0;
   }
   if (VERSION_WORDS.has(command)) {
-    process.stdout.write(`${packageVersion()}\n`);
+    io.out(`${packageVersion()}\n`);
     return 0;
   }
   if (!command || command.startsWith('-')) {
     if (findProjectRoot(process.cwd())) return scan(argv, { preview: true });
-    process.stdout.write(HELP);
+    io.out(HELP);
     return 0;
   }
   switch (command) {
     case 'scan': return scan(rest);
+    case 'check': return check(rest);
     case 'fix': return fix(rest);
+    case 'report': return report(rest);
     case 'backup': return backup(rest);
     case 'restore': return restore(rest);
     case 'rules': return rules(rest);
@@ -77,7 +89,7 @@ export async function main(argv) {
     case 'explain': return explain(rest);
     case 'version': return version(rest);
     default:
-      process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
+      io.err(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
       return 2;
   }
 }

@@ -16,19 +16,29 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { readProject } from '../project/godot-config.mjs';
+import { mergeOverride } from './override.mjs';
 
+// Loads every file listed in the manifest so the engine parses and analyzes it. With `--deep`
+// a scene is also built (its scripts' `_init` run) and freed at once, never added to the tree,
+// so no `_ready` runs.
 const CHECK_SCRIPT = `extends SceneTree
-# Loads every script listed in the manifest so the engine parses and analyzes it.
 func _init() -> void:
-	var manifest := OS.get_cmdline_user_args()
-	var paths := FileAccess.get_file_as_string(manifest[0]).split("\\n", false)
+	var args := OS.get_cmdline_user_args()
+	var paths := FileAccess.get_file_as_string(args[0]).split("\\n", false)
+	var deep := args.has("--deep")
 	for p in paths:
 		print("@@UNSLOP_FILE@@ ", p)
 		var res = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE)
 		if res == null:
 			print("@@UNSLOP_UNLOADED@@ ", p)
+		elif deep and res is PackedScene:
+			var node = res.instantiate()
+			if node == null:
+				print("@@UNSLOP_UNBUILT@@ ", p)
+			else:
+				node.free()
 	print("@@UNSLOP_DONE@@")
 	quit()
 `;
@@ -102,7 +112,7 @@ export function makeSandbox(root) {
   const dest = join(dir, 'project');
   cpSync(root, dest, {
     recursive: true,
-    filter: (src) => !SKIP.has(src.split('/').pop()),
+    filter: (src) => !SKIP.has(basename(src)),
   });
   return { dir, root: dest, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
@@ -235,6 +245,7 @@ export function makeEmptyProject(name = 'probe') {
 }
 
 const ERROR_RE = /SCRIPT ERROR: ([^\n]*?)\n\s+at: GDScript::reload \((res:\/\/[^:)]+):(\d+)\)/g;
+const WARNING_RE = /SCRIPT WARNING: ([^\n]*?)\n\s+at: GDScript::reload \((res:\/\/[^:)]+):(\d+)\)/g;
 
 // Godot 4.2 colours its messages even when stdout is a pipe (\x1b[1;35mSCRIPT ERROR:\x1b[0;95m ...);
 // 4.7 does not. The messages are matched on plain text.
@@ -252,13 +263,50 @@ function noiseReason(message, autoloads) {
   return null;
 }
 
+// What the engine prints about itself while it shuts down or when the machine has no graphics:
+// it says nothing about the project.
+const HOST_NOISE = /resources still in use at exit|ObjectDB instances were leaked|leaked at exit|RID allocations of type|\bVulkan\b|\bOpenGL\b|audio driver|\bOpenXR\b/i;
+
+// Printed after a script fails to load, and always about an error that is reported on its own.
+const CONSEQUENCE = /^Failed to load script ".*" with error "(?:Parse error|Compilation failed)"|^Failed loading resource: res:\/\/\S+\.gd\b/;
+
 /**
- * Turn the engine's stderr into `errors` (what to report) and `suppressed` (noise it
- * printed because of how the check runs, with the reason).
+ * Messages the engine prints for a file that are not script errors: a scene that names a file
+ * that is not there, a node it cannot create. Each is a line `ERROR: text` or `WARNING: text`
+ * (the engine's source location follows on the next line and is dropped). The file is the one
+ * the check was loading when the message appeared.
+ */
+function genericProblems(body, scriptErrorFiles) {
+  const problems = [];
+  let file = null;
+  const lines = body.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const mark = /^@@UNSLOP_FILE@@ res:\/\/(\S+)/.exec(line);
+    if (mark) { file = mark[1]; continue; }
+    const m = /^(ERROR|WARNING): (.*)$/.exec(line);
+    if (!m || !file) continue;
+    const message = m[2].trim();
+    if (HOST_NOISE.test(message)) continue;
+    if (CONSEQUENCE.test(message) && scriptErrorFiles.has(file)) continue;
+    const at = /^\s+at: (.*)$/.exec(lines[i + 1] ?? '');
+    problems.push({ file, level: m[1] === 'ERROR' ? 'error' : 'warning', message, where: at ? at[1].trim() : null });
+  }
+  return problems;
+}
+
+/**
+ * Turn the engine's output into `errors` (script errors, what to report), `warnings` (script
+ * warnings, printed only when the run asked for them), `problems` (other messages tied to
+ * the file being loaded) and `suppressed` (noise it printed because of how the check runs,
+ * with the reason).
  */
 export function parseOracleOutput(raw, { autoloads = new Set() } = {}) {
   const out = plain(raw);
+  const finished = out.includes('@@UNSLOP_DONE@@');
+  const body = finished ? out.slice(0, out.indexOf('@@UNSLOP_DONE@@')) : out;
   const errors = [];
+  const warnings = [];
   const suppressed = [];
   const seen = new Set();
   for (const m of out.matchAll(ERROR_RE)) {
@@ -271,8 +319,17 @@ export function parseOracleOutput(raw, { autoloads = new Set() } = {}) {
     if (reason) suppressed.push({ ...entry, reason });
     else errors.push(entry);
   }
+  for (const m of out.matchAll(WARNING_RE)) {
+    const key = `w:${m[2]}:${m[3]}:${m[1]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    warnings.push({ file: m[2].slice('res://'.length), line: Number(m[3]), message: m[1] });
+  }
   const unloaded = [...out.matchAll(/@@UNSLOP_UNLOADED@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
-  return { errors, suppressed, unloaded, finished: out.includes('@@UNSLOP_DONE@@') };
+  const unbuilt = [...out.matchAll(/@@UNSLOP_UNBUILT@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
+  const checked = [...out.matchAll(/@@UNSLOP_FILE@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
+  const problems = genericProblems(body, new Set(errors.map((e) => e.file)));
+  return { errors, warnings, problems, suppressed, unloaded, unbuilt, checked, finished };
 }
 
 /** Names of the autoloads in the project's project.godot. */
@@ -283,10 +340,15 @@ export function autoloadNames(projectRoot) {
 }
 
 /**
- * Ask the engine to load `files` (project-relative paths). Returns the errors it printed.
+ * Ask the engine to load `files` (project-relative paths). Returns what it printed.
  * Works on a copy; the original folder is never touched.
+ *
+ * Options: `godot` (the binary), `timeoutMs` (for each engine run), `keep` (leave the copy
+ * for a person to look at), `override` (entries for the copy's override.cfg, merged with the
+ * one the project has), `warnings` (also print script warnings: runs the checking step with the
+ * local debugger, which does not stop at errors), `deep` (also build each scene).
  */
-export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000, keep = false } = {}) {
+export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000, keep = false, override = null, warnings = false, deep = false } = {}) {
   const sandbox = makeSandbox(projectRoot);
   const started = Date.now();
   try {
@@ -294,9 +356,14 @@ export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000
     const manifest = join(sandbox.dir, 'manifest.txt');
     writeFileSync(checker, CHECK_SCRIPT);
     writeFileSync(manifest, `${files.map((f) => `res://${f}`).join('\n')}\n`);
+    if (override?.length) {
+      const file = join(sandbox.root, 'override.cfg');
+      writeFileSync(file, mergeOverride(existsSync(file) ? readFileSync(file, 'utf8') : '', override));
+    }
     const base = ['--path', sandbox.root];
     const imported = await runGodot(godot, [...base, '--import'], { cwd: sandbox.root, timeoutMs });
-    const checked = await runGodot(godot, [...base, '--script', checker, '--', manifest], { cwd: sandbox.root, timeoutMs });
+    const debug = warnings ? ['--debug', '--ignore-error-breaks'] : [];
+    const checked = await runGodot(godot, [...base, ...debug, '--script', checker, '--', manifest, ...(deep ? ['--deep'] : [])], { cwd: sandbox.root, timeoutMs });
     return {
       ...parseOracleOutput(checked.out, { autoloads: autoloadNames(projectRoot) }),
       timedOut: imported.timedOut || checked.timedOut,

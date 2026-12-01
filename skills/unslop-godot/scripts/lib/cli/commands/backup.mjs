@@ -3,6 +3,7 @@ import { findProjectRoot } from '../../project/project.mjs';
 import { parseArgs } from '../args.mjs';
 import { invocation } from '../context.mjs';
 import { pluralize } from '../format.mjs';
+import { io } from '../io.mjs';
 
 function root(args) {
   const found = findProjectRoot(args._[args._.length - 1] ?? process.cwd());
@@ -14,7 +15,7 @@ export async function backup(argv) {
   const args = parseArgs(argv, { flags: [] });
   const dir = root(args);
   const made = createBackup(dir);
-  process.stdout.write(`Saved ${pluralize(made.count, 'file')} to .unslop/backups/${made.stamp}/\nPut them back with: ${invocation()} restore ${made.stamp}\n`);
+  io.out(`Saved ${pluralize(made.count, 'file')} to .unslop/backups/${made.stamp}/\nPut them back with: ${invocation()} restore ${made.stamp}\n`);
   return 0;
 }
 
@@ -23,11 +24,11 @@ export async function restore(argv) {
   const positional = args._.filter((a) => /^\d{4}-/.test(a));
   const dir = root({ _: args._.filter((a) => !/^\d{4}-/.test(a)) });
   if (args.opts.list) {
-    for (const s of listBackups(dir)) process.stdout.write(`${s}\n`);
+    for (const s of listBackups(dir)) io.out(`${s}\n`);
     return 0;
   }
   const result = restoreBackup(dir, positional[0]);
-  process.stdout.write(result.restored.length
+  io.out(result.restored.length
     ? `Restored ${pluralize(result.restored.length, 'file')} from ${result.stamp}:\n${result.restored.map((r) => `  ${r}`).join('\n')}\n`
     : `Nothing to restore: every file already matches ${result.stamp}.\n`);
   return 0;

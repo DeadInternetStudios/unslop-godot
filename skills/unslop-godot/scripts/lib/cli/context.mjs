@@ -2,7 +2,7 @@
 // target reads in a sentence.
 
 import { readFileSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readProject } from '../project/godot-config.mjs';
 import { findProjectRoot, openProject } from '../project/project.mjs';
@@ -36,11 +36,28 @@ export function targetNote(project) {
 }
 
 export function openFromArgs(args) {
-  const project = openProject(args._[0] ?? process.cwd(), { godot: args.opts.godot });
+  const named = args._[0] ?? (typeof args.opts.project === 'string' ? args.opts.project : null);
+  const project = openProject(named ?? process.cwd(), { godot: args.opts.godot });
   return {
     project,
     ctx: { command: invocation(), targetLabel: project.facts.target.label, targetNote: targetNote(project) },
   };
+}
+
+/**
+ * Paths a person or a model typed after --files, as the project knows them: relative to the folder
+ * that holds project.godot, with forward slashes. `res://a.gd`, `./a.gd`, `a.gd` and the absolute
+ * path all name the same file. A path outside the project is kept as written (and matches nothing).
+ */
+export function projectFiles(root, list) {
+  return (list ?? []).map((raw) => {
+    let p = String(raw).trim().replace(/^res:\/\//, '').replace(/\\/g, '/');
+    if (isAbsolute(p)) {
+      const rel = relative(root, resolve(p));
+      if (!rel.startsWith('..') && !isAbsolute(rel)) p = rel.split(sep).join('/');
+    }
+    return p.replace(/^(\.\/)+/, '');
+  }).filter(Boolean);
 }
 
 /**

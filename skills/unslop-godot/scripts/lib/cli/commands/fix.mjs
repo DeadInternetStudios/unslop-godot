@@ -5,9 +5,11 @@ import { planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { parseArgs } from '../args.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
-import { openFromArgs } from '../context.mjs';
+import { recordFixes } from '../../state.mjs';
+import { openFromArgs, projectFiles } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
 import { dict } from '../../util/dict.mjs';
+import { io } from '../io.mjs';
 
 const TIER_SETS = dict({ auto: ['auto'], review: ['auto', 'review'], all: ['auto', 'review'] });
 
@@ -40,7 +42,7 @@ export async function fix(argv) {
   const { project, ctx } = openFromArgs(args);
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
-  const scope = args.opts.files?.length ? new Set(args.opts.files.map((f) => f.replace(/^\.\//, ''))) : null;
+  const scope = args.opts.files?.length ? new Set(projectFiles(project.root, args.opts.files)) : null;
   const result = applyFixes(project.root, {
     tiers,
     only: args.opts.only,
@@ -51,7 +53,8 @@ export async function fix(argv) {
     allowDirty: !!args.opts.allow_dirty,
     backupFirst: !!args.opts.backup,
   });
-  const out = (text) => process.stdout.write(`${text}\n`);
+  recordFixes(project, result);
+  const out = (text) => io.out(`${text}\n`);
 
   if (args.opts.json) {
     out(JSON.stringify({
@@ -78,8 +81,8 @@ export async function fix(argv) {
   if (result.dryRun) {
     out(`Dry run: ${pluralize(n, 'fix', 'fixes')} in ${pluralize(result.files.length, 'file')} would change. Nothing was written.`);
   } else if (result.refused) {
-    process.stderr.write(`Nothing was written. ${result.refused.message}\n`);
-    for (const f of result.refused.dirtyFiles.slice(0, 5)) process.stderr.write(`  uncommitted: ${f}\n`);
+    io.err(`Nothing was written. ${result.refused.message}\n`);
+    for (const f of result.refused.dirtyFiles.slice(0, 5)) io.err(`  uncommitted: ${f}\n`);
     return 2;
   } else {
     out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);

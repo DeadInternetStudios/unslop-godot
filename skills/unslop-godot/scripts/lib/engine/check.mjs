@@ -1,0 +1,129 @@
+// `check`: have the real engine load the project's scripts and scenes, and say what it found in
+// this tool's terms. The engine runs on a throw-away copy (askEngine); this file decides what to
+// ask, and turns the answer into findings: each engine error is tied to the rule that explains
+// it when the scan reports the same line, and an error only the engine saw says so.
+//
+// A binary older than the project rejects valid newer code ("Identifier not declared" for an
+// API the project's version has). Those errors are set aside with the reason, judged by the
+// facts for both versions; a newer binary accepts APIs the project's version lacks, which is
+// why the scan, not the engine, answers "does this API exist" (see docs/phase0.md).
+
+import { Resolver } from '../analysis/resolver.mjs';
+import { Facts } from '../facts.mjs';
+import { strictEntries } from './override.mjs';
+import { askEngine } from './oracle.mjs';
+import { classifyMessage, knownAt } from './messages.mjs';
+
+/** The project's own scripts, scenes and resources, as paths relative to the project. */
+export function filesToCheck(project, { only = null } = {}) {
+  const scripts = project.ownScripts().map((f) => f.rel);
+  const scenes = project.ownScenes().map((f) => f.rel);
+  const all = [...scripts, ...scenes];
+  const keep = only ? new Set(only.map((f) => f.replace(/^res:\/\//, '').replace(/^\.\//, ''))) : null;
+  const chosen = keep ? all.filter((f) => keep.has(f)) : all;
+  return { files: chosen, scripts: chosen.filter((f) => f.endsWith('.gd')).length, scenes: chosen.filter((f) => !f.endsWith('.gd')).length, unknown: keep ? [...keep].filter((f) => !all.includes(f)) : [] };
+}
+
+/** Scan findings on a file and line, to say that the engine and the scan agree. */
+function explainers(scan) {
+  const byLine = new Map();
+  for (const f of scan?.findings ?? []) {
+    const key = `${f.file}:${f.line}`;
+    (byLine.get(key) ?? byLine.set(key, []).get(key)).push(f.id);
+  }
+  return (file, line) => [...new Set(byLine.get(`${file}:${line}`) ?? [])];
+}
+
+const SENTENCES = {
+  newerBinary: (b, target) => `Godot ${b.version} is newer than the project's ${target}: it accepts APIs ${target} does not have, so whether an API exists is answered by the scan, not by this check.`,
+  olderBinary: (b, target) => `Godot ${b.version} is older than the project's ${target}: it can reject code ${target} accepts. Errors about names ${target} knows are set aside below.`,
+};
+
+/**
+ * @param project   an opened Project
+ * @param options   binary (as describeBinary gives it), relation ('same' | 'newer' | 'older' | 'unknown'),
+ *                  scan (a scanProject result, to link errors to rules), strict, deep, files, timeoutMs, ask
+ */
+export async function checkProject(project, options) {
+  const { binary, relation = 'unknown', scan = null, strict = false, deep = false, files: only = null, timeoutMs = 120_000, ask = askEngine } = options;
+  const target = project.facts.target.label;
+  const want = filesToCheck(project, { only });
+  const result = {
+    ran: false, binary: { path: binary.path, version: binary.version, channel: binary.channel }, relation, strict, deep, target,
+    files: { scripts: want.scripts, scenes: want.scenes }, requested: want.files, unknownFiles: want.unknown,
+    checked: 0, complete: false, timedOut: false, crashed: false, refused: false, ms: 0,
+    findings: [], unloaded: [], unbuilt: [], suppressed: [], notes: [],
+  };
+  if (!want.files.length) {
+    result.notes.push(want.unknown.length ? `None of the requested files is a script or scene of this project: ${want.unknown.join(', ')}.` : 'The project has no scripts or scenes to check.');
+    return result;
+  }
+  if (relation === 'newer') result.notes.push(SENTENCES.newerBinary(binary, target));
+  if (relation === 'older') result.notes.push(SENTENCES.olderBinary(binary, target));
+
+  const override = strict ? strictEntries(project.facts.target.minor) : null;
+  const asked = await ask(project.root, want.files, { godot: binary.path, timeoutMs, override, warnings: strict, deep });
+  result.ran = true;
+  Object.assign(result, { timedOut: !!asked.timedOut, crashed: !!asked.crashed, refused: !!asked.refused, ms: asked.ms ?? 0 });
+  result.checked = asked.checked?.length ?? 0;
+  result.complete = !!asked.finished && !asked.timedOut && !asked.crashed && !asked.refused;
+  result.unloaded = asked.unloaded ?? [];
+  result.unbuilt = asked.unbuilt ?? [];
+  if (asked.refused) result.notes.push(String(asked.raw ?? 'The engine was not started.'));
+  if (asked.crashed) result.notes.push('The engine crashed while loading the project, so the results below are partial. No more engine runs are started in this session.');
+  else if (asked.timedOut) result.notes.push(`The engine did not finish in ${Math.round(timeoutMs / 1000)} seconds (${result.checked} of ${want.files.length} files were loaded). Raise it with --timeout.`);
+  else if (!asked.finished && !asked.refused) result.notes.push(`The engine stopped before it loaded every file (${result.checked} of ${want.files.length}).`);
+
+  const linked = explainers(scan);
+  const binaryIdx = relation === 'older' ? Facts.load({ target: binary.version }).index : null;
+  const facts = project.facts;
+  let resolver = null;
+  // The engine class that `self` stands for in a script: what its chain of `extends` ends in.
+  const selfClass = (file) => {
+    const script = project.scripts.get(`res://${file}`);
+    if (!script) return null;
+    resolver ??= new Resolver(project);
+    return resolver.chain(script.model).native;
+  };
+  const keep = (level, e) => {
+    const { rule, name, cls } = classifyMessage(e.message, { facts, resolveBase: () => selfClass(e.file) });
+    if (binaryIdx !== null && name && knownAt(facts, name, facts.index, { base: cls }) && !knownAt(facts, name, binaryIdx, { base: cls })) {
+      result.suppressed.push({ file: e.file, line: e.line ?? null, message: e.message, reason: `${name} exists in Godot ${target} but not in the older binary (${binary.version})` });
+      return;
+    }
+    const explainedBy = e.line ? linked(e.file, e.line) : [];
+    result.findings.push({ source: 'engine', level, file: e.file, line: e.line ?? null, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
+  };
+  for (const e of asked.errors ?? []) keep('error', e);
+  for (const e of asked.warnings ?? []) keep('warning', e);
+  for (const e of asked.problems ?? []) keep(e.level, { ...e, line: null });
+  for (const s of asked.suppressed ?? []) result.suppressed.push(s);
+
+  // A file the engine could not load with no message of its own still has to be mentioned.
+  for (const file of result.unloaded) {
+    const said = result.findings.some((f) => f.file === file && f.level === 'error') || result.suppressed.some((s) => s.file === file);
+    if (!said) {
+      result.findings.push({ source: 'engine', level: 'error', file, line: null, message: 'The engine could not load this file, and printed no reason.', rule: null, explainedBy: [], name: null });
+    }
+  }
+  result.findings.sort((a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
+  return result;
+}
+
+/**
+ * What the scan found at error level on the checked files that the engine said nothing about.
+ * The engine does not look for most of these (a member that does not exist on a typed object
+ * fails only when the line runs), which is why the scan exists.
+ */
+export function engineSilent(check, scan) {
+  if (!scan) return [];
+  const asked = new Set(check.requested);
+  const flagged = new Set(check.findings.filter((f) => f.line).map((f) => `${f.file}:${f.line}`));
+  return scan.findings.filter((f) => f.severity === 'error' && asked.has(f.file) && !flagged.has(`${f.file}:${f.line}`));
+}
+
+export function summarize(check) {
+  const errors = check.findings.filter((f) => f.level === 'error');
+  const warnings = check.findings.filter((f) => f.level === 'warning');
+  return { errors: errors.length, warnings: warnings.length, onlyEngine: errors.filter((f) => !f.explainedBy.length).length };
+}

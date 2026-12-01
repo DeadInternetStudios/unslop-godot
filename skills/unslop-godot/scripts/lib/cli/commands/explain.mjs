@@ -5,6 +5,7 @@ import { allRules, idMatches } from '../../rules/registry.mjs';
 import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
 import { wrapText } from '../format.mjs';
+import { io } from '../io.mjs';
 
 const TIER_WORD = {
   auto: 'automatic: `fix` applies it and the code keeps doing the same thing',
@@ -38,7 +39,7 @@ export function explainRule(rule) {
 export function explain(argv) {
   const args = parseArgs(argv, { flags: ['json'], known: ['json'] });
   if (!args._.length) {
-    process.stderr.write('Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)\n');
+    io.err('Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)\n');
     return 2;
   }
   const rules = allRules();
@@ -52,12 +53,12 @@ export function explain(argv) {
   }
   for (const m of missing) {
     const close = nearest(m.toUpperCase(), rules.map((r) => r.id), { limit: 3 });
-    process.stderr.write(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} unslop-godot rules lists them.\n`);
+    io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} unslop-godot rules lists them.\n`);
   }
   if (!found.length) return 2;
   const list = found.map(explainRule);
   if (args.opts.json) {
-    process.stdout.write(`${JSON.stringify(list.length === 1 ? list[0] : list, null, 2)}\n`);
+    io.out(`${JSON.stringify(list.length === 1 ? list[0] : list, null, 2)}\n`);
     return missing.length ? 2 : 0;
   }
   const out = [];
@@ -82,6 +83,6 @@ export function explain(argv) {
     }
     out.push('', '');
   }
-  process.stdout.write(`${out.join('\n').trimEnd()}\n`);
+  io.out(`${out.join('\n').trimEnd()}\n`);
   return missing.length ? 2 : 0;
 }

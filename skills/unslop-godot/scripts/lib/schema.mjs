@@ -1,0 +1,120 @@
+// The JSON documents the commands print with --json and the MCP tools return. One shape for a
+// finding, whether the scan or the engine found it, so a program (or a model) reads them the same
+// way. The fields follow the spec's Appendix A.1; docs/json.md describes them.
+//
+//   file      "res://player.gd"   how Godot names it
+//   path      "player.gd"         relative to the project folder, for tools that open files
+//   line, col 1-based; the engine reports no column
+//   source    "static" (found by a rule) or "engine" (printed by Godot)
+
+import { createHash } from 'node:crypto';
+
+export const SCHEMA_VERSION = 1;
+
+/** The same finding keeps its id when lines move: it is made from the rule, file, text and message. */
+export function stableId(rule, file, evidence, message) {
+  return `f-${createHash('sha1').update([rule ?? '', file, evidence ?? '', message].join('\0')).digest('hex').slice(0, 8)}`;
+}
+
+const res = (file) => `res://${file}`;
+
+export function findingJson(f) {
+  const fix = f.fix
+    ? { tier: f.fix.tier, recipe: f.fix.note ?? null, auto: f.fix.tier === 'auto' && !!f.fix.edits?.length, edits: f.fix.edits?.length ? f.fix.edits.map((e) => ({ start: e.start, end: e.end, text: e.text })) : null }
+    : null;
+  return {
+    id: stableId(f.id, f.file, f.evidence, f.message),
+    rule: f.id,
+    family: f.family,
+    severity: f.severity,
+    confidence: f.confidence,
+    file: res(f.file),
+    path: f.file,
+    line: f.line,
+    col: f.col,
+    end_line: f.endLine,
+    end_col: f.endCol,
+    evidence: f.evidence,
+    message: f.message,
+    why: f.why ?? null,
+    version_context: f.facts ?? null,
+    fix,
+    docs: f.docs ?? [],
+    source: 'static',
+  };
+}
+
+export function engineFindingJson(e) {
+  return {
+    id: stableId(e.rule, e.file, e.name ?? '', e.message),
+    rule: e.rule ?? null,
+    family: e.rule ? e.rule[0] : null,
+    severity: e.level,
+    confidence: 'high',
+    file: res(e.file),
+    path: e.file,
+    line: e.line,
+    col: null,
+    end_line: e.line,
+    end_col: null,
+    evidence: null,
+    message: e.message,
+    why: null,
+    version_context: null,
+    fix: null,
+    docs: [],
+    source: 'engine',
+    explained_by: e.explainedBy ?? [],
+  };
+}
+
+export function countsOf(findings) {
+  const counts = { error: 0, warning: 0, advisory: 0 };
+  for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
+  return counts;
+}
+
+/** The `target` object of a document. */
+export function targetJson(project) {
+  const t = project.target;
+  return {
+    godot: project.facts.target.label,
+    source: t.source,
+    inferred: t.source === 'default' || t.source === 'godot3',
+    known: project.facts.target.known,
+  };
+}
+
+/**
+ * Engine-verified means a check ran on the files as they are now and the engine printed no error,
+ * with a binary that is not older than the project. Anything less is statically-verified.
+ */
+export function verificationLevel(check, { fresh = true } = {}) {
+  if (!check || !fresh || check.complete === false) return 'statically-verified';
+  if (check.relation === 'older') return 'statically-verified';
+  return check.errors === 0 ? 'engine-verified' : 'statically-verified';
+}
+
+/**
+ * @param parts  { tool, project, scan, check?, binary?, verification, timingMs, extra? }
+ */
+export function documentJson({ tool, project, scan, check = null, binary = null, verification = 'statically-verified', timingMs = null, extra = {} }) {
+  const findings = scan.findings.map(findingJson);
+  const engine = (check?.findings ?? []).filter((e) => !e.explainedBy?.length).map(engineFindingJson);
+  const all = [...findings, ...engine];
+  return {
+    tool: 'unslop-godot',
+    version: tool,
+    schema: SCHEMA_VERSION,
+    project: project.root,
+    target: targetJson(project),
+    binary: binary ? { path: binary.path, version: binary.version, status: binary.channel === 'stable' ? 'stable' : binary.channel, relation: binary.relation ?? null } : null,
+    verification,
+    findings: all,
+    counts: countsOf(all),
+    suppressed: [...(scan.suppressed ?? []).map((s) => ({ rule: s.id ?? null, file: res(s.file), line: s.line ?? null, reason: s.reason ?? 'suppressed in the code' })), ...(check?.suppressed ?? []).map((s) => ({ rule: null, file: res(s.file), line: s.line ?? null, reason: s.reason }))],
+    timing_ms: timingMs ?? scan.stats?.ms ?? null,
+    stats: scan.stats,
+    ...extra,
+  };
+}
