@@ -5,6 +5,7 @@ import './v-syntax.mjs';
 import './facts-rules.mjs';
 import './a-bleed.mjs';
 import './a-casing.mjs';
+import './a-calls.mjs';
 import './d-delta.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';

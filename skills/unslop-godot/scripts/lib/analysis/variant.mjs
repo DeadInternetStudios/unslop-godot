@@ -34,6 +34,7 @@ export class Variants {
     this.ctx = ctx;
     this.facts = ctx.facts;
     this.resolver = ctx.resolver;
+    this.open = new Set(); // declarations being resolved, so `var a := b` and `var b := a` cannot loop
   }
 
   /** `{ node, because, confidence }` when `e` is certainly a Variant, else null. */
@@ -75,6 +76,14 @@ export class Variants {
   declared(e, decl) {
     if (isUntyped(decl)) return leaf(e, decl.type === 'Param' ? 'is a parameter without a type, so it is a Variant' : 'is declared without a type, so it is a Variant');
     if (isAnnotatedVariant(decl)) return leaf(e, 'is declared as `Variant`');
+    // `var a := <Variant>` is refused, and the engine goes on treating `a` as a Variant: every
+    // line that builds on it is refused too (measured on the demo projects, docs/phase0.md 3c).
+    if (decl?.type === 'VarDecl' && decl.inferred && !decl.isConst && decl.init && !this.open.has(decl)) {
+      this.open.add(decl);
+      const inner = this.of(decl.init);
+      this.open.delete(decl);
+      if (inner) return leaf(e, 'was declared with `:=` from a Variant value, so it is a Variant too', inner.confidence);
+    }
     return null;
   }
 

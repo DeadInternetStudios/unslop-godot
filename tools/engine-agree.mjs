@@ -16,6 +16,10 @@
 //
 //   node tools/engine-agree.mjs T001 [--godot 4.2,4.7] [--list]
 //
+// A bad fixture whose problem only shows when the code runs (a call on an untyped variable
+// fails on the first call, not on load) says `#! engine: runtime` and is not compared here;
+// the good and fixed files still are.
+//
 // `--godot` takes version prefixes of binaries that `unslop-godot version` would find;
 // the default is every one found. Fixtures are written to load on 4.2 and newer, except
 // one that says `#! godot 4.4` or later: that one runs only on engines of that minor and up.
@@ -33,6 +37,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Which engine messages count as "this rule's problem". Anything else the engine says is noise to the rule. */
 const MATCHERS = {
   T001: /Cannot infer the type of|inferred from a Variant value/,
+  A002: /Too (?:few|many) arguments/,
 };
 
 const args = process.argv.slice(2);
@@ -103,7 +108,8 @@ for (const engine of engines) {
       if (kind === 'fixed') {
         for (const line of rejected) notes.push(`line ${line} is still rejected after the fix: ${engineLines.get(line)[0]}`);
       } else if (kind === 'bad') {
-        for (const line of marked) if (!rejected.has(line)) notes.push(`line ${line} is marked ${rule} but the engine accepts it${engineLines.has(line) ? ` (it says: ${engineLines.get(line)[0]})` : ''}`);
+        const runtimeOnly = /^#!\s*engine:\s*runtime/m.test(f.files[f.name]);
+        if (!runtimeOnly) for (const line of marked) if (!rejected.has(line)) notes.push(`line ${line} is marked ${rule} but the engine accepts it${engineLines.has(line) ? ` (it says: ${engineLines.get(line)[0]})` : ''}`);
         for (const line of rejected) if (!marked.has(line)) notes.push(`line ${line} is rejected by the engine but not marked`);
       } else {
         for (const [line, msgs] of engineLines) notes.push(`line ${line}: the engine rejects it: ${msgs[0]}`);

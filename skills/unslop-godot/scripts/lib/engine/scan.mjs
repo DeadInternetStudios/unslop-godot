@@ -132,16 +132,32 @@ export class Scan {
     this.findings.push(finding);
   }
 
-  /** A001 is the catch-all; when a specific rule already explains the same spot, say it once. */
+  /**
+   * One spot, one explanation. A001 is the catch-all: any other finding on the same range
+   * replaces it. Other rules name what they replace with `supersedes: ['A002']`; a rule that
+   * speaks for a spot hides the more general findings there.
+   */
   dropSuperseded() {
+    const dominators = new Map(); // victim id -> ids that replace it
+    for (const rule of allRules()) {
+      for (const victim of rule.supersedes ?? []) {
+        if (!dominators.has(victim)) dominators.set(victim, new Set());
+        dominators.get(victim).add(rule.id);
+      }
+    }
     const byFile = new Map();
     for (const f of this.findings) {
-      if (f.id === 'A001') continue;
       if (!byFile.has(f.file)) byFile.set(f.file, []);
-      byFile.get(f.file).push(f.range);
+      byFile.get(f.file).push({ id: f.id, range: f.range });
     }
-    const covered = (f) => (byFile.get(f.file) ?? []).some(([s, e]) => f.range[0] < Math.max(e, s + 1) && s < Math.max(f.range[1], f.range[0] + 1));
-    this.findings = this.findings.filter((f) => f.id !== 'A001' || !covered(f));
+    const overlaps = ([s, e], [s2, e2]) => s < Math.max(e2, s2 + 1) && s2 < Math.max(e, s + 1);
+    const replaced = (f) => {
+      const others = (byFile.get(f.file) ?? []).filter((g) => g.id !== f.id);
+      const by = dominators.get(f.id);
+      if (f.id === 'A001') return others.some((g) => overlaps(f.range, g.range));
+      return !!by && others.some((g) => by.has(g.id) && overlaps(f.range, g.range));
+    };
+    this.findings = this.findings.filter((f) => !replaced(f));
   }
 
   selectRules() {
