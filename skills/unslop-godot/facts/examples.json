@@ -348,6 +348,25 @@
         ]
       }
     },
+    "K009": {
+      "file": "bad.gd",
+      "line": 15,
+      "code": [
+        "\tvar file := FileAccess.open(\"user://save.json\", FileAccess.WRITE)",
+        "\tfile.store_string(JSON.stringify(data))"
+      ],
+      "message": "`position` (Vector2) is written by `JSON.stringify` as text, not as a vector: the file holds a string like \"(1.0, 2.0)\", and reading it back gives a String that cannot be assigned to a Vector2, a Color or `position`.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_json.html#class-json-method-stringify",
+        "https://docs.godotengine.org/en/4.3/tutorials/io/saving_games.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Write the numbers and rebuild the value when loading (`\"pos\": [v.x, v.y]` and `Vector2(a[0], a[1])`), or save with `var_to_str` / `FileAccess.store_var` / `ConfigFile`, which keep vectors and colors. `JSON.from_native` needs Godot 4.4."
+      }
+    },
     "L001": {
       "file": "bad.gd",
       "line": 9,

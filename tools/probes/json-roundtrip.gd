@@ -70,5 +70,14 @@ func _initialize() -> void:
 	print("ConfigFile: pos ", type_name(cfg2.get_value("save", "pos")), ", level ", type_name(cfg2.get_value("save", "level")))
 	var vs := var_to_str(Vector2(1, 2))
 	print("var_to_str: ", vs, " -> ", type_name(str_to_var(vs)))
+	var kinds := {
+		"Vector2i": Vector2i(1, 2), "Vector3i": Vector3i(1, 2, 3), "Vector4": Vector4(1, 2, 3, 4), "Vector4i": Vector4i(1, 2, 3, 4),
+		"Rect2": Rect2(0, 0, 1, 1), "Rect2i": Rect2i(0, 0, 1, 1), "Transform2D": Transform2D.IDENTITY, "Transform3D": Transform3D.IDENTITY,
+		"Basis": Basis.IDENTITY, "Quaternion": Quaternion.IDENTITY, "Plane": Plane(Vector3.UP, 0), "AABB": AABB(Vector3.ZERO, Vector3.ONE),
+		"Projection": Projection.IDENTITY, "NodePath": ^"a/b", "StringName": &"x", "PackedVector2Array": PackedVector2Array([Vector2(1, 2)]),
+		"PackedInt32Array": PackedInt32Array([1, 2]), "PackedStringArray": PackedStringArray(["a"]),
+	}
+	for k in kinds:
+		print("kind ", k, " -> ", JSON.stringify(kinds[k]))
 	print("done")
 	quit()

@@ -19,6 +19,7 @@ import './t-assert.mjs';
 import './s-structure.mjs';
 import './v-shaders.mjs';
 import './k-saving.mjs';
+import './k-json.mjs';
 import './r-signals.mjs';
 import './i-input.mjs';
 import './i-mouse.mjs';
