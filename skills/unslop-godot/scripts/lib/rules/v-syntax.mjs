@@ -1,0 +1,361 @@
+// V002 (Godot 3 keyword syntax), V020 (syntax newer than the project's Godot)
+// and A007 (annotation that does not exist).
+
+import { defineRule } from './registry.mjs';
+import { classDocsUrl, tokenGroup, tokenIndexAt } from './util.mjs';
+
+const tick = (s) => `\`${s}\``;
+
+const LEGACY_RPC = new Set(['remote', 'master', 'puppet', 'remotesync', 'mastersync', 'puppetsync', 'sync', 'slave']);
+
+function indentOf(file, offset) {
+  const line = file.position(offset).line;
+  const text = file.lineText(line);
+  return /^[ \t]*/.exec(text)[0];
+}
+
+const isNumberTok = (t) => t.t === 'num';
+const numberArgs = (args) => args.every((a) => (a.length === 1 && isNumberTok(a[0])) || (a.length === 2 && a[0].v === '-' && isNumberTok(a[1])));
+const stringArgs = (args) => args.every((a) => a.length === 1 && a[0].t === 'str');
+
+/** Translate Godot 3's export(...) hint into a Godot 4 annotation, or null when it is not a simple form. */
+function exportAnnotation(file, args) {
+  const text = (a) => file.src.slice(a[0].s, a[a.length - 1].e);
+  if (!args.length) return { annotation: '@export', type: null };
+  const first = args[0];
+  const typeName = first.length === 1 && first[0].t === 'ident' ? first[0].v : null;
+  if (!typeName) return null;
+  const rest = args.slice(1);
+  if (!rest.length) return { annotation: '@export', type: typeName };
+  const word = rest[0].length === 1 && rest[0][0].t === 'ident' ? rest[0][0].v : null;
+  const tail = rest.slice(1);
+  if ((typeName === 'int' || typeName === 'float') && numberArgs(rest)) {
+    return { annotation: `@export_range(${rest.map(text).join(', ')})`, type: typeName };
+  }
+  if (stringArgs(rest) && (typeName === 'int' || typeName === 'String')) {
+    return { annotation: `@export_enum(${rest.map(text).join(', ')})`, type: typeName };
+  }
+  switch (word) {
+    case 'FILE': return { annotation: tail.length && stringArgs(tail) ? `@export_file(${tail.map(text).join(', ')})` : '@export_file', type: typeName };
+    case 'GLOBAL_FILE': return { annotation: tail.length && stringArgs(tail) ? `@export_global_file(${tail.map(text).join(', ')})` : '@export_global_file', type: typeName };
+    case 'DIR': return { annotation: '@export_dir', type: typeName };
+    case 'GLOBAL_DIR': return { annotation: '@export_global_dir', type: typeName };
+    case 'MULTILINE': return { annotation: '@export_multiline', type: typeName };
+    case 'RGB': return { annotation: '@export_color_no_alpha', type: typeName };
+    case 'EASE': return { annotation: '@export_exp_easing', type: typeName };
+    case 'FLAGS':
+      if (tail.length && stringArgs(tail)) return { annotation: `@export_flags(${tail.map(text).join(', ')})`, type: typeName };
+      return null;
+    case 'LAYERS_2D_PHYSICS': return { annotation: '@export_flags_2d_physics', type: typeName };
+    case 'LAYERS_2D_RENDER': return { annotation: '@export_flags_2d_render', type: typeName };
+    case 'LAYERS_2D_NAVIGATION': return { annotation: '@export_flags_2d_navigation', type: typeName };
+    case 'LAYERS_3D_PHYSICS': return { annotation: '@export_flags_3d_physics', type: typeName };
+    case 'LAYERS_3D_RENDER': return { annotation: '@export_flags_3d_render', type: typeName };
+    case 'LAYERS_3D_NAVIGATION': return { annotation: '@export_flags_3d_navigation', type: typeName };
+    default: return null;
+  }
+}
+
+defineRule({
+  id: 'V002',
+  family: 'V',
+  title: 'Godot 3 keyword syntax',
+  severity: 'error',
+  confidence: 'high',
+  tier: 'auto',
+  summary: 'export, onready, tool, setget, yield, class_name with an icon, and remote/puppet keywords: syntax Godot 4 replaced with annotations, property blocks and await.',
+  why: 'Godot 4 does not parse these keywords at all, so the whole script fails to load. Each one has a direct 4.x form.',
+  check(ctx, rule) {
+    const { file } = ctx;
+
+    // export / onready / remote ... var, setget
+    for (const u of ctx.nodes('Unparsed')) {
+      if (u._p?.type !== 'Script' && u._p?.type !== 'ClassDecl' && !u.legacy && !u.tokens.some((t) => t.t === 'ident' && t.v === 'setget')) continue;
+      const toks = u.tokens;
+      if (u.legacy) {
+        const word = u.legacy;
+        const first = toks[0];
+        if (word === 'onready') {
+          ctx.report(rule, {
+            s: first.s, e: first.e,
+            message: '`onready` is Godot 3 syntax; Godot 4 writes it `@onready`.',
+            fix: { tier: 'auto', note: 'Add the @ before onready.', edits: [{ s: first.s, e: first.s, text: '@' }] },
+            facts: { from: 'onready', to: '@onready' },
+          });
+        } else if (word === 'export') {
+          reportExport(ctx, rule, u);
+        } else if (LEGACY_RPC.has(word)) {
+          ctx.report(rule, {
+            s: first.s, e: first.e,
+            message: `\`${word}\` is Godot 3 networking syntax; Godot 4 uses the @rpc annotation (for example @rpc("any_peer")).`,
+            fix: { tier: 'review', note: 'Replace the keyword with @rpc(...); the modes were renamed (remote is any_peer, master is authority).' },
+            facts: { from: word, to: '@rpc' },
+          });
+        }
+      }
+      const sg = toks.findIndex((t) => t.t === 'ident' && t.v === 'setget');
+      if (sg !== -1) reportSetget(ctx, rule, u, sg);
+    }
+
+    // `tool` on its own line
+    for (const stmt of ctx.nodes('ExprStmt')) {
+      const e = stmt.expr;
+      if (e.type !== 'Name' || e.name !== 'tool' || stmt._p?.type !== 'Script' || e._ref?.kind !== 'unknown') continue;
+      ctx.report(rule, {
+        s: e.s, e: e.e,
+        message: '`tool` is Godot 3 syntax; Godot 4 writes it `@tool`.',
+        fix: { tier: 'auto', note: 'Add the @ before tool.', edits: [{ s: e.s, e: e.s, text: '@' }] },
+        facts: { from: 'tool', to: '@tool' },
+      });
+    }
+
+    // class_name Foo, "icon.png"
+    for (const n of ctx.nodes('ClassNameDecl')) {
+      if (!n.legacyIconTok) continue;
+      const tok = n.legacyIconTok;
+      ctx.report(rule, {
+        s: n.s, e: tok.e,
+        message: '`class_name Foo, "icon"` is Godot 3 syntax; Godot 4 puts the icon in an @icon annotation above the class.',
+        fix: {
+          tier: 'auto',
+          note: 'Move the icon into @icon("...").',
+          edits: [
+            { s: n.s, e: n.s, text: `@icon(${file.src.slice(tok.s, tok.e)})\n` },
+            { s: n.nameTok.e, e: tok.e, text: '' },
+          ],
+        },
+        facts: { from: 'class_name with icon', to: '@icon' },
+      });
+    }
+
+    // yield(...)
+    for (const call of ctx.nodes('Call')) {
+      const c = call.callee;
+      if (c.type !== 'Name' || c.name !== 'yield' || c._ref?.kind !== 'unknown') continue;
+      const [obj, sig] = call.args;
+      let edits;
+      let note = 'Godot 4 waits with `await signal`.';
+      if (call.args.length === 2 && sig.type === 'Literal' && sig.kind === 'string' && /^[A-Za-z_]\w*$/.test(sig.value ?? '')) {
+        const name = { idle_frame: 'process_frame' }[sig.value] ?? sig.value;
+        const isTree = obj.type === 'Call' && obj.callee.type === 'Name' && obj.callee.name === 'get_tree';
+        if (isTree && (name === 'process_frame' || name === 'physics_frame' || name === 'idle_frame')) {
+          edits = [{ s: call.s, e: call.e, text: `await get_tree().${name}` }];
+        } else {
+          edits = [{ s: call.s, e: call.e, text: `await ${ctx.text(obj)}.${name}` }];
+        }
+        note = `Replace with \`${edits[0].text}\`.`;
+      }
+      ctx.report(rule, {
+        s: c.s, e: c.e,
+        message: '`yield(object, "signal")` is Godot 3; Godot 4 writes `await object.signal`.',
+        fix: { tier: 'review', note, edits },
+        facts: { from: 'yield', to: 'await' },
+      });
+    }
+  },
+});
+
+function reportExport(ctx, rule, u) {
+  const { file } = ctx;
+  const toks = u.tokens;
+  const first = toks[0];
+  let k = 1;
+  let args = [];
+  if (toks[k] && toks[k].v === '(') {
+    const g = tokenGroup(toks, k);
+    if (!g) {
+      ctx.report(rule, { s: first.s, e: first.e, message: '`export(...)` is Godot 3 syntax; Godot 4 uses @export annotations.', fix: { tier: 'review', note: 'Use @export, @export_range, @export_enum, @export_file ...' } });
+      return;
+    }
+    args = g.args;
+    k = g.close + 1;
+  }
+  const varIdx = toks.findIndex((t, i) => i >= k && t.t === 'kw' && t.v === 'var');
+  const nameTok = varIdx === -1 ? null : toks[varIdx + 1];
+  const conv = exportAnnotation(file, args);
+  if (!conv || varIdx === -1 || !nameTok) {
+    ctx.report(rule, {
+      s: first.s, e: first.e,
+      message: '`export(...)` is Godot 3 syntax; Godot 4 uses @export annotations (for example @export_range, @export_enum, @export_file).',
+      fix: { tier: 'review', note: 'Rewrite as the matching @export_* annotation and put the type on the variable.' },
+      facts: { from: 'export', to: '@export' },
+    });
+    return;
+  }
+  const after = toks[varIdx + 2];
+  const typed = after && after.t === 'op' && (after.v === ':' || after.v === ':=');
+  const edits = [{ s: first.s, e: toks[varIdx].s, text: `${conv.annotation} ` }];
+  if (conv.type && !typed) edits.push({ s: nameTok.e, e: nameTok.e, text: `: ${conv.type}` });
+  const simple = args.length === 0 || conv.annotation === '@export';
+  ctx.report(rule, {
+    s: first.s, e: first.e,
+    message: `\`export${args.length ? '(...)' : ''}\` is Godot 3 syntax; Godot 4 writes ${tick(conv.annotation)}${conv.type && !typed ? ` and puts the type on the variable (${tick(`${nameTok.v}: ${conv.type}`)})` : ''}.`,
+    fix: { tier: simple ? 'auto' : 'review', note: `Use ${conv.annotation}.`, edits },
+    facts: { from: 'export', to: conv.annotation },
+  });
+}
+
+function reportSetget(ctx, rule, u, sg) {
+  const { file } = ctx;
+  const toks = u.tokens;
+  const sgTok = toks[sg];
+  const rest = toks.slice(sg + 1);
+  // setget set_x, get_x   |   setget set_x   |   setget , get_x
+  let setter = null;
+  let getter = null;
+  if (rest[0] && rest[0].t === 'ident' && !(rest[0].v === ',')) {
+    setter = rest[0].v;
+    if (rest[1] && rest[1].v === ',' && rest[2] && rest[2].t === 'ident') getter = rest[2].v;
+  } else if (rest[0] && rest[0].v === ',' && rest[1] && rest[1].t === 'ident') {
+    getter = rest[1].v;
+  }
+  const last = toks[toks.length - 1];
+  const varTok = toks.find((t) => t.t === 'kw' && t.v === 'var');
+  let edits;
+  if ((setter || getter) && varTok && u.tokens.every((t) => t.l === sgTok.l || t.l === varTok.l)) {
+    const base = indentOf(file, varTok.s);
+    const unit = file.ast.indent.usesTabs && !file.ast.indent.usesSpaces ? '\t' : file.ast.indent.char === ' ' ? '    ' : '\t';
+    const lines = [];
+    if (setter) lines.push(`${base}${unit}set = ${setter}`);
+    if (getter) lines.push(`${base}${unit}get = ${getter}`);
+    // the colon sits right after the initializer, so the space before `setget` goes too
+    const spaces = /[ \t]*$/.exec(file.src.slice(0, sgTok.s))[0].length;
+    edits = [{ s: sgTok.s - spaces, e: last.e, text: `:\n${lines.join('\n')}` }];
+  }
+  ctx.report(rule, {
+    s: sgTok.s, e: sgTok.e,
+    message: '`setget` is Godot 3 syntax; Godot 4 declares setters and getters in the variable block (`set = name` / `get = name`).',
+    fix: { tier: 'review', note: 'Move the setter and getter into the variable declaration.', edits },
+    facts: { from: 'setget', to: 'set = / get =' },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// V020
+
+defineRule({
+  id: 'V020',
+  family: 'V',
+  title: 'GDScript syntax newer than the project\'s Godot version',
+  severity: 'error',
+  confidence: 'high',
+  tier: 'review',
+  summary: 'The script uses language syntax (typed dictionaries, typed loop variables, static variables, match guards, variadic parameters) or an annotation that the project\'s Godot version does not have.',
+  why: 'The project runs an older Godot than the syntax needs, so it fails to parse in that version even though it works in a newer editor.',
+  check(ctx, rule) {
+    const { facts, ast } = ctx;
+    const target = facts.target.label;
+    const minor = facts.target.minor.split('.').map(Number);
+    const atLeast = (maj, min) => minor[0] > maj || (minor[0] === maj && minor[1] >= min);
+    const docs = ['tutorials/scripting/gdscript/gdscript_basics.html'].map((p) => `https://docs.godotengine.org/en/${facts.target.minor}/${p}`);
+
+    for (const t of ctx.nodes('TypeRef')) {
+      if (t.name === 'Dictionary' && t.args.length && !atLeast(4, 4)) {
+        ctx.report(rule, {
+          s: t.s, e: t.e,
+          message: `Typed dictionaries (\`Dictionary[K, V]\`) need Godot 4.4; this project targets ${target}.`,
+          fix: { tier: 'auto', note: 'Use a plain Dictionary.', edits: [{ s: t.s + 'Dictionary'.length, e: t.e, text: '' }] },
+          facts: { feature: 'typed dictionary', since: '4.4', target }, docs,
+        });
+      }
+    }
+    for (const f of ctx.nodes('For')) {
+      if (f.varType && !atLeast(4, 2)) {
+        ctx.report(rule, {
+          s: f.varTok.s, e: f.varType.e,
+          message: `A typed loop variable (\`for x: T in ...\`) needs Godot 4.2; this project targets ${target}.`,
+          fix: { tier: 'auto', note: 'Drop the type from the loop variable; declare a typed local inside the loop if you need one.', edits: [{ s: f.varTok.e, e: f.varType.e, text: '' }] },
+          facts: { feature: 'typed for-loop variable', since: '4.2', target }, docs,
+        });
+      }
+    }
+    for (const v of ctx.nodes('VarDecl')) {
+      if (v.isStatic && !v.isConst && !atLeast(4, 1)) {
+        ctx.report(rule, {
+          s: v.nameTok.s, e: v.nameTok.e,
+          message: `\`static var\` needs Godot 4.1; this project targets ${target}.`,
+          fix: { tier: 'manual', note: 'Use an autoload, or a constant/Resource holding the shared state.' },
+          facts: { feature: 'static var', since: '4.1', target }, docs,
+        });
+      }
+    }
+    for (const p of ctx.nodes('Param')) {
+      if (p.rest && !atLeast(4, 5)) {
+        ctx.report(rule, {
+          s: p.s, e: p.e,
+          message: `Variadic parameters (\`...args\`) need Godot 4.5; this project targets ${target}.`,
+          fix: { tier: 'manual', note: 'Take an Array parameter instead.' },
+          facts: { feature: 'variadic parameter', since: '4.5', target }, docs,
+        });
+      }
+    }
+    for (const c of ctx.nodes('Case')) {
+      if (c.guard && !atLeast(4, 2)) {
+        ctx.report(rule, {
+          s: guardStart(ast, c), e: c.guard.e,
+          message: `\`match\` guards (\`pattern when condition:\`) need Godot 4.2; this project targets ${target}.`,
+          fix: { tier: 'manual', note: 'Test the condition with an if inside the case body.' },
+          facts: { feature: 'match guard', since: '4.2', target }, docs,
+        });
+      }
+    }
+
+    // annotations: facts know which version added each one
+    const annotations = [];
+    for (const n of ctx.nodes('Annotation')) annotations.push(n);
+    for (const a of annotations) {
+      const name = a.name;
+      if (facts.annotation(name)) continue;
+      const h = facts.history(`@GDScript.${name}`);
+      if (!h.known || h.firstIndex <= facts.index) continue;
+      const since = facts.versionLabel(h.firstIndex);
+      ctx.report(rule, {
+        s: a.s, e: a.s + name.length,
+        message: `${tick(name)} was added in Godot ${since}; this project targets ${target}.`,
+        fix: { tier: 'manual', note: 'Use an older equivalent, or raise the project\'s Godot version.' },
+        facts: { symbol: `@GDScript.${name}`, addedIn: since, target },
+        docs: [classDocsUrl(since, 'GDScript')],
+      });
+    }
+  },
+});
+
+/** A match guard is reported from its `when` keyword. */
+function guardStart(ast, c) {
+  const before = ast.tokens[tokenIndexAt(ast, c.guard.s) - 1];
+  return before?.v === 'when' ? before.s : c.guard.s;
+}
+
+// ---------------------------------------------------------------------------
+// A007
+
+const PYTHON_DECORATORS = new Set(['@staticmethod', '@classmethod', '@property', '@dataclass', '@abstractmethod', '@override', '@Override', '@overload']);
+
+defineRule({
+  id: 'A007',
+  family: 'A',
+  title: 'Unknown annotation',
+  severity: 'error',
+  confidence: 'high',
+  tier: 'review',
+  summary: 'An @annotation that Godot has in no version: an invented export or a decorator from another language.',
+  why: 'Godot stops parsing the script at an annotation it does not know ("Unknown annotation").',
+  check(ctx, rule) {
+    const { facts } = ctx;
+    for (const a of ctx.nodes('Annotation')) {
+      const name = a.name;
+      if (facts.annotation(name)) continue;
+      const h = facts.history(`@GDScript.${name}`);
+      if (h.known) continue; // V020 reports it
+      if (PYTHON_DECORATORS.has(name)) continue; // A003 reports it
+      const near = facts.suggest('@GDScript', name);
+      ctx.report(rule, {
+        s: a.s, e: a.s + name.length,
+        message: `${tick(name)} is not a Godot annotation in any version.${near.length ? ` Did you mean ${near.map(tick).join(', ')}?` : ''}`,
+        fix: { tier: 'review', note: near.length ? `Did you mean ${near.map(tick).join(', ')}?` : 'Check the list of annotations in the GDScript reference.' },
+        facts: { symbol: name, suggestions: near },
+        docs: [`https://docs.godotengine.org/en/${facts.target.minor}/classes/class_%40gdscript.html`],
+      });
+    }
+  },
+});

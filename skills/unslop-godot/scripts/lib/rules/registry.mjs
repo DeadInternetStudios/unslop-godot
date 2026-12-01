@@ -1,0 +1,47 @@
+// Rules register themselves here. A rule is plain data plus one function:
+//
+//   defineRule({
+//     id: 'D002', family: 'D', title: '...', severity: 'warning',
+//     confidence: 'high', tier: 'review', summary: '...', why: '...',
+//     check(ctx) { ctx.report(rule, { node, message, fix }) },
+//   });
+//
+// `severity` is error | warning | advisory (E / W / A in the catalog).
+// `tier` is auto | review | manual: who may apply the fix.
+// `confidence` is high | medium | context | judgment.
+
+const REGISTRY = new Map();
+
+const SEVERITIES = new Set(['error', 'warning', 'advisory']);
+const TIERS = new Set(['auto', 'review', 'manual', 'none']);
+const CONFIDENCE = new Set(['high', 'medium', 'context', 'judgment']);
+
+export function defineRule(def) {
+  for (const key of ['id', 'family', 'title', 'severity', 'confidence', 'tier', 'summary']) {
+    if (!def[key]) throw new Error(`rule ${def.id ?? '?'} is missing ${key}`);
+  }
+  if (!SEVERITIES.has(def.severity)) throw new Error(`rule ${def.id}: bad severity ${def.severity}`);
+  if (!TIERS.has(def.tier)) throw new Error(`rule ${def.id}: bad tier ${def.tier}`);
+  if (!CONFIDENCE.has(def.confidence)) throw new Error(`rule ${def.id}: bad confidence ${def.confidence}`);
+  if (typeof def.check !== 'function' && typeof def.checkProject !== 'function') throw new Error(`rule ${def.id} has no check`);
+  if (REGISTRY.has(def.id)) throw new Error(`duplicate rule id ${def.id}`);
+  const rule = { slug: def.id.toLowerCase(), languages: ['gdscript'], scope: 'script', ...def };
+  REGISTRY.set(rule.id, rule);
+  return rule;
+}
+
+export function allRules() {
+  return [...REGISTRY.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+}
+
+export function getRule(id) {
+  return REGISTRY.get(id) ?? null;
+}
+
+/** Match a rule id against a pattern such as "V010", "V*", or "D00?". */
+export function idMatches(pattern, id) {
+  if (pattern === id) return true;
+  if (!/[*?]/.test(pattern)) return false;
+  const re = new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+  return re.test(id);
+}

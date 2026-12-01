@@ -2,7 +2,7 @@
   "schema": 1,
   "source": "https://github.com/godotengine/godot",
   "generator": "tools/build-facts.mjs",
-  "generatorCommit": "a71b190",
+  "generatorHash": "55a8fc70f598",
   "versions": [
     {
       "id": "4.0",

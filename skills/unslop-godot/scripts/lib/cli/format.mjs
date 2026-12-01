@@ -1,0 +1,107 @@
+// How findings read on a terminal.
+//
+// The shape is an inspection sheet: where the defect is, what is wrong in plain words,
+// the line of code, the exact fix, and (once per rule) what the player or the editor
+// would see. Errors and warnings are shown in full. Advisories are one line each, after
+// them, because they are things to know and not things that break.
+
+function color(enabled) {
+  const wrap = (code) => (s) => (enabled ? `\u001b[${code}m${s}\u001b[0m` : s);
+  return { red: wrap(31), yellow: wrap(33), cyan: wrap(36), dim: wrap(2), bold: wrap(1), green: wrap(32) };
+}
+
+export function useColor(stream, opts = {}) {
+  if (opts.no_color || process.env.NO_COLOR) return false;
+  if (opts.color) return true;
+  return !!stream.isTTY;
+}
+
+export function pluralize(n, one, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+const CONFIDENCE_WORD = { medium: 'likely', low: 'unsure' };
+
+/** How many findings each fix tier covers, for the "next" lines. */
+export function fixCounts(findings) {
+  const out = { auto: 0, review: 0, manual: 0, none: 0 };
+  for (const f of findings) {
+    if (!f.fix) out.none++;
+    else if (f.fix.tier === 'auto' && f.fix.edits?.length) out.auto++;
+    else if (f.fix.tier === 'manual') out.manual++;
+    else out.review++;
+  }
+  return out;
+}
+
+export function summaryParts(findings) {
+  const counts = { error: 0, warning: 0, advisory: 0 };
+  for (const f of findings) counts[f.severity]++;
+  const parts = [];
+  if (counts.error) parts.push(pluralize(counts.error, 'error'));
+  if (counts.warning) parts.push(pluralize(counts.warning, 'warning'));
+  if (counts.advisory) parts.push(pluralize(counts.advisory, 'advisory', 'advisories'));
+  return { counts, text: findings.length ? `${pluralize(findings.length, 'finding')} (${parts.join(', ')})` : 'no findings' };
+}
+
+/**
+ * @param result      what scanProject returned
+ * @param ctx         { targetLabel, targetNote, command } where `command` is how to call the tool again
+ * @param options     { colorize, verbose, short }
+ */
+export function formatText(result, ctx, { colorize = false, verbose = false, short = false } = {}) {
+  const c = color(colorize);
+  const lines = [];
+  if (short) {
+    for (const f of result.findings) lines.push(`${f.file}:${f.line}:${f.col}: ${f.severity} ${f.id} ${f.message}`);
+    return lines.join('\n');
+  }
+
+  lines.push(c.dim(`Checking against Godot ${ctx.targetLabel}${ctx.targetNote ? ` ${ctx.targetNote}` : ''}.`));
+  lines.push('');
+
+  const loud = result.findings.filter((f) => f.severity !== 'advisory');
+  const quiet = result.findings.filter((f) => f.severity === 'advisory');
+  const explained = new Set();
+  const pad = ' '.repeat(8);
+
+  const byFile = new Map();
+  for (const f of loud) {
+    if (!byFile.has(f.file)) byFile.set(f.file, []);
+    byFile.get(f.file).push(f);
+  }
+  for (const [file, list] of byFile) {
+    lines.push(c.bold(file));
+    for (const f of list) {
+      const sev = f.severity === 'error' ? c.red('error  ') : c.yellow('warning');
+      const where = `${f.line}:${f.col}`.padEnd(7);
+      const word = CONFIDENCE_WORD[f.confidence];
+      const conf = word ? c.dim(` (${word})`) : '';
+      lines.push(`  ${c.dim(where)} ${sev} ${c.bold(f.id)}  ${f.message}${conf}`);
+      if (f.evidence) lines.push(`  ${pad} ${c.dim(f.evidence)}`);
+      if (f.fix?.note) lines.push(`  ${pad} ${c.green('fix')} ${c.dim(`[${f.fix.tier}]`)} ${f.fix.note}`);
+      if (f.why && (verbose || !explained.has(f.id))) {
+        lines.push(`  ${pad} ${c.dim(`why: ${f.why}`)}`);
+        explained.add(f.id);
+      }
+    }
+    lines.push('');
+  }
+
+  if (quiet.length) {
+    lines.push(c.bold(`Worth knowing (${quiet.length})`));
+    for (const f of quiet) lines.push(`  ${c.dim(`${f.file}:${f.line}`)}  ${c.cyan(f.id)}  ${f.message}`);
+    lines.push('');
+  }
+
+  const { text } = summaryParts(result.findings);
+  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
+
+  const fixes = fixCounts(result.findings);
+  const call = ctx.command ?? 'unslop-godot';
+  const these = (n) => (n === 1 ? 'is' : 'are');
+  if (fixes.auto) lines.push(`${pluralize(fixes.auto, 'fix', 'fixes')} ${these(fixes.auto)} safe to apply on their own: ${c.cyan(`${call} fix --dry-run`)} previews the change.`);
+  if (fixes.review) lines.push(`${fixes.review} more need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
+  if (fixes.manual) lines.push(`${fixes.manual} need${fixes.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  return lines.join('\n');
+}

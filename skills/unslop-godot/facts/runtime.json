@@ -1,0 +1,288 @@
+{
+ "schema": 1,
+ "engine": "4.7.2.stable.official.ed1daf0bf",
+ "version": "4.7.2",
+ "hidden": {
+  "AnimationNode": {
+   "p": [
+    "filters"
+   ]
+  },
+  "AnimationNodeBlendSpace2D": {
+   "p": [
+    "triangles"
+   ]
+  },
+  "AudioStreamPlaylist": {
+   "p": [
+    "stream_0",
+    "stream_1",
+    "stream_10",
+    "stream_11",
+    "stream_12",
+    "stream_13",
+    "stream_14",
+    "stream_15",
+    "stream_16",
+    "stream_17",
+    "stream_18",
+    "stream_19",
+    "stream_2",
+    "stream_20",
+    "stream_21",
+    "stream_22",
+    "stream_23",
+    "stream_24",
+    "stream_25",
+    "stream_26",
+    "stream_27",
+    "stream_28",
+    "stream_29",
+    "stream_3",
+    "stream_30",
+    "stream_31",
+    "stream_32",
+    "stream_33",
+    "stream_34",
+    "stream_35",
+    "stream_36",
+    "stream_37",
+    "stream_38",
+    "stream_39",
+    "stream_4",
+    "stream_40",
+    "stream_41",
+    "stream_42",
+    "stream_43",
+    "stream_44",
+    "stream_45",
+    "stream_46",
+    "stream_47",
+    "stream_48",
+    "stream_49",
+    "stream_5",
+    "stream_50",
+    "stream_51",
+    "stream_52",
+    "stream_53",
+    "stream_54",
+    "stream_55",
+    "stream_56",
+    "stream_57",
+    "stream_58",
+    "stream_59",
+    "stream_6",
+    "stream_60",
+    "stream_61",
+    "stream_62",
+    "stream_63",
+    "stream_7",
+    "stream_8",
+    "stream_9"
+   ]
+  },
+  "AudioStreamRandomizer": {
+   "p": [
+    "streams"
+   ]
+  },
+  "BitMap": {
+   "p": [
+    "data"
+   ]
+  },
+  "BoneMap": {
+   "p": [
+    "bonemap"
+   ]
+  },
+  "ConcavePolygonShape3D": {
+   "p": [
+    "data"
+   ]
+  },
+  "Control": {
+   "p": [
+    "anchors_preset",
+    "layout_mode"
+   ]
+  },
+  "ImageTexture": {
+   "p": [
+    "image"
+   ]
+  },
+  "LightmapGIData": {
+   "p": [
+    "light_textures",
+    "probe_data",
+    "user_data",
+    "uses_spherical_harmonics"
+   ]
+  },
+  "NavigationMesh": {
+   "p": [
+    "polygons"
+   ]
+  },
+  "NavigationPolygon": {
+   "p": [
+    "outlines",
+    "polygons"
+   ]
+  },
+  "ParticleProcessMaterial": {
+   "p": [
+    "angle",
+    "angular_velocity",
+    "anim_offset",
+    "anim_speed",
+    "damping",
+    "directional_velocity",
+    "hue_variation",
+    "initial_velocity",
+    "linear_accel",
+    "orbit_velocity",
+    "radial_accel",
+    "radial_velocity",
+    "scale",
+    "scale_over_velocity",
+    "tangential_accel",
+    "turbulence_influence",
+    "turbulence_initial_displacement"
+   ]
+  },
+  "Polygon2D": {
+   "p": [
+    "bones"
+   ]
+  },
+  "PolygonPathFinder": {
+   "p": [
+    "data"
+   ]
+  },
+  "ResourcePreloader": {
+   "p": [
+    "resources"
+   ]
+  },
+  "SpriteFrames": {
+   "p": [
+    "animations"
+   ]
+  },
+  "TileMap": {
+   "p": [
+    "layers"
+   ]
+  },
+  "TileSet": {
+   "p": [
+    "custom_data_layers",
+    "navigation_layers",
+    "occlusion_layers",
+    "physics_layers",
+    "terrain_sets"
+   ]
+  },
+  "Translation": {
+   "p": [
+    "messages"
+   ]
+  },
+  "VisualShaderNode": {
+   "p": [
+    "expanded_output_ports"
+   ]
+  },
+  "VisualShaderNodeCustom": {
+   "p": [
+    "initialized",
+    "properties"
+   ]
+  },
+  "VisualShaderNodeParameterRef": {
+   "p": [
+    "param_type"
+   ]
+  },
+  "VisualShaderNodeReroute": {
+   "p": [
+    "port_type"
+   ]
+  },
+  "VisualShaderNodeVec4Constant": {
+   "p": [
+    "constant_v4"
+   ]
+  }
+ },
+ "compat": {
+  "AnimationPlayer": [
+   "playback_active",
+   "playback_process_mode"
+  ],
+  "BoxShape3D": [
+   "extents"
+  ],
+  "Decal": [
+   "extents"
+  ],
+  "FogVolume": [
+   "extents"
+  ],
+  "GPUParticlesAttractorBox3D": [
+   "extents"
+  ],
+  "GPUParticlesAttractorVectorField3D": [
+   "extents"
+  ],
+  "GPUParticlesCollisionBox3D": [
+   "extents"
+  ],
+  "GPUParticlesCollisionHeightField3D": [
+   "extents"
+  ],
+  "GPUParticlesCollisionSDF3D": [
+   "extents"
+  ],
+  "NavigationAgent2D": [
+   "target_location",
+   "time_horizon"
+  ],
+  "NavigationAgent3D": [
+   "agent_height_offset",
+   "target_location",
+   "time_horizon"
+  ],
+  "NavigationRegion2D": [
+   "navpoly"
+  ],
+  "NavigationRegion3D": [
+   "navmesh"
+  ],
+  "Polygon2D": [
+   "bones"
+  ],
+  "RectangleShape2D": [
+   "extents"
+  ],
+  "ReflectionProbe": [
+   "extents"
+  ],
+  "SpringBoneSimulator3D": [
+   "get_gravity_vector",
+   "set_gravity_vector"
+  ],
+  "TileMap": [
+   "cell_quadrant_size"
+  ],
+  "VoxelGI": [
+   "extents"
+  ]
+ },
+ "skipped": [
+  "ProjectSettings"
+ ]
+}

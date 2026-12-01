@@ -10,9 +10,8 @@
 // version list, so gaps (removed, later re-added) and members that move to a
 // base class stay visible.
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -69,8 +68,16 @@ function minorOf(label) {
   return label.split('.').slice(0, 2).join('.');
 }
 
-function git(cwd, args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+/**
+ * Hash of the generator's own files. The manifest carries it instead of a git commit, so
+ * rebuilding the facts after any unrelated commit gives the same bytes, and editing the
+ * generator without rebuilding is visible.
+ */
+export function generatorHash() {
+  const files = ['tools/build-facts.mjs', ...readdirSync(join(ROOT, 'tools', 'lib')).sort().map((f) => `tools/lib/${f}`)];
+  const h = createHash('sha256');
+  for (const f of files) h.update(f).update('\0').update(readFileSync(join(ROOT, f)));
+  return h.digest('hex').slice(0, 12);
 }
 
 function parseArgs(argv) {
@@ -154,13 +161,11 @@ function main() {
   mkdirSync(opts.out, { recursive: true });
   writeFileSync(join(opts.out, 'symbols.json.gz'), gz);
 
-  let generator = 'unknown';
-  try { generator = git(ROOT, ['rev-parse', '--short', 'HEAD']); } catch { /* not a repo yet */ }
   const manifest = {
     schema: 1,
     source: 'https://github.com/godotengine/godot',
     generator: 'tools/build-facts.mjs',
-    generatorCommit: generator,
+    generatorHash: generatorHash(),
     versions: built.versions,
     sourceCommits: built.sourceCommits,
     counts: built.counts,

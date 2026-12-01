@@ -404,7 +404,7 @@ class Parser {
     if (this.isOp(',')) { this.next(); legacyIcon = this.accept('str'); } // Godot 3: class_name Foo, "icon.png"
     let extendsTarget = null;
     if (this.accept('kw', 'extends')) extendsTarget = this.parseExtendsTarget();
-    return this.node('ClassNameDecl', t, { name: name.v, nameTok: name, extends: extendsTarget, legacyIcon: legacyIcon?.content });
+    return this.node('ClassNameDecl', t, { name: name.v, nameTok: name, extends: extendsTarget, legacyIcon: legacyIcon?.content, legacyIconTok: legacyIcon ?? null });
   }
 
   parseClass() {

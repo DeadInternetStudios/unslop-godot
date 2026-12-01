@@ -61,6 +61,28 @@ export function replacementsFromNote(note) {
   return out;
 }
 
+/**
+ * A deprecation note as plain words. The class reference writes BBCode ("Use [method foo]
+ * instead."); a person reading a terminal wants "Use foo() instead." The first sentence is
+ * enough: the long ones explain editor clicks that the rest of the report already covers.
+ */
+export function plainNote(note, { max = 160 } = {}) {
+  if (!note) return '';
+  let text = note
+    .replace(/\[(?:method|constructor)\s+([^\]\s]+)\]/g, '$1()')
+    .replace(/\[(?:member|signal|constant|enum|annotation|theme_item|param|operator)\s+([^\]\s]+)\]/g, '$1')
+    .replace(/\[url(?:=[^\]]*)?\]([^[]*)\[\/url\]/g, '$1')
+    .replace(/\[br\]/g, ' ')
+    .replace(/\[\/?(?:code|codeblock|codeblocks|b|i|u|s|kbd|center|gdscript|csharp|lang=\w+)\]/g, '')
+    .replace(/\[([A-Za-z_@][A-Za-z0-9_@.]*)\]/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const end = text.search(/[.!?](\s|$)/);
+  if (end !== -1) text = text.slice(0, end + 1);
+  if (text.length > max) text = `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+  return text;
+}
+
 function editDistance(a, b) {
   if (a === b) return 0;
   const m = a.length;
@@ -80,6 +102,15 @@ function editDistance(a, b) {
   return prev[n];
 }
 
+const SHARED = new WeakMap(); // parsed data -> caches that do not depend on the target version
+const LOADED = new Map(); // facts file -> parsed data
+
+function sharedFor(data) {
+  let s = SHARED.get(data);
+  if (!s) SHARED.set(data, (s = { accessors: new Map(), chains: new Map(), members: null, enums: new Map() }));
+  return s;
+}
+
 export class Facts {
   /**
    * @param data the parsed symbols file
@@ -89,8 +120,9 @@ export class Facts {
     this.data = data;
     this.versions = data.versions;
     this.classes = data.classes;
-    this._accessors = new Map();
-    this._chains = new Map();
+    this._shared = sharedFor(data);
+    this._accessors = this._shared.accessors;
+    this._chains = this._shared.chains;
     const last = this.versions.length - 1;
     if (!target) {
       this.target = { label: this.versions[last].id, index: last, minor: this.versions[last].minor, known: true };
@@ -114,10 +146,18 @@ export class Facts {
     }
   }
 
-  static load({ dir = DEFAULT_FACTS_DIR, target } = {}) {
+  /** `overlay: false` loads the class reference alone, without the engine-measured members. */
+  static load({ dir = DEFAULT_FACTS_DIR, target, overlay = true } = {}) {
     const file = join(dir, 'symbols.json.gz');
-    if (!existsSync(file)) throw new Error(`facts not found at ${file}; run: node tools/build-facts.mjs`);
-    const data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+    let data = LOADED.get(file);
+    if (!data) {
+      if (!existsSync(file)) throw new Error(`facts not found at ${file}; run: node tools/build-facts.mjs`);
+      data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+      const runtime = join(dir, 'runtime.json');
+      data.runtime = existsSync(runtime) ? JSON.parse(readFileSync(runtime, 'utf8')) : null;
+      LOADED.set(file, data);
+    }
+    if (!overlay && data.runtime) return new Facts({ ...data, runtime: null }, target);
     return new Facts(data, target);
   }
 
@@ -194,7 +234,7 @@ export class Facts {
         for (const acc of [v[1], v[2]]) {
           if (!acc) continue;
           perClass ??= new Map();
-          if (!perClass.has(acc)) perClass.set(acc, { property: prop, role: acc === v[1] ? 'setter' : 'getter', type: v[0] });
+          if (!perClass.has(acc)) perClass.set(acc, { property: prop, role: acc === v[1] ? 'setter' : 'getter', type: v[0], deprecated: v[4] || undefined });
         }
       }
       if (perClass) table.set(cls, perClass);
@@ -215,16 +255,109 @@ export class Facts {
       if (!this.hasClass(owner, idx)) continue;
       for (const kind of kinds) {
         const entry = this._own(owner, kind, member, idx);
-        if (entry) return { owner, kind, ...entry };
+        if (entry) return { owner, kind, name: member, ...entry };
       }
       if (kinds.includes('method')) {
         const acc = this._accessorTable(idx).get(owner)?.get(member);
         if (acc) {
-          return { owner, kind: 'method', via: 'property', property: acc.property, role: acc.role, returns: acc.role === 'getter' ? acc.type : 'void', params: acc.role === 'setter' ? [{ name: 'value', type: acc.type }] : [], flags: '' };
+          return { owner, kind: 'method', name: member, via: 'property', property: acc.property, role: acc.role, returns: acc.role === 'getter' ? acc.type : 'void', params: acc.role === 'setter' ? [{ name: 'value', type: acc.type }] : [], flags: '', deprecated: acc.deprecated };
         }
+      }
+      const live = this._runtimeMember(owner, member, kinds);
+      if (live) return { owner, name: member, ...live };
+      if (kinds.includes('property')) {
+        // The class reference leaves out some stored properties (NavigationPolygon.vertices);
+        // a getter and a setter next to the name say the property exists.
+        const implicit = this._implicitProperty(owner, member, idx);
+        if (implicit) return { owner, kind: 'property', name: member, ...implicit };
       }
     }
     return null;
+  }
+
+  /**
+   * Members the real engine has that the class reference does not list (facts/runtime.json,
+   * measured on one engine build): stored properties, and names kept for old projects.
+   */
+  _runtimeMember(owner, member, kinds) {
+    const rt = this.data.runtime;
+    if (!rt) return null;
+    const hidden = rt.hidden[owner];
+    if (hidden) {
+      if (hidden.p?.includes(member) && kinds.includes('property')) return { kind: 'property', type: 'Variant', hidden: true };
+      if (hidden.m?.includes(member) && kinds.includes('method')) return { kind: 'method', returns: 'Variant', params: [], flags: '', hidden: true };
+      if (hidden.s?.includes(member) && kinds.includes('signal')) return { kind: 'signal', params: [], hidden: true };
+    }
+    if (rt.compat[owner]?.includes(member)) {
+      const kind = kinds.includes('property') ? 'property' : kinds[0];
+      return { kind, type: 'Variant', returns: 'Variant', params: [], flags: '', compat: true, deprecated: 'The engine still accepts this for old projects, but the class reference no longer lists it.' };
+    }
+    return null;
+  }
+
+  /** A property the reference does not list, but whose accessor methods it does. */
+  _implicitProperty(owner, member, idx) {
+    const getter = this._own(owner, 'method', `get_${member}`, idx) ?? this._own(owner, 'method', `is_${member}`, idx);
+    const setter = this._own(owner, 'method', `set_${member}`, idx);
+    if (!setter || !getter) return null;
+    return { type: getter.returns ?? 'Variant', implicit: true, via: 'accessors' };
+  }
+
+  /** member name -> [{ cls, bucket, runs }] across every class and version (built once). */
+  _memberIndex() {
+    if (this._shared.members) return this._shared.members;
+    const index = new Map();
+    for (const [cls, rec] of Object.entries(this.classes)) {
+      for (const bucket of ['m', 'p', 's', 'c', 'a']) {
+        if (!rec[bucket]) continue;
+        for (const [name, runs] of Object.entries(rec[bucket])) {
+          let list = index.get(name);
+          if (!list) index.set(name, (list = []));
+          list.push({ cls, bucket, runs });
+        }
+      }
+    }
+    this._shared.members = index;
+    return index;
+  }
+
+  /** Classes that declare (or, for setters and getters, expose) a member of this name at a version. */
+  classesWithMember(name, idx = this.index) {
+    const out = new Set();
+    for (const { cls, runs } of this._memberIndex().get(name) ?? []) {
+      if (runAt(runs, idx) !== undefined && runAt(this.classes[cls].r, idx) !== undefined) out.add(cls);
+    }
+    for (const [cls, perClass] of this._accessorTable(idx)) if (perClass.has(name)) out.add(cls);
+    for (const cls of this._runtimeClassesWith(name)) if (runAt(this.classes[cls]?.r, idx) !== undefined) out.add(cls);
+    return [...out];
+  }
+
+  /** Classes the engine probe found `name` on (hidden or kept for old projects). */
+  _runtimeClassesWith(name) {
+    const rt = this.data.runtime;
+    if (!rt) return [];
+    const out = [];
+    for (const [cls, h] of Object.entries(rt.hidden)) if (h.p?.includes(name) || h.m?.includes(name) || h.s?.includes(name)) out.push(cls);
+    for (const [cls, names] of Object.entries(rt.compat)) if (names.includes(name)) out.push(cls);
+    return out;
+  }
+
+  /** True when some class has a member of this name at the version. */
+  memberExists(name, idx = this.index) {
+    for (const { cls, runs } of this._memberIndex().get(name) ?? []) {
+      if (runAt(runs, idx) !== undefined && runAt(this.classes[cls].r, idx) !== undefined) return true;
+    }
+    for (const perClass of this._accessorTable(idx).values()) if (perClass.has(name)) return true;
+    return this._runtimeClassesWith(name).length > 0;
+  }
+
+  /** True when the name is a member somewhere in any version we know. */
+  memberKnown(name) {
+    if (this._memberIndex().has(name)) return true;
+    for (let idx = 0; idx < this.versions.length; idx++) {
+      for (const perClass of this._accessorTable(idx).values()) if (perClass.has(name)) return true;
+    }
+    return false;
   }
 
   /** Names a script could call or read on `className`: for "did you mean". */
@@ -264,8 +397,42 @@ export class Facts {
       if (!this.hasClass(owner, idx)) continue;
       for (const kind of ['method', 'constant', 'property']) {
         const entry = this._own(owner, kind, name, idx);
-        if (entry) return { owner, kind, ...entry };
+        if (entry) return { owner, kind, name, ...entry };
       }
+      if (this._enumNames(owner, idx).has(name)) return { owner, kind: 'enum', name };
+    }
+    return null;
+  }
+
+  /** Enum names a class declares (from its constants) at a version. */
+  _enumNames(cls, idx) {
+    const key = `${cls}:${idx}`;
+    let names = this._shared.enums.get(key);
+    if (names) return names;
+    names = new Set();
+    const rec = this.classes[cls];
+    if (rec?.c) {
+      for (const runs of Object.values(rec.c)) {
+        const v = runAt(runs, idx);
+        if (v && v[1]) names.add(String(v[1]).split('.').pop());
+      }
+    }
+    this._shared.enums.set(key, names);
+    return names;
+  }
+
+  /** Is `name` an enum of `className` (or of a base class) at the version? Global enums use `@GlobalScope`. */
+  hasEnum(className, name, idx = this.index) {
+    for (const owner of [className, ...this.ancestors(className, idx)]) {
+      if (this._enumNames(owner, idx).has(name)) return true;
+    }
+    return false;
+  }
+
+  /** The class that declares enum `name`, looking through the bases of `className`; null when none does. */
+  enumOwner(className, name, idx = this.index) {
+    for (const owner of [className, ...this.ancestors(className, idx)]) {
+      if (this._enumNames(owner, idx).has(name)) return owner;
     }
     return null;
   }
@@ -301,6 +468,8 @@ export class Facts {
     const last = present.lastIndexOf(true);
     const out = { symbol, known: first !== -1, presentAtTarget: rows[this.index] !== null };
     if (first === -1) return out;
+    out.firstIndex = first;
+    out.lastIndex = last;
     out.kind = rows[last].kind;
     out.addedIn = this.versionLabel(first);
     if (last < this.versions.length - 1) {
@@ -332,7 +501,7 @@ export class Facts {
     parts.push(h.presentAtTarget ? `${symbol}: exists in Godot ${this.target.label}` : `${symbol}: does not exist in Godot ${this.target.label}`);
     parts.push(`added in ${h.addedIn}`);
     if (h.removedIn) parts.push(`removed in ${h.removedIn}`);
-    if (h.deprecatedIn) parts.push(`deprecated since ${h.deprecatedIn}${h.note ? `: ${h.note}` : ''}`);
+    if (h.deprecatedIn) parts.push(`deprecated since ${h.deprecatedIn}${h.note ? `: ${plainNote(h.note)}` : ''}`);
     return parts.join('; ');
   }
 }

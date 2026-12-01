@@ -1,0 +1,180 @@
+// Running rules over a project: annotate each script once, hand every rule a
+// context, collect findings, drop the ones the user suppressed.
+
+import { annotateFile } from '../analysis/infer.mjs';
+import { Resolver } from '../analysis/resolver.mjs';
+import { allRules, idMatches } from '../rules/registry.mjs';
+import { indexFile } from './index.mjs';
+import { parseSuppressions } from './suppress.mjs';
+
+const SEVERITY_ORDER = { error: 0, warning: 1, advisory: 2 };
+
+class FileContext {
+  constructor(scan, file) {
+    this.scan = scan;
+    this.file = file;
+    this.project = scan.project;
+    this.facts = scan.project.facts;
+    this.resolver = scan.resolver;
+    this.model = file.model;
+    this.ast = file.ast;
+    this.target = scan.project.facts.target;
+    this.index = indexFile(file);
+  }
+
+  nodes(type) {
+    return this.index.byType.get(type) ?? [];
+  }
+
+  /** Every string, StringName and NodePath value in the file: `has_method("x")` guards a later `obj.x()`. */
+  get literals() {
+    if (!this._literals) {
+      this._literals = new Set();
+      for (const n of this.nodes('Literal')) {
+        if (n.kind === 'string' || n.kind === 'stringname' || n.kind === 'nodepath') this._literals.add(n.value);
+      }
+    }
+    return this._literals;
+  }
+
+  /** Source text of a node or {s, e} range. */
+  text(range) {
+    return this.file.src.slice(range.s, range.e);
+  }
+
+  /**
+   * Record a finding. Give `node` (any AST node or token with s/e) or explicit `s`/`e`.
+   * `fix` is { tier?, note?, edits?: [{ s, e, text }] }.
+   */
+  report(rule, data) {
+    const s = data.s ?? data.node?.s ?? 0;
+    const e = data.e ?? data.node?.e ?? s;
+    const start = this.file.position(s);
+    const end = this.file.position(Math.max(s, e));
+    const finding = {
+      id: rule.id,
+      family: rule.family,
+      title: rule.title,
+      severity: data.severity ?? rule.severity,
+      confidence: data.confidence ?? rule.confidence,
+      file: this.file.rel,
+      line: start.line,
+      col: start.col,
+      endLine: end.line,
+      endCol: end.col,
+      evidence: this.file.lineText(start.line).trim().slice(0, 200),
+      message: data.message,
+      why: data.why ?? rule.why,
+      fix: null,
+      target: this.target.label,
+    };
+    if (data.fix) {
+      const tier = data.fix.tier ?? rule.tier;
+      finding.fix = { tier, note: data.fix.note ?? null };
+      if (data.fix.edits?.length) {
+        finding.fix.edits = data.fix.edits.map((ed) => ({ start: ed.s, end: ed.e, text: ed.text }));
+        finding.fix.fileHash = this.file.hash;
+      }
+    } else if (rule.tier !== 'none') {
+      finding.fix = { tier: data.tier ?? (rule.tier === 'auto' ? 'review' : rule.tier), note: null };
+    }
+    if (data.facts) finding.facts = data.facts;
+    if (data.docs) finding.docs = data.docs;
+    this.scan.add(this.file, finding);
+    return finding;
+  }
+}
+
+export class Scan {
+  constructor(project, options = {}) {
+    this.project = project;
+    this.options = options;
+    this.resolver = new Resolver(project);
+    this.findings = [];
+    this.internalErrors = [];
+    this.suppressed = [];
+    this.unusedSuppressions = [];
+    this._seen = new Set();
+    this._suppress = new Map();
+  }
+
+  add(file, finding) {
+    const key = `${finding.id}|${finding.file}|${finding.line}|${finding.col}|${finding.message}`;
+    if (this._seen.has(key)) return;
+    this._seen.add(key);
+    let sup = this._suppress.get(file);
+    if (!sup) this._suppress.set(file, (sup = parseSuppressions(file)));
+    const hit = sup.match(finding.id, finding.line);
+    if (hit) {
+      this.suppressed.push({ ...finding, suppressedBy: hit });
+      return;
+    }
+    this.findings.push(finding);
+  }
+
+  /** A001 is the catch-all; when a specific rule already explains the same spot, say it once. */
+  dropSuperseded() {
+    const at = (f) => `${f.file}|${f.line}|${f.col}`;
+    const specific = new Set(this.findings.filter((f) => f.id !== 'A001').map(at));
+    this.findings = this.findings.filter((f) => f.id !== 'A001' || !specific.has(at(f)));
+  }
+
+  selectRules() {
+    const { only, skip } = this.options;
+    return allRules().filter((r) => {
+      if (only?.length && !only.some((p) => idMatches(p, r.id))) return false;
+      if (skip?.length && skip.some((p) => idMatches(p, r.id))) return false;
+      return true;
+    });
+  }
+
+  run() {
+    const rules = this.selectRules();
+    const fileRules = rules.filter((r) => typeof r.check === 'function');
+    const projectRules = rules.filter((r) => typeof r.checkProject === 'function');
+    const wanted = this.options.files ? new Set(this.options.files) : null;
+    let files = this.project.ownScripts();
+    if (wanted) files = files.filter((f) => wanted.has(f.rel));
+    const started = Date.now();
+    for (const file of files) {
+      try {
+        annotateFile(file, this.resolver);
+      } catch (err) {
+        this.internalErrors.push({ rule: 'annotate', file: file.rel, message: err.message, stack: err.stack });
+      }
+      const ctx = new FileContext(this, file);
+      for (const rule of fileRules) {
+        try {
+          rule.check(ctx, rule);
+        } catch (err) {
+          this.internalErrors.push({ rule: rule.id, file: file.rel, message: err.message, stack: err.stack });
+        }
+      }
+    }
+    for (const rule of projectRules) {
+      try {
+        rule.checkProject(this, rule, files);
+      } catch (err) {
+        this.internalErrors.push({ rule: rule.id, file: null, message: err.message, stack: err.stack });
+      }
+    }
+    this.dropSuperseded();
+    this.findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.col - b.col || SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.id.localeCompare(b.id));
+    for (const [file, sup] of this._suppress) {
+      for (const unused of sup.unused()) this.unusedSuppressions.push({ file: file.rel, ...unused });
+    }
+    return {
+      findings: this.findings,
+      suppressed: this.suppressed,
+      unusedSuppressions: this.unusedSuppressions,
+      internalErrors: this.internalErrors,
+      stats: { files: files.length, rules: rules.length, ms: Date.now() - started },
+    };
+  }
+}
+
+export function scanProject(project, options = {}) {
+  return new Scan(project, options).run();
+}
+
+export { FileContext };

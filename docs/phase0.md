@@ -1,0 +1,136 @@
+# Phase 0: what the class reference and the engine really do
+
+The spec had a list of things marked [VERIFY]. This file settles each one against the real thing: the class reference at every stable tag, and a real Godot binary. Where the spec was wrong or too coarse, it says so.
+
+Everything here can be run again. The facts rows are `npm test`. The engine rows were measured with the commands shown; a runner for all of them (`tools/phase0.mjs`) comes with the `check` command.
+
+Engine: Godot 4.7.2 official macOS build unless a row names another. Older builds (4.2.2, 4.4.1, 4.6.3, 4.8-rc1) are downloaded and run `--version`; the full matrix comes with the `check` command.
+
+## 1. The facts
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Does a generator that reads the real tags reproduce the spec's symbol counts? | Yes, to the symbol, for every minor from 4.0 to 4.7, and the deprecated counts too. | `tests/facts.test.mjs` |
+| How many releases? | 26 stable tags, 4.0 to 4.7.2, patch releases included. | `facts/manifest.json` |
+| How big? | 1.9 MB of JSON, 284 KB gzipped. The spec guessed 175 KB for names only; this file also holds parameter lists, return types, enum names, setters and getters. | `facts/manifest.json` |
+| Does the same input give the same bytes? | Yes. Two builds from the same cache have the same sha256. The manifest records a hash of the generator's own files, not a git commit, so unrelated commits do not change it. | `node tools/build-facts.mjs` twice |
+| Do the spec's 17 sample answers match? | 16 match. One is finer than the spec. | below |
+
+Symbols per stable release (classes, members, signals, constants, annotations):
+
+| Release | Symbols | Spec | Deprecated | Spec |
+|---|---|---|---|---|
+| 4.0 | 18,194 | 18,194 | 0 | 0 |
+| 4.1 | 18,645 | 18,645 | 0 | 0 |
+| 4.2 | 19,321 | 19,321 | 0 | 0 |
+| 4.3 | 20,767 | 20,767 | 189 | 189 |
+| 4.4 | 21,970 | 21,970 | 221 | 221 |
+| 4.5 | 23,001 | 23,001 | 240 | 240 |
+| 4.6 | 23,633 | 23,633 | 270 | 270 |
+| 4.7 | 24,402 | 24,402 | 480 | 480 |
+
+The one finer answer: the spec says `Node.is_node_ready` was added in 4.1. The facts say 4.0.3. It was backported to a patch release, and the spec only looked at minor tags. A project that says `4.0` is read as the newest 4.0.x, so the rule stays quiet there; a `--godot 4.0.1` run flags it.
+
+Other things the generator found that a list typed from memory would miss:
+
+- `deprecated="..."` attributes exist only from 4.3. Before that, deprecation has to come from the upgrade guides, and V012 does not claim anything for 4.0 to 4.2.
+- Members move to a base class between versions (`AnimationPlayer.animation_finished` moved to `AnimationMixer` in 4.2). Every lookup walks the inheritance of the version in question, so a move is not read as a removal.
+- A setter or getter name is a callable member (`set_visible`) even when the property is the documented name.
+- The class reference is not the whole engine. Probing a running 4.7.2 found 114 names on 25 classes that work but are not documented (stored properties the editor hides), and 24 compatibility names on 19 classes that still work after a rename. They are kept in `facts/runtime.json` and checked in. A compatibility name is reported as deprecated (V012), not as removed.
+
+## 2. The parser
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Does a hand-written parser read real GDScript? | 14,949 files and 1.09 million lines in 2.8 s (about 380,000 lines per second). Errors in 44 files, all under `.100x/ref` and `.100x/source` of one project, which hold reference dumps with a literal ellipsis in the code. Zero errors in any file that is part of a project. | `parse-all` run over the three demo corpora and 11 real projects |
+| What happens to Godot 3 code? | It parses into an `Unparsed` node that keeps its tokens, so `export (int) var x setget ...` still gets a finding instead of an error. | rule V002 |
+
+## 3. What the engine does
+
+Each row was run on 4.7.2.
+
+**`--check-only --script x.gd` exits 0 even when `x.gd` has parse errors.** The errors are on stderr:
+
+```
+SCRIPT ERROR: Parse Error: <message>
+          at: GDScript::reload (res://x.gd:12)
+```
+
+The exit code means nothing. The check reads stderr.
+
+**`--import` writes into the project.** It creates `.godot/` and a `.gd.uid` next to every script. A plain run of a small project (two scripts and a scene, no images) wrote nothing. A project with images needs the import first. So the engine only ever runs on a throw-away copy in a temp folder, and the original is never opened.
+
+**Script mode has no autoloads.** A script that names an autoload is told `Compile Error: Identifier not found: Name`, spelled right or not. The check drops these messages when the name is in `[autoload]` of `project.godot`, and says how many it dropped.
+
+**The engine does not find unknown members on a typed object.** `material.flags_unshaded = true` on a `StandardMaterial3D` loads, and fails when the line runs. The same for `collision.collider` (a `KinematicCollision2D`), `$Start.window_title` and `$States/Stagger.knockback_direction`. A running 4.7.2 answers `"flags_unshaded" in StandardMaterial3D.new()` with false for all four. This is the gap the scanner fills, and why the engine is an oracle for syntax, names and base classes and not for everything.
+
+**An engine callback with the wrong signature is a parse error.** Measured with 23 planted mistakes in five files: the scanner's T012 reports the same 23 lines and no other. What the engine accepts and refuses:
+
+| Declared | Result |
+|---|---|
+| fewer parameters than Godot passes (`func _process():`) | refused |
+| an extra required parameter (`func _ready(delta):`) | refused |
+| an extra parameter with a default (`func _physics_process(delta: float, extra: int = 0)`) | accepted |
+| a parameter of a wider type (`_unhandled_input(event: Object)`, `event: Resource`) | accepted |
+| a narrower or unrelated parameter type (`event: InputEventKey`, `event: Node`) | refused |
+| `int` for `float`, `String` for `StringName`, `Vector2i` for `Vector2` | refused: no implicit conversions |
+| a narrower return type (`-> Control` where Godot returns `Object`, `-> int` where it returns `Variant`) | accepted |
+| a different return type (`-> int` for `bool`, `-> Array` for `PackedStringArray`) | refused |
+| any return type other than `void` where Godot returns `void`, `Variant` included | refused |
+
+**Changing physics state in a physics signal is refused at run time.** Setting `area.monitoring = false` inside a `body_entered` handler prints `Function blocked during in/out signal. Use set_deferred("monitoring", true/false).` and `monitoring` keeps its old value. The spec's other wording ("Can't change this state while flushing queries") is not what 4.7.2 prints.
+
+**`--headless` does not stop every window.** A project with OpenXR enabled raised a native "OpenXR was requested but failed to start" alert on macOS, and the run waited for a click. With `--xr-mode off` the same project runs in 3.1 s instead of 11.7 s with nothing shown. Every engine run in this repo goes through one function that adds the flag (`SAFE_FLAGS`).
+
+**`override.cfg` injects an autoload and changes project settings.** Placing `override.cfg` in the project folder with an `[autoload]` entry started the autoload before the main scene, and `common/physics_ticks_per_second=120` took effect. Removing the file removed the autoload. This is how the probe adds its recorder without touching the user's `project.godot`.
+
+**`--fixed-fps` and `--quit-after` make a run deterministic.** `--fixed-fps 30 --quit-after 60` ran 60 process frames with a delta of 1/30 and 119 physics frames at 60 ticks (239 at 120 ticks), in about a second of wall time. The first frame's delta is not 1/30 (it was 0.025), so the probe compares game-time checkpoints and not frame numbers.
+
+## 4. The scanner against the engine
+
+The engine and the scanner were compared on the 132 projects of the official demo repository (`master` branch) on a 4.7.2 engine. Both read the same copy.
+
+| | Count |
+|---|---|
+| Errors the engine printed | 133 |
+| Errors the scanner also reported (ten calls to `Input` functions newer than 4.7.2, one plugin class, one call to a function the node does not have) | 12 |
+| Engine errors the scanner did not report | 121 |
+| of which: a file the sparse copy does not have (`Preload file ... does not exist`, the errors that follow from it) | 75 |
+| of which: an autoload name (script mode does not start autoloads) | 35 |
+| of which: a class that comes from the Android billing plugin | 11 |
+| Scanner errors the engine did not report | 4 |
+
+Nothing the engine reports was missed for a reason other than the environment. The 35 autoload messages are now dropped by the check. The 75 asset messages are the sparse copy (text files only); in a real project they are real errors and a rule (R012) reports them.
+
+The four scanner-only findings are real bugs in the official demos, found by reading the code and confirmed by asking the engine whether the member exists: `KinematicCollision2D.collider` (Godot 3 property; 4.x has `get_collider()`), `StandardMaterial3D.flags_unshaded` (4.x: `shading_mode`), `window_title` on a dialog (4.x: `title`) and a property that no script declares. One sits in a branch that only runs on web. The engine cannot see any of them until the line runs.
+
+## 5. Where the spec was wrong or too coarse
+
+| Spec | Measured |
+|---|---|
+| `--check-only` signals failure | It exits 0; the errors are on stderr. |
+| An injected autoload or `override.cfg` is untested | Works, and is how the probe records. |
+| Physics change message "Can't change this state while flushing queries" | 4.7.2 prints "Function blocked during in/out signal." |
+| Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.7.2 facts come from the tags. 4.8 has no tag in the engine repository; it is built from the `godot-builds` release (see section 6). |
+| `Node.is_node_ready` added in 4.1 | Added in 4.0.3. |
+| The index is about 175 KB | 284 KB with signatures, which the checks need. |
+| `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on. |
+
+## 6. Engines downloaded for the matrix
+
+| Version | Version string | Commit matches the tag in the facts |
+|---|---|---|
+| 4.2.2 | `4.2.2.stable.official.15073afe3` | yes |
+| 4.4.1 | `4.4.1.stable.official.49a5bc7b6` | yes |
+| 4.6.3 | `4.6.3.stable.official.7d41c59c4` | no: the tag `4.6.3-stable` is `35e80b3a8`, and `7d41c59c4` is not in the public repository |
+| 4.7.2 | `4.7.2.stable.official.ed1daf0bf` | yes |
+| 4.8-rc1 (arm64) | `4.8.rc1.official.7c97c2977` | built from the `godot-builds` release; no tag |
+
+All four older builds know `--xr-mode`. The 4.6.3 commit difference is why the engine matrix compares each binary's own class list (`--dump-extension-api`) with the facts for its version before it is trusted.
+
+## 7. Not settled yet
+
+- Behaviour of `--check-only` and the messages above on 4.2.2, 4.4.1, 4.6.3 and 4.8-rc1.
+- The message table (engine text to rule ID) beyond the signature and name messages above.
+- The 4.8 overlay: probing the 4.8-rc1 binary for what 4.7.2 facts lack.
+- Whether the editor-only class heuristic in the facts agrees with `--dump-extension-api` on every version.

@@ -1,0 +1,67 @@
+// Command line entry. Each command returns an exit code.
+
+import { findProjectRoot } from '../project/project.mjs';
+import { fix } from './commands/fix.mjs';
+import { rules } from './commands/rules.mjs';
+import { scan } from './commands/scan.mjs';
+import { packageVersion } from './context.mjs';
+
+export { invocation, packageVersion } from './context.mjs';
+
+const HELP = `unslop-godot ${packageVersion()}
+
+unslop-godot fixes Godot code. It does not write new features.
+It finds the mistakes AI assistants make in Godot 4 projects, says why each one
+breaks, and shows the exact change.
+
+Usage: unslop-godot [command] [options]
+
+Run it with no command inside a Godot project to scan the project and preview the
+safe fixes.
+
+Commands:
+  scan [path]       Check a Godot project (default: the current folder)
+  fix [path]        Show the safe fixes as a diff (--dry-run), then apply them
+  rules             List every rule
+  version           Print the version
+
+Options for scan and fix:
+  --godot <ver>     Target Godot version (default: the one in project.godot)
+  --only <ids>      Run only these rules (V010, V*, D00?), comma separated
+  --skip <ids>      Skip these rules
+  --tier <name>     fix: auto (default) or review, which adds the fixes that need a look
+  --dry-run         fix: print the diff and change nothing
+  --json            scan: machine-readable output
+  --verbose         scan: say why on every finding, not once per rule
+  --short           scan: one line per finding, file:line:col: severity ID message
+  --preview         scan: also show the diff of the safe fixes
+  --no-color        Plain text
+`;
+
+const HELP_WORDS = new Set(['help', '--help', '-h']);
+const VERSION_WORDS = new Set(['version', '--version', '-v']);
+
+export async function main(argv) {
+  const [command, ...rest] = argv;
+  if (HELP_WORDS.has(command)) {
+    process.stdout.write(HELP);
+    return 0;
+  }
+  if (VERSION_WORDS.has(command)) {
+    process.stdout.write(`${packageVersion()}\n`);
+    return 0;
+  }
+  if (!command || command.startsWith('-')) {
+    if (findProjectRoot(process.cwd())) return scan(argv, { preview: true });
+    process.stdout.write(HELP);
+    return 0;
+  }
+  switch (command) {
+    case 'scan': return scan(rest);
+    case 'fix': return fix(rest);
+    case 'rules': return rules(rest);
+    default:
+      process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);
+      return 2;
+  }
+}
