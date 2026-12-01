@@ -7,6 +7,7 @@ import './a-bleed.mjs';
 import './a-casing.mjs';
 import './a-calls.mjs';
 import './d-delta.mjs';
+import './d-frame.mjs';
 import './r-runtime.mjs';
 import './t-typing.mjs';
 import './t-infer.mjs';

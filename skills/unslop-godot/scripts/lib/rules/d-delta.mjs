@@ -8,74 +8,8 @@
 //   lerp(a, b, speed * delta)                              an accepted approximation
 
 import { defineRule } from './registry.mjs';
-import { calleeOf, isNumberLiteral, isVectorLiteral, mentionsName, PROCESS_FUNCS, some } from './util.mjs';
-
-const tick = (s) => `\`${s}\``;
-
-/** The name this frame callback gives its time step, or null when it takes none. */
-function deltaName(fn) {
-  const p = fn.params[0];
-  return p ? p.name : null;
-}
-
-function mentionsDelta(expr, fn) {
-  const name = deltaName(fn);
-  return some(expr, (n) => (n.type === 'Name' && (n.name === 'delta' || n.name === name || /delta/i.test(n.name)))
-    || (n.type === 'Call' && calleeOf(n).name && /delta_time|delta/i.test(calleeOf(n).name)));
-}
-
-/** A condition that fires once per press or release, not once per frame. */
-function isOneShot(cond) {
-  return some(cond, (n) => (n.type === 'Name' || n.type === 'Attr') && /just_(pressed|released)|is_action_just/.test(n.name ?? '') || (n.type === 'Call' && /just_(pressed|released)/.test(calleeOf(n).name ?? '')));
-}
-
-function isSelfRef(e) {
-  return e.type === 'Self';
-}
-
-/** `velocity`, `velocity.x`, `self.velocity.y` -> the property chain, or null. */
-function chain(e) {
-  const parts = [];
-  let cur = e;
-  while (cur) {
-    if (cur.type === 'Attr') { parts.unshift(cur.name); cur = cur.obj; }
-    else if (cur.type === 'Name') { parts.unshift(cur.name); return parts; }
-    else if (isSelfRef(cur)) return parts;
-    else return null;
-  }
-  return null;
-}
-
-/** A local, parameter or loop variable is scratch space; only members persist from frame to frame. */
-function isScratch(e) {
-  let cur = e;
-  while (cur && cur.type === 'Attr') cur = cur.obj;
-  return cur?.type === 'Name' && ['local', 'param', 'for', 'match'].includes(cur._ref?.kind);
-}
-
-const AXES = new Set(['x', 'y', 'z', 'w']);
-
-function matchesProperty(target, names, { axis = true, subfields = [] } = {}) {
-  const c = chain(target);
-  if (!c || !c.length) return null;
-  const [head, ...rest] = c;
-  if (!names.includes(head)) return null;
-  if (rest.length === 0) return head;
-  if (rest.length === 1 && ((axis && AXES.has(rest[0])) || subfields.includes(rest[0]))) return `${head}.${rest[0]}`;
-  return null;
-}
-
-function flattenProduct(e, out = []) {
-  if (e.type === 'Binary' && (e.op === '*' || e.op === '/')) { flattenProduct(e.left, out); flattenProduct(e.right, out); return out; }
-  out.push(e);
-  return out;
-}
-
-function terms(e, out = []) {
-  if (e.type === 'Binary' && (e.op === '+' || e.op === '-')) { terms(e.left, out); terms(e.right, out); return out; }
-  out.push(e);
-  return out;
-}
+import { calleeOf, mentionsName, PROCESS_FUNCS, some } from './util.mjs';
+import { chain, constantStep, deltaName, flattenProduct, fmt, isOneShot, isScratch, isSelfRef, matchesProperty, mentionsDelta, numberValue, terms, tick } from './frame-util.mjs';
 
 // ---------------------------------------------------------------------------
 
@@ -136,29 +70,6 @@ defineRule({
 const MOTION_PROPS = ['position', 'global_position', 'rotation', 'rotation_degrees', 'global_rotation', 'global_rotation_degrees', 'scale', 'offset', 'scroll_offset', 'velocity'];
 const FADE_PROPS = ['modulate', 'self_modulate'];
 const MOVE_CALLS = new Set(['rotate', 'rotate_x', 'rotate_y', 'rotate_z', 'translate', 'global_translate', 'move_local_x', 'move_local_y', 'move_local_z', 'rotate_object_local']);
-
-function fmt(n) {
-  const v = Math.round(n * 1e6) / 1e6;
-  return Number.isInteger(v) ? String(v) : String(v);
-}
-
-function numberValue(e) {
-  if (e.type === 'Literal') return Number(e.raw.replace(/_/g, ''));
-  if (e.type === 'Unary' && e.op === '-') return -numberValue(e.arg);
-  if (e.type === 'Unary' && e.op === '+') return numberValue(e.arg);
-  return NaN;
-}
-
-/** A step that is the same every frame: a number, a vector of numbers, or a script constant holding one. */
-function constantStep(ctx, e) {
-  if (isNumberLiteral(e)) return { kind: 'number', value: numberValue(e) };
-  if (isVectorLiteral(e)) return { kind: 'vector' };
-  if (e.type === 'Name' && e._ref?.kind === 'member' && e._ref.hit.kind === 'const' && e._ref.hit.source === 'script') {
-    const init = e._ref.hit.node.init;
-    if (init && (isNumberLiteral(init) || isVectorLiteral(init))) return { kind: 'const' };
-  }
-  return null;
-}
 
 defineRule({
   id: 'D001',
