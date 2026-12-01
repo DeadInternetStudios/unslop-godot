@@ -114,7 +114,7 @@ export function readProject(text) {
   for (const [name, { raw, line }] of cfg.sections.get('input') ?? []) {
     const events = [...raw.matchAll(/Object\((InputEvent\w+)/g)].map((m) => m[1]);
     const deadzone = /"deadzone":\s*([0-9.]+)/.exec(raw)?.[1];
-    inputActions.set(name, { line, events, deadzone: deadzone === undefined ? null : Number(deadzone) });
+    inputActions.set(name, { line, events, raw, deadzone: deadzone === undefined ? null : Number(deadzone) });
   }
 
   const layerNames = {};

@@ -14,6 +14,9 @@ import './t-typing.mjs';
 import './t-infer.mjs';
 import './t-onready.mjs';
 import './v-shaders.mjs';
+import './k-saving.mjs';
+import './r-signals.mjs';
+import './i-input.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';
 

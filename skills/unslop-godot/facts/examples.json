@@ -267,6 +267,45 @@
         "note": "Use `res://player.gd`."
       }
     },
+    "I001": {
+      "file": "bad.gd",
+      "line": 6,
+      "code": [
+        "func _input(event: InputEvent) -> void:",
+        "\tif event.is_action_pressed(\"jump\"):"
+      ],
+      "message": "`_input` reads the action `jump`. It sees every click before the buttons do, so a click on a menu also does what the game does for it.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "func _input(event: InputEvent) -> void:"
+        ],
+        "after": [
+          "func _unhandled_input(event: InputEvent) -> void:"
+        ]
+      }
+    },
+    "K007": {
+      "file": "bad.gd",
+      "line": 3,
+      "code": [
+        "const SAVE_PATH = \"res://savegame.json\""
+      ],
+      "message": "`FileAccess.open` writes to `res://savegame.json`. res:// is read-only in an exported game, so the save only works when the game runs from the editor.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/io/data_paths.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "const SAVE_PATH = \"res://savegame.json\""
+        ],
+        "after": [
+          "const SAVE_PATH = \"user://savegame.json\""
+        ]
+      }
+    },
     "P003": {
       "file": "project.godot",
       "line": 6,
@@ -367,6 +406,25 @@
         "before": [],
         "after": [],
         "note": "Use `res://assets/hero.png`."
+      }
+    },
+    "R016": {
+      "file": "bad.gd",
+      "line": 22,
+      "code": [
+        "func _on_hurtbox_body_entered() -> void:",
+        "\tprint(\"hit\")"
+      ],
+      "message": "`_on_hurtbox_body_entered` takes no arguments, but `body_entered` passes 1 (`body`) (connected at bad.gd:12). Godot does not run the function when the signal fires.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "func _on_hurtbox_body_entered() -> void:"
+        ],
+        "after": [
+          "func _on_hurtbox_body_entered(_body) -> void:"
+        ]
       }
     },
     "T001": {

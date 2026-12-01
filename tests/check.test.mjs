@@ -249,15 +249,20 @@ test('strict mode writes the warnings into the copy, merged with the project\'s 
   const mine = '[display]\n\nwindow/size/viewport_width=640\n';
   const root = project({ 'a.gd': 'extends Node\n', 'override.cfg': mine });
   const before = treeHash(root);
-  const leftovers = () => readdirSync(tmpdir()).filter((n) => n.startsWith('unslop-godot-') || n.startsWith('unslop-home-')).length;
+  // A private temp folder, so another run on the machine cannot add to what this test counts.
+  const scratch = temp('unslop-scratch-');
+  const realTmp = process.env.TMPDIR;
+  const leftovers = () => readdirSync(scratch).length;
   const had = leftovers();
   process.env.FAKE_COPY = copy;
+  process.env.TMPDIR = scratch;
   try {
     const check = await checkProject(openProject(root), { binary: { path: godot, version: '4.2.2', channel: 'stable' }, relation: 'same', strict: true });
     assert.equal(check.complete, true);
     assert.equal(check.checked, 1);
   } finally {
     delete process.env.FAKE_COPY;
+    if (realTmp === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = realTmp;
   }
   const seen = readFileSync(copy, 'utf8');
   assert.match(seen, /window\/size\/viewport_width=640/);
