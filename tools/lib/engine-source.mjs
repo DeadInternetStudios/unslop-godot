@@ -1,4 +1,5 @@
 // A sparse, shallow, blobless checkout of godotengine/godot, one tag at a time.
+// `git` and `cacheRoot` are shared with tools/fetch-corpus.mjs.
 //
 // Only the files the facts generators read are fetched (class reference XML,
 // the GDScript warning table, the 3 to 4 rename tables, main.cpp), about 13 MB
@@ -30,7 +31,8 @@ export function cacheRoot() {
   return join(base, 'unslop-godot');
 }
 
-function git(cwd, args, opts = {}) {
+/** Run git in `cwd`; throws when it fails. */
+export function git(cwd, args, opts = {}) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...opts });
 }
 

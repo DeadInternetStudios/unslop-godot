@@ -152,7 +152,39 @@ On a variable that only has an initializer hint (`var n = Node.new()`), a method
 
 The first 4.2.2 run of this probe said "ok" for every case. The engine writes colour codes into the pipe on 4.2 (`ESC[1;35mSCRIPT ERROR:ESC[0;95m`), and the oracle's pattern did not match them. The oracle now strips them (`tests/oracle.test.mjs`); every 4.2.2 row above was measured after that.
 
+## 3d. Signals, clicks and the pause: what the engine does
+
+Four probe scripts in `tools/probes/` build the case in code, run it and print what happened. `node tools/run-probe.mjs tools/probes/layer-order.gd --godot 4.2` runs one in an empty project, with the safe flags and a home of its own. 4.2.2 and 4.7.2 gave the same answers to every question below. Only the wording of messages and the line numbers in the engine's own source differ.
+
+**A signal handler with the wrong number of parameters is never run (R016).** `signal-arity.gd` connects a signal that sends one argument to handlers of other shapes and emits it. The engine prints `Error calling from signal 'one_arg' to callable: 'Node::no_params': Method expected 0 arguments, but called with 1.` (4.7.2 writes `argument(s)` and adds a GDScript backtrace) and the body of the handler does not run. It is the same for too many parameters, for a lambda with none, and for `Button.pressed` into a handler with one (`expected 1 arguments, but called with 0`). A parameter with a default may be left out, and `bind(9)` adds one argument.
+
+**A paused tree gives input only to nodes that keep running (L010).** `pause-and-clicks.gd` pushes a key and clicks while `get_tree().paused` is true.
+
+| Process Mode of the node, or of the nearest node above it that sets one | `_input` and clicks while paused |
+|---|---|
+| Inherit all the way up (the default) | none: the node gets nothing |
+| Always | yes |
+| When Paused | yes, and only then: it gets nothing while the game runs |
+
+A button whose parent is Pausable stays dead for the whole pause, so a menu with a Resume button that sits in a paused tree can never lift the pause. The same goes for a script that unpauses in `_input` or `_unhandled_input`.
+
+**A control takes a click whatever it looks like (U001).** `mouse-filter.gd` lists every Control class by the default Mouse > Filter, and puts a full-size node of each common kind over a listener of `_unhandled_input`.
+
+| Default | Classes (4.2.2; 4.7.2 adds `FoldableContainer`, `GraphFrame` and `VirtualJoystick` to Stop) |
+|---|---|
+| Stop | `Control`, `Panel`, `PanelContainer`, `ColorRect`, `ReferenceRect`, `RichTextLabel`, every button, every range and slider, `LineEdit`, `TextEdit`, `ItemList`, `Tree`, `TabBar`, `VideoStreamPlayer`, `GraphEdit`, `GraphNode` |
+| Pass | `TextureRect`, `TextureProgressBar`, `ColorPicker`, `SubViewportContainer`, `ScrollContainer`, `TabContainer` and every other container |
+| Ignore | `Label`, `NinePatchRect` |
+
+A full-size node on Stop keeps a click from the controls under it and from `_unhandled_input` (`pause-and-clicks.gd`, step D1). A node on Pass keeps it from the controls under it too (`layer-order.gd`, F1) but hands it up, so `_unhandled_input` still hears it (D2). Only Ignore lets a click through to a button below (D3). A ColorRect whose colour has alpha 0 still takes the click, and so does one whose `modulate` or `self_modulate` has alpha 0. A node with `visible = false` does not.
+
+**Which control gets the click is a matter of draw order (U001).** `layer-order.gd` puts a button and a transparent full-screen overlay in 25 arrangements and clicks the button. One rule explains every answer: the control on the higher canvas layer wins; on the same layer, the one later in tree order wins. The child index of a CanvasLayer plays no part (a CanvasLayer in an earlier branch of the tree loses to one in a later branch, whatever its position among its siblings). A node that is not under a CanvasLayer is on layer 0 and ties with a CanvasLayer whose layer is 0, so tree order decides between them; layer 1 is above it and layer -1 below it. A button inside the overlay always gets the click. U001 follows this order (`tests/u001-order.test.mjs` holds each arrangement with the engine's answer) and only speaks when a clickable control is drawn under the overlay, or when a script waits for a click in `_unhandled_input` while the overlay is on Stop. The official demos have none: 0 reports on 363 projects (`master`, 4.3 and 4.2 branches), and none on 15 projects of the author's own that were read, not run.
+
 ## 4. The scanner against the engine
+
+**T001 on mutated demos.** A finding is only as good as its answer to "would the engine refuse this line?". Every untyped `var x = expr` in the 108 projects of the 4.2 demo branch became `var x := expr` in a throw-away copy, and the 4.2.2 engine said which of the copies it refuses (`node tools/mutate-agree.mjs <corpus> 4.2`; the corpus comes from `node tools/fetch-corpus.mjs`). 1509 lines were changed and the engine refused 341. T001 reported 309 of those 341 and nothing else: 0 false positives. Of the 32 it did not report, 30 are `preload("res://...")` lines or a constant that holds one: the copy has text files only, so the asset is missing and the engine refuses for that reason (in a project that has its assets `var x := preload("res://a.png")` loads, and T001 is right to stay silent). The last two are `var top_uvs := uvs` in `3d/voxel`, where `uvs` holds the result of a static function that has no `->` and returns an array literal. The engine types `uvs` as a Variant, and T001 believes the array. That is a miss and not a false report, and it is left alone until a probe says how the engine types a plain `var x = f()` of such a function.
+
+**The scanner on unchanged demos.**
 
 The engine and the scanner were compared on the 132 projects of the official demo repository (`master` branch) on a 4.7.2 engine. Both read the same copy.
 

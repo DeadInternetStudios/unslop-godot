@@ -87,6 +87,14 @@ func _initialize() -> void:
 		button(layer(h, -1), "b"); overlay(h))
 	await case("C8 overlay in CL 1, button in CL 0 (after)", func(h):
 		overlay(layer(h, 1)); button(layer(h, 0), "b"))
+	await case("C9 button in the main canvas, overlay in CL 0 (after)", func(h):
+		button(h, "b"); overlay(layer(h, 0)))
+	await case("C10 overlay in CL 0 (first), button in the main canvas", func(h):
+		overlay(layer(h, 0)); button(h, "b"))
+	await case("C11 button in CL 0, overlay in the main canvas (after)", func(h):
+		button(layer(h, 0), "b"); overlay(h))
+	await case("C12 overlay in the main canvas (first), button in CL 0", func(h):
+		overlay(h); button(layer(h, 0), "b"))
 	# nested: the layer's index among its siblings differs from the tree order
 	await case("D1 button's CL is index 1 in A (first sub-tree), overlay's CL index 0 in B", func(h):
 		var a := Node.new(); h.add_child(a)
@@ -117,6 +125,8 @@ func _initialize() -> void:
 		button(overlay(h), "b"))
 	await case("F3 overlay modulate alpha 0 (Stop) after button", func(h):
 		button(h, "b"); overlay(h).modulate = Color(1, 1, 1, 0))
+	await case("F5 overlay self_modulate alpha 0 (Stop) after button", func(h):
+		button(h, "b"); overlay(h).self_modulate = Color(1, 1, 1, 0))
 	await case("F4 overlay hidden (Stop) after button", func(h):
 		button(h, "b"); overlay(h).visible = false)
 	print("done")
