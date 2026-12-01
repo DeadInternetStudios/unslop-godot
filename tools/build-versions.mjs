@@ -20,7 +20,7 @@ export const SHEET_PATH = join(HERE, '..', 'skills', 'unslop-godot', 'references
 const code = (s) => `\`${s}\``;
 
 /** Does this name exist in the version `facts` is set to? Used to check the `use` notes. */
-function knownName(facts, name) {
+export function knownName(facts, name) {
   const bare = name.replace(/\(\)$/, '');
   if (/^(true|false|null|\d+)$/.test(bare)) return true;
   if (/^@?[A-Za-z_]\w*(\.@?[A-Za-z_]\w*)?$/.test(bare) === false) return true; // an expression, not a name

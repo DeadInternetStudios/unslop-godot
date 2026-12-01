@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { projectGodot, scanFiles } from './harness.mjs';
-import { lib } from './helpers.mjs';
+import { lib, ROOT } from './helpers.mjs';
+
+const { unknownGodot4Names } = await import(`${ROOT}/tools/lib/godot4-names.mjs`);
 
 const { Facts } = await lib('facts.mjs');
 const { lookup } = await lib('lookup.mjs');
@@ -61,34 +63,8 @@ test('every advice row is about a name Godot 3.6 had and Godot 4 has in no versi
   assert.deepEqual(problems, []);
 });
 
-/** Names that the advice mentions on purpose because they are the Godot 3 way, or placeholders for the reader's own code. */
-const OLD_WORDS = new Set(['MODE_STATIC', 'xform', 'xform_inv', 'rotating', 'rset']);
-
 test('every Godot 4 name an advice row tells the reader to use exists in Godot 4', () => {
-  const problems = [];
-  const classKnown = (n) => !!facts.classInfo(n) || facts.hasClass(n) || !!facts.resolveGlobal(n);
-  for (const { key, text } of ADVICE_ROWS) {
-    for (const [, code] of text.matchAll(/`([^`]+)`/g)) {
-      for (const [path] of code.matchAll(/[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*(?:\(\))?/g)) {
-        const bare = path.replace(/\(\)$/, '');
-        const parts = bare.split('.');
-        const head = parts[0];
-        if (OLD_WORDS.has(head)) continue;
-        if (/^[A-Z]/.test(head) && classKnown(head)) {
-          if (parts[1] && parts[1] !== 'new' && !facts.history(`${head}.${parts[1]}`).known && !facts.resolve(head, parts[1])) problems.push(`${key}: ${bare}: ${head} has no ${parts[1]}`);
-        } else if (/^[A-Z][a-z]/.test(head)) {
-          problems.push(`${key}: ${bare}: no class ${head}`);
-        } else if (/^[A-Z][A-Z0-9_]+$/.test(head)) {
-          if (!facts.resolveGlobal(head) && !facts.memberExists(head)) problems.push(`${key}: ${head}: no such constant`);
-        } else if (/\(\)$/.test(path) && parts.length === 1) {
-          if (!facts.resolveGlobal(head) && !facts.memberExists(head)) problems.push(`${key}: ${path}: no such function`);
-        } else if (parts.length === 1 && /^[a-z]+(_[a-z0-9]+)+$/.test(head) && head.length > 5) {
-          // a property or method named in running text: it has to be a real member of something
-          if (!facts.memberExists(head) && !facts.resolveGlobal(head) && !/^(final_value|peer_id|get_open_error)$/.test(head)) problems.push(`${key}: ${head}: no class has it`);
-        }
-      }
-    }
-  }
+  const problems = ADVICE_ROWS.flatMap(({ key, text }) => unknownGodot4Names(facts, text, key));
   assert.deepEqual(problems, []);
 });
 
