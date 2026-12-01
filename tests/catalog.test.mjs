@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { ROOT, lib, runCli } from './helpers.mjs';
 
 const { render, CATALOG_PATH, EXAMPLES_PATH } = await import(`${ROOT}/tools/build-catalog.mjs`);
+const { buildSheet, SHEET_PATH } = await import(`${ROOT}/tools/build-versions.mjs`);
 const { allRules } = await lib('rules/registry.mjs');
 await lib('rules/index.mjs');
 
@@ -14,6 +15,10 @@ test('the committed catalog and examples are what a fresh build writes', () => {
   const fresh = render();
   assert.equal(readFileSync(CATALOG_PATH, 'utf8'), fresh.catalog, 'run: node tools/build-catalog.mjs');
   assert.equal(readFileSync(EXAMPLES_PATH, 'utf8'), fresh.examples, 'run: node tools/build-catalog.mjs');
+});
+
+test('the committed version cheat sheet is what a fresh build writes', () => {
+  assert.equal(readFileSync(SHEET_PATH, 'utf8'), buildSheet(), 'run: node tools/build-versions.mjs');
 });
 
 test('every rule has an example that its own fixtures produce', () => {
