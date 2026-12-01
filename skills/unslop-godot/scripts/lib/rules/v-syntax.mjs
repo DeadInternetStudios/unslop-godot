@@ -30,6 +30,7 @@ function exportAnnotation(file, args) {
   if (!rest.length) return { annotation: '@export', type: typeName };
   const word = rest[0].length === 1 && rest[0][0].t === 'ident' ? rest[0][0].v : null;
   const tail = rest.slice(1);
+  if (typeName === 'Array' && word && !tail.length && !/^[A-Z][A-Z_0-9]*$/.test(word)) return { annotation: '@export', type: `Array[${word}]` }; // export(Array, String): the element type
   if ((typeName === 'int' || typeName === 'float') && numberArgs(rest)) {
     return { annotation: `@export_range(${rest.map(text).join(', ')})`, type: typeName };
   }
@@ -85,11 +86,18 @@ defineRule({
           });
         } else if (word === 'export') {
           reportExport(ctx, rule, u);
+        } else if (LEGACY_RPC.has(word) && toks.some((t) => t.t === 'kw' && t.v === 'var')) {
+          ctx.report(rule, {
+            s: first.s, e: first.e,
+            message: `\`${word} var\` is Godot 3 networking syntax; Godot 4 has no remote variables.`,
+            fix: { tier: 'review', note: 'Remove the keyword and replicate the variable with a `MultiplayerSynchronizer`. `set_multiplayer_authority()` says which peer owns it.' },
+            facts: { from: `${word} var`, to: 'MultiplayerSynchronizer' },
+          });
         } else if (LEGACY_RPC.has(word)) {
           ctx.report(rule, {
             s: first.s, e: first.e,
             message: `\`${word}\` is Godot 3 networking syntax; Godot 4 uses the @rpc annotation (for example @rpc("any_peer")).`,
-            fix: { tier: 'review', note: 'Replace the keyword with @rpc(...); the modes were renamed (remote is any_peer, master is authority).' },
+            fix: { tier: 'review', note: 'Replace the keyword with @rpc(...). `remote` is `@rpc("any_peer")` and `puppet` is `@rpc("authority")`; the sync forms (`remotesync`, `puppetsync`, `sync`) also take `"call_local"`. A `master` function runs on the authority only: use `@rpc("any_peer")` and call it with `rpc_id(get_multiplayer_authority())`.' },
             facts: { from: word, to: '@rpc' },
           });
         }

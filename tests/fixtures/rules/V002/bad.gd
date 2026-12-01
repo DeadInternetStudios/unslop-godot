@@ -6,6 +6,7 @@ export var speed = 5  #~ V002
 export(int) var lives = 3  #~ V002
 export(float, 0, 10) var span = 1.0  #~ V002
 export(NodePath) var target_path  #~ V002
+export(Array, String) var names = []  #~ V002
 onready var label = $Label  #~ V002
 onready var timer: Timer = $Timer  #~ V002
 var health = 10 setget set_health  #~ V002

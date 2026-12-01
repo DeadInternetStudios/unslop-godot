@@ -20,6 +20,12 @@ import { editDistance } from '../util/distance.mjs';
 
 const tick = (s) => `\`${s}\``;
 
+/** The first Godot 4 class an advice text names in backticks: where its docs page is. */
+function classNamedIn(facts, text) {
+  for (const m of text.matchAll(/`([A-Z][A-Za-z0-9_]*)/g)) if (facts.hasClass(m[1])) return m[1];
+  return null;
+}
+
 /**
  * Was this name real in Godot 3.6? `{ owner, kind }` (the Godot 3 class that declared it) when
  * it was, null when the reference has never heard of it. A name that is in no Godot 4 version
@@ -384,6 +390,7 @@ defineRule({
       const hint = ref.cls && ref.member ? hintFor(facts, ref.cls, ref.member) : null;
       const near = hint?.use.length ? hint.use : ref.cls && ref.member && ref.kind === 'member' ? facts.suggest(ref.cls, ref.member, 3, ref.called) : [];
       const note = advice ?? hint?.note ?? (near.length ? `Use ${near.map(tick).join(' or ')}.` : 'Find what replaced it in the Godot 4 class reference. Do not guess a new name.');
+      const docsClass = classNamedIn(facts, advice ?? '') ?? (ref.kind === 'member' && ref.cls && facts.hasClass(ref.cls) ? ref.cls : null);
       const flags = ref.flags ?? {};
       const sure = ref.g3.kind === 'class' || (ref.kind === 'member' && flags.final && !flags.weak && !flags.fromPath);
       ctx.report(rule, {
@@ -392,7 +399,7 @@ defineRule({
         message: `${tick(symbol)} is a Godot 3 ${noun} that Godot 4 does not have.${more}`,
         fix: { tier: 'review', note },
         facts: { symbol, godot3: { owner, kind, tag: facts.godot3?.tag }, suggestions: near },
-        docs: ref.cls && ref.kind !== 'class' && facts.hasClass(ref.cls) ? [classDocsUrl(facts.target.label, ref.cls)] : undefined,
+        docs: docsClass ? [classDocsUrl(facts.target.label, docsClass)] : undefined,
       });
     }
   },

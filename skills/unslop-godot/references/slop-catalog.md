@@ -897,7 +897,7 @@ The scanner says: `File` is a Godot 3 class that Godot 4 does not have. It is us
 
 The fix: Open files with `FileAccess.open(path, FileAccess.READ)` (or `FileAccess.WRITE`). It returns a `FileAccess`, or null when the file cannot be opened, and `FileAccess.get_open_error()` says why. The reading and writing methods keep their names: `get_as_text`, `get_line`, `store_string`.
 
-Docs: https://docs.godotengine.org/en/4.3/classes/class_node2d.html
+Docs: https://docs.godotengine.org/en/4.3/classes/class_fileaccess.html
 
 ### V020
 

@@ -632,7 +632,7 @@
       ],
       "message": "`File` is a Godot 3 class that Godot 4 does not have. It is used 2 times in this file.",
       "docs": [
-        "https://docs.godotengine.org/en/4.3/classes/class_node2d.html"
+        "https://docs.godotengine.org/en/4.3/classes/class_fileaccess.html"
       ],
       "fix": {
         "tier": "review",

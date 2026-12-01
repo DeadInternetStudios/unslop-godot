@@ -6,6 +6,7 @@ extends Node
 @export var lives: int = 3
 @export_range(0, 10) var span: float = 1.0
 @export var target_path: NodePath
+@export var names: Array[String] = []
 @onready var label = $Label
 @onready var timer: Timer = $Timer
 var health = 10:
