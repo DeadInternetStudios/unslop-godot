@@ -2,6 +2,7 @@
 
 import { findProjectRoot } from '../project/project.mjs';
 import { backup, restore } from './commands/backup.mjs';
+import { explain } from './commands/explain.mjs';
 import { fix } from './commands/fix.mjs';
 import { lookup } from './commands/lookup.mjs';
 import { rules } from './commands/rules.mjs';
@@ -28,6 +29,7 @@ Commands:
   backup [path]     Copy the files a fix may change into .unslop/backups
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
+  explain <ID>      Why a rule exists, with an example and its fix
   lookup <name>     Does this class, member, annotation or function exist? Since when?
   version [path]    The project's Godot version, the Godot binaries found, and how they match
 
@@ -72,6 +74,7 @@ export async function main(argv) {
     case 'restore': return restore(rest);
     case 'rules': return rules(rest);
     case 'lookup': return lookup(rest);
+    case 'explain': return explain(rest);
     case 'version': return version(rest);
     default:
       process.stderr.write(`unslop-godot: unknown command "${command}"\n\n${HELP}`);

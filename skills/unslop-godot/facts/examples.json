@@ -1,0 +1,647 @@
+{
+  "schema": 1,
+  "generator": "tools/build-catalog.mjs",
+  "rules": {
+    "A001": {
+      "file": "bad.gd",
+      "line": 9,
+      "code": [
+        "\tsprite.set_color(Color.RED)",
+        "\ttimer.begin(2.0)",
+        "\tvar cam: Camera2D = $Camera2D"
+      ],
+      "message": "`Timer.begin` is not in the Godot API (checked 4.0 to 4.7.2).",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_timer.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\ttimer.begin(2.0)"
+        ],
+        "after": [
+          "\ttimer.start(2.0)"
+        ]
+      }
+    },
+    "A002": {
+      "file": "bad-natives.gd",
+      "line": 5,
+      "code": [
+        "func _ready() -> void:",
+        "\tvar weight: float = lerp(1.0, 2.0)",
+        "\tvar tween := create_tween()"
+      ],
+      "message": "`lerp()` takes 3 arguments (`from`, `to` and `weight`), but this call passes 2.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_@globalscope.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Add 1 missing argument: `lerp(from, to, weight)`."
+      }
+    },
+    "A003": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "var alive: bool = True",
+        "var target = None"
+      ],
+      "message": "`True` is Python; GDScript spells it `true`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "var alive: bool = True"
+        ],
+        "after": [
+          "var alive: bool = true"
+        ]
+      }
+    },
+    "A004": {
+      "file": "bad-calls.gd",
+      "line": 9,
+      "code": [
+        "\trb = GetComponent<RigidBody2D>()",
+        "\tDebug.Log(\"ready\")",
+        "\tvar e = Instantiate(bullet)"
+      ],
+      "message": "`Debug.Log` is Unity, not GDScript.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\tDebug.Log(\"ready\")"
+        ],
+        "after": [
+          "\tprint(\"ready\")"
+        ]
+      }
+    },
+    "A005": {
+      "file": "bad.gd",
+      "line": 7,
+      "code": [
+        "\tplayer.QueueFree()",
+        "\tvar t = get_tree().CreateTimer(1.0)",
+        "\tprint(t, Vector2.Zero, Vector2.One)"
+      ],
+      "message": "`CreateTimer` is the C# spelling; GDScript calls it `create_timer` on `SceneTree`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\tvar t = get_tree().CreateTimer(1.0)"
+        ],
+        "after": [
+          "\tvar t = get_tree().create_timer(1.0)"
+        ]
+      }
+    },
+    "A007": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "@exports var speed = 10",
+        "@export_slider var volume = 0.5"
+      ],
+      "message": "`@exports` is not a Godot annotation in any version. Did you mean `@export`?",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_%40gdscript.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Did you mean `@export`?"
+      }
+    },
+    "D001": {
+      "file": "bad.gd",
+      "line": 7,
+      "code": [
+        "func _process(delta):",
+        "\tposition.x += 2",
+        "\trotation += 0.1"
+      ],
+      "message": "`position.x` changes by a fixed amount every frame, so it runs faster at higher frame rates.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tposition.x += 2"
+        ],
+        "after": [
+          "\tposition.x += 120 * delta"
+        ]
+      }
+    },
+    "D002": {
+      "file": "bad.gd",
+      "line": 8,
+      "code": [
+        "\tvar direction = Input.get_axis(\"left\", \"right\")",
+        "\tvelocity.x = direction * SPEED * delta",
+        "\tvelocity.y = Input.get_axis(\"up\", \"down\") * SPEED * delta"
+      ],
+      "message": "`velocity.x` is scaled by delta, but move_and_slide() already applies the physics step. The speed ends up depending on the tick rate.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tvelocity.x = direction * SPEED * delta"
+        ],
+        "after": [
+          "\tvelocity.x = direction * SPEED"
+        ]
+      }
+    },
+    "D003": {
+      "file": "bad.gd",
+      "line": 12,
+      "code": [
+        "func _process(delta):",
+        "\tposition = lerp(position, target, 0.1)",
+        "\tposition = position.lerp(target, 0.1)"
+      ],
+      "message": "`0.1` is a fixed weight applied once per frame, so it runs faster at higher frame rates.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/gdscript_basics.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tposition = lerp(position, target, 0.1)"
+        ],
+        "after": [
+          "\tposition = lerp(position, target, 1.0 - exp(-6.32 * delta))"
+        ]
+      }
+    },
+    "D004": {
+      "file": "bad-process.gd",
+      "line": 6,
+      "code": [
+        "\tvelocity = Input.get_vector(\"left\", \"right\", \"up\", \"down\") * 300.0",
+        "\tmove_and_slide()"
+      ],
+      "message": "`move_and_slide()` is called in `_process`, which runs once per rendered frame. The docs say to call it from `_physics_process`: it moves the body with the physics step.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_characterbody2d.html#class-characterbody2d-method-move-and-slide"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Move the movement code into `_physics_process(delta)`. Keep drawing and animation code in `_process`."
+      }
+    },
+    "D005": {
+      "file": "bad.gd",
+      "line": 9,
+      "code": [
+        "func _process(delta):",
+        "\tframes += 1",
+        "\tif frames >= 60:"
+      ],
+      "message": "`frames` counts frames and is compared with a number of frames, so the interval changes with the frame rate.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Add the time instead: `frames += delta`, and compare with seconds (`frames >= 1.0`). A Timer node, or `await get_tree().create_timer(1.0).timeout`, does the same without a variable. Declare `frames` as a float."
+      }
+    },
+    "D006": {
+      "file": "bad.gd",
+      "line": 7,
+      "code": [
+        "func _physics_process(delta):",
+        "\tvelocity.y += 9.8 * delta",
+        "\tvelocity.y += GRAVITY * delta"
+      ],
+      "message": "Gravity of 9.8 in a 2D script: that is meters per second squared, and the 2D world is in pixels (the default is 980).",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/physics/physics_introduction.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Read the project gravity: `var gravity: float = ProjectSettings.get_setting(\"physics/2d/default_gravity\")`, then `velocity.y += gravity * delta`."
+      }
+    },
+    "F001": {
+      "file": "main.tscn",
+      "line": 3,
+      "code": [
+        "[node name=\"Main\" type=\"Node2D\" parent=\".\"]"
+      ],
+      "message": "The first node of the scene, `Main`, has a parent (`.`). The root node of a scene has none.",
+      "docs": [],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Remove parent=\"...\" from the first [node] line, and give the other nodes parents inside the scene."
+      }
+    },
+    "F002": {
+      "file": "main.tscn",
+      "line": 3,
+      "code": [
+        "[ext_resource type=\"Script\" path=\"res://scripts/player.gd\" id=\"1_abc\"]",
+        "[ext_resource type=\"Texture2D\" path=\"res://art/hero.png\" id=\"2_def\"]"
+      ],
+      "message": "`res://scripts/player.gd` does not exist. `res://player.gd` exists, so the file was probably moved.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use `res://player.gd`."
+      }
+    },
+    "P003": {
+      "file": "project.godot",
+      "line": 6,
+      "code": [
+        "config/name=\"fixture\"",
+        "run/main_scene=\"res://main.tscn\"",
+        "config/features=PackedStringArray(\"4.3\")"
+      ],
+      "message": "The main scene `res://main.tscn` does not exist. The game cannot start.",
+      "docs": [],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Project > Project Settings > Application > Run > Main Scene: pick a scene that exists."
+      }
+    },
+    "R001": {
+      "file": "bad.gd",
+      "line": 10,
+      "code": [
+        "func _on_hit(body):",
+        "\tmonitoring = false",
+        "\tshape.disabled = true"
+      ],
+      "message": "`monitoring` is changed inside `_on_hit`, which runs while physics is flushing queries. Godot rejects the change.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tmonitoring = false"
+        ],
+        "after": [
+          "\tset_deferred(\"monitoring\", false)"
+        ]
+      }
+    },
+    "R002": {
+      "file": "player.gd",
+      "line": 5,
+      "code": [
+        "func _physics_process(_delta: float) -> void:",
+        "\tvar dir := Input.get_axis(\"move_left\", \"move_right\")",
+        "\tif Input.is_action_just_pressed(\"jump\"):"
+      ],
+      "message": "The input action `move_right` is not defined. The input map has `move_left` and `jump`.",
+      "docs": [],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Project > Project Settings > Input Map: type `move_right` in \"Add New Action\", press Add, then use \"+\" to give it a key."
+      }
+    },
+    "R003": {
+      "file": "player.gd",
+      "line": 3,
+      "code": [
+        "@onready var sprite: Sprite2D = $Sprite",
+        "@onready var shape: CollisionShape2D = $CollisionShape2D"
+      ],
+      "message": "`$Sprite` finds no node called `Sprite` below `Player` in `player.tscn`. The children there are `Sprite2D`, `CollisionShape2D` and `HUD`.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use `Sprite2D`."
+      }
+    },
+    "R005": {
+      "file": "main.tscn",
+      "line": 12,
+      "code": [
+        "[connection signal=\"pressed\" from=\"Button\" to=\".\" method=\"_on_Button_pressed\"]",
+        "[connection signal=\"timeout\" from=\"Timer\" to=\".\" method=\"_on_timer_timeout\"]"
+      ],
+      "message": "The scene connects `pressed` of `Button` to `_on_Button_pressed`, but `main.gd` has no function with that name. It has `_on_button_pressed`.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use `_on_button_pressed`: change the method in the [connection] line, or rename the function."
+      }
+    },
+    "R012": {
+      "file": "main.gd",
+      "line": 3,
+      "code": [
+        "const HERO := preload(\"res://assets/Hero.png\")",
+        "const ENEMY := preload(\"res://sprites/enemy.png\")"
+      ],
+      "message": "`res://assets/Hero.png` does not exist. A file named `res://assets/hero.png` does. File names are case sensitive in exported games and on Linux, so this can work in the editor and fail in an export.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use `res://assets/hero.png`."
+      }
+    },
+    "T001": {
+      "file": "bad-calls.gd",
+      "line": 11,
+      "code": [
+        "func _ready():",
+        "\tvar d := damage_for(2)",
+        "\tvar f := fast()"
+      ],
+      "message": "`:=` needs a value with a known type, but `damage_for(2)` has no return type, so it returns a Variant.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/static_typing.html"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\tvar d := damage_for(2)"
+        ],
+        "after": [
+          "\tvar d = damage_for(2)"
+        ]
+      }
+    },
+    "T012": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "func _physics_process():",
+        "\tmove_and_slide()"
+      ],
+      "message": "`_physics_process` is called by Godot with 1 argument (delta: float), but is declared with 0.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "func _physics_process():"
+        ],
+        "after": [
+          "func _physics_process(delta: float):"
+        ]
+      }
+    },
+    "T013": {
+      "file": "bad.gd",
+      "line": 6,
+      "code": [
+        "\tprint(\"tab\")",
+        "    print(\"four spaces\")",
+        "\tif true:"
+      ],
+      "message": "This line is indented with spaces, but the file is indented with tabs.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "    print(\"four spaces\")"
+        ],
+        "after": [
+          "\tprint(\"four spaces\")"
+        ]
+      }
+    },
+    "V001": {
+      "file": "bad.gd",
+      "line": 2,
+      "code": [
+        "#! godot 4.3",
+        "extends KinematicBody2D"
+      ],
+      "message": "`KinematicBody2D` is the Godot 3 name; Godot 4 calls it `CharacterBody2D` (extends).",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "extends KinematicBody2D"
+        ],
+        "after": [
+          "extends CharacterBody2D"
+        ]
+      }
+    },
+    "V002": {
+      "file": "bad.gd",
+      "line": 2,
+      "code": [
+        "#! godot 4.3",
+        "tool",
+        "extends Node"
+      ],
+      "message": "`tool` is Godot 3 syntax; Godot 4 writes it `@tool`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "tool"
+        ],
+        "after": [
+          "@tool"
+        ]
+      }
+    },
+    "V003": {
+      "file": "bad.gd",
+      "line": 8,
+      "code": [
+        "\trandomize()",
+        "\tvar speed = rand_range(1.0, 5.0)",
+        "\tvar snapped_pos = stepify(position.x, 16)"
+      ],
+      "message": "`rand_range` is the Godot 3 name; Godot 4 calls it `randf_range`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\tvar speed = rand_range(1.0, 5.0)"
+        ],
+        "after": [
+          "\tvar speed = randf_range(1.0, 5.0)"
+        ]
+      }
+    },
+    "V004": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _ready():",
+        "\trect_position = Vector2(10, 10)",
+        "\trect_size = Vector2(100, 40)"
+      ],
+      "message": "`rect_position` is the Godot 3 property; Godot 4 calls it `position` on `Control`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\trect_position = Vector2(10, 10)"
+        ],
+        "after": [
+          "\tposition = Vector2(10, 10)"
+        ]
+      }
+    },
+    "V005": {
+      "file": "bad-connect.gd",
+      "line": 8,
+      "code": [
+        "func _ready():",
+        "\ttimer.connect(\"timeout\", self, \"_on_timeout\")",
+        "\tbutton.connect(\"pressed\", self, \"_on_pressed\", [1, 2])"
+      ],
+      "message": "`connect(\"timeout\", target, \"_on_timeout\")` is the Godot 3 form; Godot 4 takes a Callable instead of an object and a method name.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/getting_started/step_by_step/signals.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\ttimer.connect(\"timeout\", self, \"_on_timeout\")"
+        ],
+        "after": [
+          "\ttimer.connect(\"timeout\", _on_timeout)"
+        ]
+      }
+    },
+    "V006": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _input(event):",
+        "\tif event is InputEventMouseButton and event.button_index == BUTTON_LEFT:",
+        "\t\tprint(\"left\")"
+      ],
+      "message": "`BUTTON_LEFT` is the Godot 3 name; Godot 4 calls it `MOUSE_BUTTON_LEFT`.",
+      "docs": [],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "\tif event is InputEventMouseButton and event.button_index == BUTTON_LEFT:"
+        ],
+        "after": [
+          "\tif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:"
+        ]
+      }
+    },
+    "V008": {
+      "file": "player.tscn",
+      "line": 6,
+      "code": [
+        "[node name=\"Player\" type=\"KinematicBody2D\"]",
+        "script = ExtResource( 1 )"
+      ],
+      "message": "`KinematicBody2D` is the Godot 3 name (node `Player`). Godot 4 still loads it, as a `CharacterBody2D` without the properties that class lacks. Write `CharacterBody2D`.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Change the type to CharacterBody2D. Properties and scripts that use the old name need the same care: scan again after."
+      }
+    },
+    "V010": {
+      "file": "bad.gd",
+      "line": 8,
+      "code": [
+        "func _ready():",
+        "\tmusic.volume_linear = 0.5",
+        "\tAudioServer.set_bus_volume_linear(0, 0.8)"
+      ],
+      "message": "`AudioStreamPlayer.volume_linear` was added in Godot 4.4; this project targets 4.3.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.4/classes/class_audiostreamplayer.html"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use an equivalent that exists in 4.3, or raise the project's Godot version."
+      }
+    },
+    "V011": {
+      "file": "bad.gd",
+      "line": 7,
+      "code": [
+        "func _ready():",
+        "\tagent.ignore_y = false",
+        "\tprint(NOTIFICATION_NODE_RECACHE_REQUESTED)"
+      ],
+      "message": "`NavigationAgent3D.ignore_y` was removed in Godot 4.1 (last in 4.0); this project targets 4.3.",
+      "docs": [],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [],
+        "note": "Use the replacement from the upgrade guide for that version."
+      }
+    },
+    "V012": {
+      "file": "bad.gd",
+      "line": 7,
+      "code": [
+        "func _ready():",
+        "\tauto_translate = false",
+        "\tanim.method_call_mode = 0"
+      ],
+      "message": "`Control.auto_translate` is deprecated in Godot 4.3: Use Node.auto_translate_mode instead.",
+      "docs": [],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Use Node.auto_translate_mode instead."
+      }
+    },
+    "V020": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "static var counter = 0",
+        "var scores: Dictionary[String, int] = {}"
+      ],
+      "message": "Typed dictionaries (`Dictionary[K, V]`) need Godot 4.4; this project targets 4.0.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.0/tutorials/scripting/gdscript/gdscript_basics.html"
+      ],
+      "fix": {
+        "tier": "auto",
+        "before": [
+          "var scores: Dictionary[String, int] = {}"
+        ],
+        "after": [
+          "var scores: Dictionary = {}"
+        ]
+      }
+    }
+  }
+}

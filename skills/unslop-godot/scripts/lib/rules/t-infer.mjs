@@ -37,7 +37,7 @@ defineRule({
         message,
         fix: {
           tier: 'auto',
-          note: `Write \`=\` instead of \`:=\`. If you know the type, write it: \`var ${decl.name}: int = ${rhs}\`.`,
+          note: `Write \`=\` instead of \`:=\`. To keep a type, write it out (put the real class in place of \`Type\`): \`var ${decl.name}: Type = ${rhs}\`.`,
           edits: [{ s: decl.inferAt.s, e: decl.inferAt.e, text: '=' }],
         },
         facts: { variable: decl.name, value: rhs, variantBecause: `${culprit} ${reason.because}` },

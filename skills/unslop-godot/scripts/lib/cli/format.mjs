@@ -16,6 +16,22 @@ export function useColor(stream, opts = {}) {
   return !!stream.isTTY;
 }
 
+/** Break text into lines of at most `width` characters at spaces; `indent` starts every line. */
+export function wrapText(text, width = 92, indent = '') {
+  const out = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    if (line && indent.length + line.length + 1 + word.length > width) {
+      out.push(indent + line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) out.push(indent + line);
+  return out.join('\n');
+}
+
 export function pluralize(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }

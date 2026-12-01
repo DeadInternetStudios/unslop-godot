@@ -1,0 +1,52 @@
+// The catalog and the examples `explain` prints are generated from the rules and their
+// fixtures. They are committed, so they must be the files a fresh build would write.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { ROOT, lib, runCli } from './helpers.mjs';
+
+const { render, CATALOG_PATH, EXAMPLES_PATH } = await import(`${ROOT}/tools/build-catalog.mjs`);
+const { allRules } = await lib('rules/registry.mjs');
+await lib('rules/index.mjs');
+
+test('the committed catalog and examples are what a fresh build writes', () => {
+  const fresh = render();
+  assert.equal(readFileSync(CATALOG_PATH, 'utf8'), fresh.catalog, 'run: node tools/build-catalog.mjs');
+  assert.equal(readFileSync(EXAMPLES_PATH, 'utf8'), fresh.examples, 'run: node tools/build-catalog.mjs');
+});
+
+test('every rule has an example that its own fixtures produce', () => {
+  const { rules } = JSON.parse(readFileSync(EXAMPLES_PATH, 'utf8'));
+  for (const rule of allRules()) {
+    const ex = rules[rule.id];
+    assert.ok(ex, `${rule.id} has no example`);
+    assert.ok(ex.code.length > 0, `${rule.id}: empty example`);
+    assert.ok(ex.message, `${rule.id}: the example has no message`);
+  }
+});
+
+test('explain tells what the rule is, why, and shows an example with its fix', async () => {
+  const res = await runCli(['explain', 'T001']);
+  assert.equal(res.code, 0);
+  assert.match(res.out, /^T001  `:=` on a value that has no type/);
+  assert.match(res.out, /Why it breaks:/);
+  assert.match(res.out, /Example:/);
+  assert.match(res.out, /The automatic fix:\n\s+- .*:=.*\n\s+\+ .*=/);
+  assert.ok(res.out.split('\n').every((l) => l.length <= 110), 'lines stay readable');
+});
+
+test('explain takes lower case ids, wildcards and several ids', async () => {
+  assert.match((await runCli(['explain', 't001'])).out, /^T001/);
+  const many = await runCli(['explain', 'D00?']);
+  assert.ok(['D001', 'D002', 'D003', 'D004', 'D005', 'D006'].every((id) => many.out.includes(`${id}  `)));
+  const two = JSON.parse((await runCli(['explain', 'T001', 'A004', '--json'])).out);
+  assert.deepEqual(two.map((r) => r.id), ['T001', 'A004']);
+});
+
+test('explain suggests the rule that was meant, and exits 2', async () => {
+  const res = await runCli(['explain', 'T0O1']);
+  assert.equal(res.code, 2);
+  assert.match(res.err, /no rule called T0O1\. Did you mean T001\?/);
+  assert.equal((await runCli(['explain'])).code, 2);
+});
