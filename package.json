@@ -18,6 +18,7 @@
   "scripts": {
     "test": "node --test",
     "facts": "node tools/build-facts.mjs",
+    "warnings": "node tools/build-warnings.mjs",
     "catalog": "node tools/build-catalog.mjs",
     "build:skill": "node scripts/build-skill.mjs"
   },

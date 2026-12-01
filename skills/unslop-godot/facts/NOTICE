@@ -6,11 +6,14 @@ The files in this folder are generated from the Godot Engine source.
   runtime.json      measured by running Godot 4.7.2 itself (ClassDB and `name in instance` probes)
   compat_classes.json  the ClassDB::add_compatibility_class calls in the register_*types.cpp files of each
                     minor version: the old class names the engine still creates
+  warnings.json     modules/gdscript/gdscript_warning.h at the last stable tag of each minor version:
+                    which GDScript warnings exist and whether each is ignored, a warning or an error
+                    by default
   manifest.json     the tags, commits and counts the other files were built from
 
 Names, signatures, enum values, deprecation notes and the Godot 3 to 4 rename
 tables come from the engine's own files. tools/build-facts.mjs, build-renames.mjs,
-build-runtime.mjs and build-compat.mjs rebuild them; nothing is typed in by hand.
+build-runtime.mjs, build-compat.mjs and build-warnings.mjs rebuild them; nothing is typed in by hand.
 
 Godot Engine
 Copyright (c) 2014-present Godot Engine contributors.
