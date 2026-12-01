@@ -14,7 +14,7 @@
 
 import { walk } from '../gdscript/parser.mjs';
 import { defineRule } from './registry.mjs';
-import { attachmentsOf, backtick, calleeOf, classDocsUrl, declarationFor, isTestFile, mentionsName, nodePathOf } from './util.mjs';
+import { attachmentsOf, backtick, calleeOf, chainOf, classDocsUrl, declarationFor, exclusive, isTestFile, mentionsName, nodePathOf, statementOf } from './util.mjs';
 
 const PLAYERS = new Set(['AudioStreamPlayer', 'AudioStreamPlayer2D', 'AudioStreamPlayer3D']);
 const FREES = new Set(['queue_free', 'free']);
@@ -34,35 +34,6 @@ const isString = (e) => e?.type === 'Literal' && (e.kind === 'string' || e.kind 
 const isSelf = (e) => !e || e.type === 'Self';
 const norm = (text) => text.replace(/\s+/g, '');
 const ASKS_PLAYING = /\b(?:playing|is_playing|get_playback_position)\b/;
-
-/** The statement a node is part of: the node that sits directly in the body of a function, branch, case or loop. */
-function statementOf(node) {
-  let n = node;
-  while (n._p && !(Array.isArray(n._p.body) && n._p.body.includes(n))) n = n._p;
-  return n;
-}
-
-/** The chain of nodes from `node` up to its function, node first. */
-function chainOf(node) {
-  const out = [];
-  for (let n = node; n; n = n._p) {
-    out.push(n);
-    if (n.type === 'FuncDecl') break;
-  }
-  return out;
-}
-
-/** True when the two nodes sit in different branches of one `if` or `match`, so one of them never follows the other. */
-function exclusive(a, b) {
-  const up = chainOf(a);
-  const down = chainOf(b);
-  const other = new Set(down);
-  const at = up.findIndex((n) => other.has(n));
-  if (at <= 0) return false;
-  const lca = up[at];
-  if (lca.type !== 'If' && lca.type !== 'Match') return false;
-  return up[at - 1] !== down[down.indexOf(lca) - 1];
-}
 
 /**
  * A player made in the function (or the script) with `AudioStreamPlayer.new()` and added with one

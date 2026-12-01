@@ -27,6 +27,7 @@ import './i-mouse.mjs';
 import './l-pause.mjs';
 import './l-orphans.mjs';
 import './g-audio.mjs';
+import './g-polyphony.mjs';
 import './n-navigation.mjs';
 import './y-physics.mjs';
 import './y-scale.mjs';

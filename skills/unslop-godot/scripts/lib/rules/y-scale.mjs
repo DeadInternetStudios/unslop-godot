@@ -22,7 +22,7 @@
 
 import { propertyOf } from '../project/scene-tree.mjs';
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, classDocsUrl, declarationFor, isTestFile, livePlacesOf, loadedScene, nodePathOf, unwrap } from './util.mjs';
+import { backtick, calleeOf, classDocsUrl, declarationFor, isTestFile, receiverOf } from './util.mjs';
 
 const BODIES = new Set(['RigidBody2D', 'RigidBody3D']);
 
@@ -113,72 +113,13 @@ function freezesAnything(ctx) {
     || ctx.nodes('Call').some((c) => calleeOf(c).name === 'set_freeze_enabled'));
 }
 
-/** The RigidBody type a type annotation names, when it is certain, else null. */
-function bodyTypeOf(ctx, t) {
-  if (t?.k !== 'inst' || t.weak) return null;
-  let native = t.name;
-  if (t.model) {
-    const chain = ctx.resolver.chain(t.model);
-    if (!chain.complete) return null;
-    native = chain.native;
-  }
-  return BODIES.has(native) ? native : null;
-}
-
-/** The body a node path stands for in every scene the script is attached to: `{ type, frozen }`, or null when any copy is not one. */
-function bodyAt(ctx, path) {
-  const places = livePlacesOf(ctx, ctx.file);
-  if (!places.length) return null;
-  let type = null;
-  let frozen = false;
-  for (const place of places) {
-    const hit = ctx.project.trees.resolve(place.node, path);
-    const node = hit.node;
-    if (!node || !BODIES.has(node.type) || (type && node.type !== type)) return null;
-    type = node.type;
-    if (isFrozen(propertyOf(node, 'freeze')?.raw)) frozen = true;
-  }
-  return { type, frozen };
-}
-
-/** True when something other than the declaration writes the variable, so what it was set to may not be what it holds. */
-function reassigned(ctx, name) {
-  return ctx.nodes('Assign').some((a) => a.target.type === 'Name' && a.target.name === name);
-}
-
 /**
  * What a receiver is when it is certainly a RigidBody2D or RigidBody3D: `{ type, frozen }`, else null.
- * It is one when the script extends one (no receiver, or `self`), when its type says so (an annotation
- * or `as`), when it is a node path that is one in every scene the script is attached to, or a copy of
- * a scene whose root is one.
+ * See `receiverOf` for how a receiver is known to be one.
  */
-function bodyOf(ctx, recv, depth = 0) {
-  if (depth > 2) return null;
-  if (!recv || recv.type === 'Self') {
-    const chain = ctx.resolver.chain(ctx.model);
-    if (!chain.complete || !BODIES.has(chain.native)) return null;
-    const places = livePlacesOf(ctx, ctx.file);
-    return { type: chain.native, frozen: places.some((p) => isFrozen(propertyOf(p.node, 'freeze')?.raw)) };
-  }
-  const typed = bodyTypeOf(ctx, recv._t);
-  if (typed) return { type: typed, frozen: false };
-  const e = unwrap(recv);
-  if (e.type === 'Name') {
-    const local = declarationFor(e, e.name);
-    const decl = local ? local.decl : ctx.model.vars.get(e.name);
-    if (decl?.type !== 'VarDecl' || !decl.init || decl.isStatic || reassigned(ctx, e.name)) return null;
-    return bodyOf(ctx, decl.init, depth + 1);
-  }
-  const path = nodePathOf(ctx, e);
-  if (path !== null) return bodyAt(ctx, path);
-  if (e.type === 'Call') {
-    const c = calleeOf(e);
-    if (c.name !== 'instantiate' || !c.recv) return null;
-    const res = loadedScene(ctx, c.recv);
-    const root = res ? ctx.project.trees.tree(res).root : null;
-    return root && BODIES.has(root.type) && !root.unknown ? { type: root.type, frozen: isFrozen(propertyOf(root, 'freeze')?.raw) } : null;
-  }
-  return null;
+function bodyOf(ctx, recv) {
+  const found = receiverOf(ctx, recv, (type) => BODIES.has(type));
+  return found && { type: found.type, frozen: found.nodes.some((n) => isFrozen(propertyOf(n, 'freeze')?.raw)) };
 }
 
 /** True for a value that leaves the scale at 1: `Vector2.ONE`, `Vector2(1, 1)`, `1`. */

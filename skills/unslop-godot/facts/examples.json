@@ -266,6 +266,25 @@
         "note": "Use `res://player.gd`."
       }
     },
+    "G016": {
+      "file": "bad-2d.gd",
+      "line": 13,
+      "code": [
+        "\tsfx.position = where",
+        "\tsfx.stream = sound",
+        "\tsfx.play()"
+      ],
+      "message": "`sfx` is one AudioStreamPlayer2D that is handed a different `stream` before `play()` (`play_at()` plays whatever sound it is given). A new stream cuts the sound that is still playing, whatever `max_polyphony` is, so two sounds close together cut each other off.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer2d.html#class-audiostreamplayer2d-property-stream"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Do not send sounds that can overlap through one player. Give each its own AudioStreamPlayer node, keep a small pool of players and play on one that is not `playing`, or make a player when the sound starts, `add_child()` it, and free it when its `finished` signal comes. One player can also take an `AudioStreamPolyphonic` stream: call `play()` on the player once, then `play_stream()` on its `get_stream_playback()` for each sound. Raising `max_polyphony` does not help here, it only lets the same sound overlap itself. A player for music or speech, where the new sound is meant to replace the old one, can stay as it is."
+      }
+    },
     "G021": {
       "file": "chest.gd",
       "line": 5,

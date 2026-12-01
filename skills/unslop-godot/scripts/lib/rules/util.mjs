@@ -277,6 +277,96 @@ export function nodePathOf(ctx, e, depth = 0) {
   return null;
 }
 
+/** The statement a node is part of: the node that sits directly in the body of a function, branch, case or loop. */
+export function statementOf(node) {
+  let n = node;
+  while (n._p && !(Array.isArray(n._p.body) && n._p.body.includes(n))) n = n._p;
+  return n;
+}
+
+/** The chain of nodes from `node` up to its function, node first. */
+export function chainOf(node) {
+  const out = [];
+  for (let n = node; n; n = n._p) {
+    out.push(n);
+    if (n.type === 'FuncDecl') break;
+  }
+  return out;
+}
+
+/** True when the two nodes sit in different branches of one `if` or `match`, so one of them never follows the other. */
+export function exclusive(a, b) {
+  const up = chainOf(a);
+  const down = chainOf(b);
+  const other = new Set(down);
+  const at = up.findIndex((n) => other.has(n));
+  if (at <= 0) return false;
+  const lca = up[at];
+  if (lca.type !== 'If' && lca.type !== 'Match') return false;
+  return up[at - 1] !== down[down.indexOf(lca) - 1];
+}
+
+/** True when something other than the declaration writes the variable `name`, so what it was set to may not be what it holds. */
+function reassigned(ctx, name) {
+  return ctx.nodes('Assign').some((a) => a.target.type === 'Name' && a.target.name === name);
+}
+
+/**
+ * What a receiver is, as far as the script and the scenes say: `{ type, nodes }` for a node of a class that
+ * `accept(className)` takes, else null. `nodes` are the scene nodes it stands for (empty when only its type
+ * is known). It is known from
+ *  - no receiver or `self`: the class the script extends, and the nodes the script is attached to;
+ *  - an annotation (`var p: AudioStreamPlayer`, `x as RigidBody2D`);
+ *  - a variable that was set once, from one of these;
+ *  - a node path (`$Sound`, `get_node("A/B")`, `%Name`) that is such a node in every scene the script is in;
+ *  - `Scene.instantiate()` of a scene of the project: the node at the top of it.
+ */
+export function receiverOf(ctx, recv, accept, depth = 0) {
+  if (depth > 2) return null;
+  if (!recv || recv.type === 'Self') {
+    const chain = ctx.resolver.chain(ctx.model);
+    if (!chain.complete || !chain.native || !accept(chain.native)) return null;
+    return { type: chain.native, nodes: livePlacesOf(ctx, ctx.file).map((p) => p.node) };
+  }
+  let typed = null;
+  const t = recv._t;
+  if (t?.k === 'inst' && !t.weak) {
+    let native = t.name;
+    if (t.model) {
+      const chain = ctx.resolver.chain(t.model);
+      native = chain.complete ? chain.native : null;
+    }
+    if (native && accept(native)) typed = { type: native, nodes: [] };
+  }
+  const e = unwrap(recv);
+  if (e.type === 'Name') {
+    const local = declarationFor(e, e.name);
+    const decl = local ? local.decl : ctx.model.vars.get(e.name);
+    if (decl?.type !== 'VarDecl' || !decl.init || decl.isStatic || reassigned(ctx, e.name)) return typed;
+    return receiverOf(ctx, decl.init, accept, depth + 1) ?? typed;
+  }
+  const path = nodePathOf(ctx, e);
+  if (path !== null) {
+    let type = null;
+    const nodes = [];
+    for (const place of livePlacesOf(ctx, ctx.file)) {
+      const node = ctx.project.trees.resolve(place.node, path).node;
+      if (!node?.type || !accept(node.type) || (type && node.type !== type)) return typed;
+      type = node.type;
+      nodes.push(node);
+    }
+    return type ? { type, nodes } : typed;
+  }
+  if (e.type === 'Call') {
+    const c = calleeOf(e);
+    if (c.name !== 'instantiate' || !c.recv) return typed;
+    const res = loadedScene(ctx, c.recv);
+    const root = res ? ctx.project.trees.tree(res).root : null;
+    return root && !root.unknown && root.type && accept(root.type) ? { type: root.type, nodes: [root] } : typed;
+  }
+  return typed;
+}
+
 /** `x as Foo` is `x` for what a rule asks about its value. */
 export function unwrap(e) {
   let x = e;
