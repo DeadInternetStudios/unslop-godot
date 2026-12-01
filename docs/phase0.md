@@ -141,6 +141,15 @@ Each row ran in `--script` mode on a small project, in a home of its own. The fi
 
 Only two answers differ. `"hp %d" % s` with an untyped `s` is refused by 4.2.2 and accepted by 4.7.2, so the rule leaves `%` alone. `Dictionary[String, int]` does not parse before 4.4; from 4.4 its index is typed and accepted. A property that does not exist on a value type (`Vector2().foo`) is a different, harder error ("Cannot find member"), and the rule does not add to it.
 
+**A refused `:=` is not always a Variant afterwards.** The first version of the rule treated every variable declared with a refused `:=` as a Variant, so a line that read it was reported too. The 4.2.2 differential on the official demos showed the mistake: `2d/physics_tests` and `3d/physics_tests` each had two reports that the engine did not make. In them `var template_body := create_rigidbody_box(...)` is refused, and `var box := template_body.duplicate()` two lines later loads. Probes on 4.2.2 and 4.7.2 (the same answers) found the rule. After the refusal the engine still types the variable with the class behind the value, when there is one:
+
+| Behind the refused value | The variable afterwards | Lines that read it |
+|---|---|---|
+| a class: an untyped variable that holds `Node.new()`, a member with an initializer, a call to a script function without `->` whose `return` statements give a class | that class | `var z := a`, `a.name`, `a.mass`, `a.get_name()` and `a.duplicate()` load. `a.unknown()` is refused. |
+| nothing: a parameter, `d["k"]`, `clamp()`, `get_meta()`, `null`, `$Label.text`, `p.foo()`, `p + 1`, a function that returns its parameter, a member with no initializer | a Variant | every line that reads it is refused |
+
+On a variable that only has an initializer hint (`var n = Node.new()`), a method call answers through the hint (`n.get_child_count()` is an int). A property read does not: `n.name` and `n.mass` are refused. All errors of a script are printed, not only the first, on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. The rule now follows this (`analysis/variant.mjs`): it flags a line that reads a refused variable only when nothing is behind the value, and `a.unknown()` and `a + 1` on a variable with a class behind it are not reported, which is safe. The fix changes `:=` to `=`, and that can make a later `:=` line refused (the variable lost its class), so `fix` repeats until the count stops changing (`cascades: true` on the rule).
+
 The first 4.2.2 run of this probe said "ok" for every case. The engine writes colour codes into the pipe on 4.2 (`ESC[1;35mSCRIPT ERROR:ESC[0;95m`), and the oracle's pattern did not match them. The oracle now strips them (`tests/oracle.test.mjs`); every 4.2.2 row above was measured after that.
 
 ## 4. The scanner against the engine

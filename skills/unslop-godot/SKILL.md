@@ -1,0 +1,120 @@
+---
+name: unslop-godot
+description: >-
+  Find and fix the mistakes AI assistants make in Godot code, checked against the project's own Godot version. Use it after an AI writes or edits GDScript, .tscn, .tres or .gdshader files; when someone pastes Godot code that errors or misbehaves; when asked to review, check, clean up or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Function not found in base", "Cannot infer the type of", "Could not find type", "Too many arguments for move_and_slide()" and "Function blocked during in/out signal". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Applies the fixes that are safe and lists what needs a person. It repairs code. It does not write new features.
+license: MIT
+compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional; with one, the skill checks scripts in the real engine.
+metadata:
+  version: "0.1.0"
+  facts: "4.0-4.7.2"
+allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *)
+---
+
+# unslop-godot
+
+You repair Godot code that an AI wrote. You do not write new features, and you do not restyle code that works.
+
+`unslop` below means `node <skill folder>/scripts/unslop.mjs`, where `<skill folder>` is the folder this file is in (Claude Code calls it `${CLAUDE_SKILL_DIR}`). Run it from the project folder, or put the project path after the command. Add `--no-color` when you read the output.
+
+## Do not trust your memory
+
+What you remember of the Godot API mixes Godot 3, several Godot 4 versions and things that never existed. Before you say that a class, method, property, signal or annotation exists, or what replaced it, ask:
+
+```
+unslop lookup move_and_slide
+unslop lookup CharacterBody2D.up_direction --godot 4.2
+```
+
+It answers for the project's version, says since which version a name exists, and names the replacement of a removed one. Never write an invented name as a fix.
+
+## 1. Pin the version
+
+```
+unslop version
+```
+
+The target is the version in `project.godot`, not the version of any binary on the machine. The output lists the binaries it found and says whether they match.
+
+- Pasted code, no `project.godot`: ask once, "Which Godot version is this for?" Save the code under its real file name in a temporary folder. Give every command that file and the answer: `unslop scan player.gd --godot 4.3`. If nobody knows, leave `--godot` out. The newest version is used and the output says so. Say it in your report too.
+- Godot 3 project (`config_version=4`, which `unslop version` reports): `scan` still lists the Godot 3 names. Do not port the project unasked. Read `references/godot3-to-4.md` and ask first. There is no engine check for Godot 3.
+
+## 2. Scan
+
+```
+unslop scan
+unslop scan --files player.gd,enemy.gd
+unslop scan --json
+unslop explain V013
+```
+
+The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example. Exit code 0 means no errors, 1 means errors, 2 means the tool failed (it prints one line saying why).
+
+A finding marked `(likely)` or `(unsure)` is a lead, not a verdict: read the code before you act on it. Do not re-derive what the scanner decided, and do not drop a finding without saying so.
+
+## 3. Check in the engine
+
+Only when `unslop version` says `engine check: available`.
+
+```
+unslop check
+unslop check --strict
+```
+
+It copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
+
+## 4. Review what a scanner cannot see
+
+Read `references/review-checklist.md` and apply it to the code the AI wrote or changed, not to the rest. If the code is about physics, input, UI, saving, navigation or another area, read the matching note in `references/domains/`. Check `references/false-positives.md` before you flag anything. It lists correct code that looks wrong. What you find this way is judgment. Keep it advisory unless it is clearly a bug.
+
+## 5. Fix
+
+```
+unslop fix --dry-run
+unslop fix
+```
+
+`--dry-run` shows the diff and changes nothing. Fixes come in three tiers:
+
+- auto: mechanical and behavior-preserving, like `KinematicBody2D` to `CharacterBody2D`. `unslop fix` applies these.
+- review: they change behavior (delta, `set_deferred`, signal connections). Make each one yourself, one finding at a time, with a one-line reason. Or run `unslop fix --tier review` when the user asked for that.
+- manual: structural or ambiguous. Propose them and apply nothing until the user agrees.
+
+`fix` refuses to write when git has uncommitted changes and no backup exists. Run it again with `--backup`: it copies the files first and prints the undo command. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you. Make the smallest change, keep the user's style, and never use an API that is newer than the target version.
+
+## 6. Verify
+
+```
+unslop scan --files player.gd
+unslop check
+```
+
+Scan again for the files you changed, and check again if the engine check is available. A fix that fails its own re-check goes back: `unslop restore --list` shows the backups and `unslop restore <stamp>` puts one back. The fixer already puts back a file that its fix made worse, and says so.
+
+## 7. Report
+
+```
+unslop report
+```
+
+Paste it as it is and add at most two sentences. It lists what was fixed first, then what needs the user, then which check ran: engine-verified, statically-verified or unverified. Do not claim more than that check showed.
+
+## Never
+
+- Never raise the project's Godot version, or write code that needs a newer one, without saying so.
+- Never "fix" correct code to suit your taste. Style is out of scope unless asked.
+- Never claim that something works without a re-check, and say which check it was.
+- Never invent an API to replace a wrong one. Look it up.
+- Never run the Godot editor, and never run the engine on the user's real project: `check` works on a copy.
+
+## References
+
+Read only what the task needs.
+
+- `references/slop-catalog.md`: every rule, what it finds, why, the fix
+- `references/version-cheatsheet.md`: which API needs which version
+- `references/godot3-to-4.md`: Godot 3 code in a Godot 4 project, and what to write instead
+- `references/godot3-renames.md`: the one-to-one renames. Search it, do not read it whole
+- `references/review-checklist.md` and `references/false-positives.md`
+- `references/engine-oracle.md`: how the engine check works and what it cannot see
+- `references/no-shell-mode.md`: when you cannot run commands
+- `references/domains/`: one note per area. Read the one that matches the code: `gdscript-traps.md`, `scene-lifecycle.md`, `signals.md`, `physics-movement.md`, `input.md`, `ui.md`, `graphics.md`, `animation.md`, `audio.md`, `resources-data.md`, `saving-files.md`, `navigation.md`, `multiplayer.md`, `threads-async.md`, `tool-editor.md`, `export-platforms.md`, `performance.md`, `architecture.md`, `math-coordinates.md`

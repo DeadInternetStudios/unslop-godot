@@ -11,15 +11,19 @@ export const OLD_WORDS = new Set(['MODE_STATIC', 'xform', 'xform_inv', 'rotating
 const KEYWORDS = new Set(['func', 'var', 'const', 'class_name', 'extends', 'await', 'signal', 'static', 'enum', 'set', 'get']);
 const PLACEHOLDERS = new Set(['set_hp', 'get_hp', 'final_value', 'peer_id', 'get_open_error']);
 
-/** @returns {string[]} one line for each name in `text` that Godot `facts.target` does not have */
-export function unknownGodot4Names(facts, text, label) {
+/**
+ * `allowed` holds names the text may use that are not in the class reference: a project setting, a
+ * key of project.godot, a warning code.
+ * @returns {string[]} one line for each name in `text` that Godot `facts.target` does not have
+ */
+export function unknownGodot4Names(facts, text, label, allowed = new Set()) {
   const problems = [];
   const classKnown = (n) => !!facts.classInfo(n) || facts.hasClass(n) || !!facts.resolveGlobal(n);
   for (const [, snippet] of text.matchAll(/`([^`]+)`/g)) {
     const code = snippet.replace(/"[^"]*"/g, '""').replace(/[$%][A-Za-z_]\w*/g, '').replace(/\b(func|var|class_name)\s+\w+(\(\))?/g, '$1'); // the reader's own names are not Godot's
     for (const [path] of code.matchAll(/@?[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*(?:\(\))?/g)) {
       const bare = path.replace(/\(\)$/, '');
-      if (KEYWORDS.has(bare)) continue;
+      if (KEYWORDS.has(bare) || allowed.has(bare)) continue;
       if (bare.startsWith('@')) {
         const hit = lookup(bare, { facts });
         if (!hit.found) problems.push(`${label}: ${bare}: no such annotation`);
@@ -28,7 +32,7 @@ export function unknownGodot4Names(facts, text, label) {
       }
       const parts = bare.split('.');
       const head = parts[0];
-      if (OLD_WORDS.has(head) || PLACEHOLDERS.has(head)) continue;
+      if (OLD_WORDS.has(head) || PLACEHOLDERS.has(head) || allowed.has(head)) continue;
       if (/^[A-Z]/.test(head) && classKnown(head)) {
         if (parts[1] && parts[1] !== 'new' && !facts.history(`${head}.${parts[1]}`).known && !facts.resolve(head, parts[1])) problems.push(`${label}: ${bare}: ${head} has no ${parts[1]}`);
       } else if (/^[A-Z][a-z]/.test(head)) {
