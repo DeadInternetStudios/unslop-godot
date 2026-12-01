@@ -125,13 +125,21 @@ test('a run that ignores the polite stop is killed after the grace period', { sk
   assert.equal(alive, false);
 });
 
+// The temp folder is shared with whatever else runs on the machine, so this test points TMPDIR at a folder of its own.
 test('no temporary home is left in the temp folder after a run', { skip: !posix }, async () => {
-  const before = readdirSync(tmpdir()).filter((n) => n.startsWith('unslop-home-')).length;
-  const { bin } = standIn('exit 0');
-  await runGodot(bin, []);
-  await runGodot(bin, [], { timeoutMs: 50 });
-  const after = readdirSync(tmpdir()).filter((n) => n.startsWith('unslop-home-')).length;
-  assert.equal(after, before);
+  const mine = mkdtempSync(join(tmpdir(), 'unslop-private-tmp-'));
+  dirs.push(mine);
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = mine;
+  try {
+    const { bin } = standIn('exit 0');
+    await runGodot(bin, []);
+    await runGodot(bin, [], { timeoutMs: 50 });
+    assert.deepEqual(readdirSync(mine).filter((n) => n.startsWith('unslop-home-')), []);
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+  }
 });
 
 test('looking up an engine version gives it a home of its own too', { skip: !posix }, () => {
