@@ -1,0 +1,271 @@
+// The fixer must not break a project that loaded before. Every test here builds a throwaway
+// project, runs `applyFixes` on it and looks at the bytes on disk afterwards.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, sep } from 'node:path';
+import { test } from 'node:test';
+import { projectGodot } from './harness.mjs';
+import { lib } from './helpers.mjs';
+
+const { applyFixes } = await lib('fix/apply.mjs');
+const { planFixes, forbiddenReason } = await lib('fix/plan.mjs');
+const { createBackup, restoreBackup } = await lib('fix/backup.mjs');
+const { defineRule } = await lib('rules/registry.mjs');
+await lib('rules/index.mjs');
+
+// Rules that exist only here, to make the fixer face fixes that do harm.
+defineRule({
+  id: 'Z901', family: 'Z', title: 'test: a fix that breaks the syntax', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only',
+  check(ctx, rule) {
+    for (const n of ctx.nodes('Name')) {
+      if (n.name === 'break_syntax') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'break_syntax (((' }] } });
+    }
+  },
+});
+defineRule({
+  id: 'Z902', family: 'Z', title: 'test: a fix that leaves the finding in place', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only',
+  check(ctx, rule) {
+    for (const n of ctx.nodes('Name')) {
+      if (n.name === 'still_here') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'still_here' }] } });
+    }
+  },
+});
+
+const SLOP = 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
+const FIXED = 'extends CharacterBody2D\n\n@export var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
+
+const roots = [];
+function makeProject(files, { git = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'unslop-fix-'));
+  roots.push(root);
+  const all = { 'project.godot': projectGodot('4.3'), ...files };
+  for (const [rel, text] of Object.entries(all)) {
+    const abs = join(root, rel);
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, text);
+  }
+  if (git) {
+    run(root, 'init', '-q');
+    run(root, 'add', '-A');
+    run(root, 'commit', '-qm', 'start');
+  }
+  return root;
+}
+
+function run(root, ...args) {
+  const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
+}
+
+function snapshot(root) {
+  const out = {};
+  const walk = (d) => {
+    for (const name of readdirSync(d)) {
+      if (name === '.git') continue;
+      const abs = join(d, name);
+      if (statSync(abs).isDirectory()) walk(abs);
+      else out[relative(root, abs).split(sep).join('/')] = readFileSync(abs).toString('base64');
+    }
+  };
+  walk(root);
+  return out;
+}
+
+const read = (root, rel) => readFileSync(join(root, rel), 'utf8');
+
+test.after(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
+
+test('a clean git tree lets a fix through, and git shows exactly the change', () => {
+  const root = makeProject({ 'a.gd': SLOP }, { git: true });
+  const result = applyFixes(root, {});
+  assert.equal(result.refused, null);
+  assert.equal(read(root, 'a.gd'), FIXED);
+  assert.equal(result.safety.via, 'clean git tree');
+  assert.equal(run(root, 'status', '--porcelain').trim(), 'M a.gd');
+});
+
+test('uncommitted changes in git stop a fix and nothing is written', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP }, { git: true });
+  writeFileSync(join(root, 'b.gd'), `${SLOP}# my unsaved thought\n`);
+  const before = snapshot(root);
+  const result = applyFixes(root, {});
+  assert.equal(result.refused?.code, 'dirty');
+  assert.match(result.refused.message, /uncommitted changes/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('outside git a fix needs a backup, and --allow-dirty is the way around it', () => {
+  const root = makeProject({ 'a.gd': SLOP });
+  const before = snapshot(root);
+  const refused = applyFixes(root, {});
+  assert.equal(refused.refused?.code, 'no-git');
+  assert.deepEqual(snapshot(root), before);
+  const allowed = applyFixes(root, { allowDirty: true });
+  assert.equal(allowed.refused, null);
+  assert.equal(read(root, 'a.gd'), FIXED);
+});
+
+test('--backup saves the exact bytes first and restore puts them back', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': 'extends Node\n' });
+  const before = snapshot(root);
+  const result = applyFixes(root, { backupFirst: true });
+  assert.equal(result.safety.via, 'backup');
+  assert.equal(read(root, 'a.gd'), FIXED);
+  const restored = restoreBackup(root, result.safety.backup);
+  assert.deepEqual(restored.restored, ['a.gd']);
+  const after = snapshot(root);
+  for (const key of Object.keys(before)) assert.equal(after[key], before[key], key);
+});
+
+test('an existing backup of the current bytes counts as the undo button', () => {
+  const root = makeProject({ 'a.gd': SLOP });
+  const made = createBackup(root);
+  const result = applyFixes(root, {});
+  assert.equal(result.refused, null);
+  assert.equal(result.safety.backup, made.stamp);
+});
+
+test('a dry run writes nothing and still reports the fixes', () => {
+  const root = makeProject({ 'a.gd': SLOP }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, { dryRun: true });
+  assert.deepEqual(snapshot(root), before);
+  assert.equal(result.files.length, 1);
+  assert.equal(result.files[0].after, FIXED);
+});
+
+test('the second run changes nothing and leaves no temporary files', () => {
+  const root = makeProject({ 'a.gd': SLOP }, { git: true });
+  applyFixes(root, {});
+  const again = applyFixes(root, { allowDirty: true });
+  assert.equal(again.files.length, 0);
+  assert.deepEqual(Object.keys(snapshot(root)).filter((k) => k.includes('unslop-tmp')), []);
+});
+
+test('addons, import files, uid files and project.godot are never written', () => {
+  const sibling = SLOP.replace('CharacterBody2D', 'KinematicBody2D');
+  const root = makeProject({
+    'a.gd': SLOP,
+    'addons/tool/old.gd': sibling,
+    'old.gd.uid': 'uid://abc\n',
+    'icon.png.import': '[remap]\nimporter="texture"\n',
+  }, { git: true });
+  const forbidden = ['addons/tool/old.gd', 'old.gd.uid', 'icon.png.import', 'project.godot'];
+  const before = snapshot(root);
+  const result = applyFixes(root, { tiers: ['auto', 'review'] });
+  const after = snapshot(root);
+  for (const rel of forbidden) assert.equal(after[rel], before[rel], `${rel} changed`);
+  assert.equal(read(root, 'a.gd'), FIXED);
+  assert.deepEqual(result.files.map((f) => f.rel), ['a.gd']);
+  for (const rel of forbidden) assert.ok(forbiddenReason(rel), `${rel} should be forbidden`);
+});
+
+test('the planner refuses a finding in a forbidden path even if a rule offers a fix', () => {
+  const root = makeProject({ 'a.gd': SLOP });
+  const finding = { id: 'V001', file: 'addons/x/y.gd', line: 1, fix: { tier: 'auto', edits: [{ start: 0, end: 1, text: 'x' }], fileHash: 'h' } };
+  const plan = planFixes([finding], { scripts: new Map() }, { tiers: ['auto'] });
+  assert.equal(plan.files.length, 0);
+  assert.match(plan.skipped[0].reason, /addons/);
+  assert.ok(root);
+});
+
+test('a file that changes between the scan and the write stops the whole run', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP });
+  const result = applyFixes(root, {
+    allowDirty: true,
+    beforeWrite: () => writeFileSync(join(root, 'b.gd'), `${SLOP}# edited meanwhile\n`),
+  });
+  assert.equal(result.refused?.code, 'changed');
+  assert.equal(read(root, 'a.gd'), SLOP);
+  assert.equal(read(root, 'b.gd'), `${SLOP}# edited meanwhile\n`);
+});
+
+test('a file that is not plain UTF-8 is left alone and the rest is fixed', () => {
+  const root = makeProject({ 'a.gd': SLOP });
+  const odd = Buffer.concat([Buffer.from('extends KinematicBody2D\n# '), Buffer.from([0xe9, 0xe8]), Buffer.from('\n')]);
+  writeFileSync(join(root, 'latin.gd'), odd);
+  const result = applyFixes(root, { allowDirty: true });
+  assert.equal(read(root, 'a.gd'), FIXED);
+  assert.ok(readFileSync(join(root, 'latin.gd')).equals(odd));
+  assert.ok(result.skipped.some((s) => s.file === 'latin.gd' && /UTF-8/.test(s.reason)));
+});
+
+test('line endings, a byte order mark and spacing outside the patch stay exactly as they were', () => {
+  const text = '\uFEFFextends KinematicBody2D\r\n\r\nexport var hp = 3   \r\n\r\n\tfunc_with_tab_indented_comment_ok = 1\r\nfunc _ready():\r\n\tprint(hp)\r\n';
+  const root = makeProject({ 'crlf.gd': text });
+  const result = applyFixes(root, { allowDirty: true });
+  const want = text.replace('KinematicBody2D', 'CharacterBody2D').replace('export var', '@export var');
+  assert.equal(result.refused, null);
+  assert.ok(readFileSync(join(root, 'crlf.gd')).equals(Buffer.from(want, 'utf8')));
+});
+
+test('when a check after the write fails, the file goes back byte for byte', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, { verifyHook: () => ['a.gd'] });
+  const after = snapshot(root);
+  assert.equal(after['a.gd'], before['a.gd']);
+  assert.equal(read(root, 'b.gd'), FIXED);
+  assert.deepEqual(result.reverted.map((r) => r.file), ['a.gd']);
+  assert.deepEqual(result.files.map((f) => f.rel), ['b.gd']);
+});
+
+test('a fix that makes the file parse worse is put back and never reaches the disk', () => {
+  const root = makeProject({ 'a.gd': 'extends Node\n\nfunc _ready():\n\tbreak_syntax()\n', 'b.gd': SLOP }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, {});
+  assert.equal(snapshot(root)['a.gd'], before['a.gd']);
+  assert.match(result.reverted[0].reason, /syntax/);
+  assert.equal(result.reverted[0].file, 'a.gd');
+  assert.equal(read(root, 'b.gd'), FIXED);
+});
+
+test('a fix that leaves its own finding in place is put back', () => {
+  const root = makeProject({ 'a.gd': 'extends Node\n\nfunc _ready():\n\tstill_here()\n' }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, {});
+  assert.deepEqual(snapshot(root), before);
+  assert.match(result.reverted[0].reason, /Z902 still fires/);
+});
+
+test('fixing a base class may reveal more to fix; a second pass takes them', () => {
+  const root = makeProject({ 'e.gd': 'extends KinematicBody2D\n\nfunc _ready():\n\tvar t = rand_range(0, 1)\n\tprint(t)\n' }, { git: true });
+  const result = applyFixes(root, {});
+  assert.equal(result.refused, null);
+  assert.ok(result.passes >= 2);
+  assert.equal(read(root, 'e.gd'), 'extends CharacterBody2D\n\nfunc _ready():\n\tvar t = randf_range(0, 1)\n\tprint(t)\n');
+  assert.equal(result.reverted.length, 0);
+});
+
+test('only the chosen tiers are applied', () => {
+  const text = 'extends Node\n\nfunc _ready():\n\tvar l = Label.new()\n\tl.autowrap = true\n';
+  const root = makeProject({ 'a.gd': text }, { git: true });
+  const auto = applyFixes(root, { dryRun: true });
+  assert.equal(auto.files.length, 0);
+  const review = applyFixes(root, { dryRun: true, tiers: ['auto', 'review'] });
+  assert.equal(review.files.length, 1);
+  assert.match(review.files[0].after, /autowrap_mode = TextServer\.AUTOWRAP_WORD/);
+});
+
+test('--files limits the fix to the named scripts', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP }, { git: true });
+  applyFixes(root, { scope: new Set(['a.gd']) });
+  assert.equal(read(root, 'a.gd'), FIXED);
+  assert.equal(read(root, 'b.gd'), SLOP);
+});
+
+test('a project with nothing to fix is left alone', () => {
+  const root = makeProject({ 'a.gd': FIXED }, { git: true });
+  const before = snapshot(root);
+  const result = applyFixes(root, {});
+  assert.equal(result.files.length, 0);
+  assert.equal(result.refused, null);
+  assert.deepEqual(snapshot(root), before);
+  assert.ok(!existsSync(join(root, '.unslop')));
+  assert.ok(statSync(root).isDirectory());
+  assert.ok(sep);
+});
