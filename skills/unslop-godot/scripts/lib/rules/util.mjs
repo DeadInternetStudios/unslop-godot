@@ -1,7 +1,7 @@
 // Helpers the rules share: reading calls and assignments, finding names in an
 // expression, and the docs link for the project's Godot version.
 
-import { forEachChild } from '../gdscript/parser.mjs';
+import { forEachChild, walk } from '../gdscript/parser.mjs';
 
 /** `foo(...)` -> { name: 'foo', recv: null }, `a.b.foo(...)` -> { name: 'foo', recv: <a.b>, nameTok }. */
 export function calleeOf(call) {
@@ -178,4 +178,36 @@ export function targetsOf(scan, { assigns = [], calls = [] }) {
     }
     return out;
   });
+}
+
+/**
+ * A name for a new local variable in `fn`: the first of `bases` (then `base2`, `base3` ...) that
+ * nothing in the function, its script, the scripts it builds on or the autoloads uses, and that no
+ * other fix of this scan has taken in the same function.
+ */
+export function freshLocal(ctx, fn, bases) {
+  const used = ctx.scan.memo('fresh-locals', () => new Map());
+  if (!used.has(fn)) {
+    const taken = new Set(ctx.resolver.chain(ctx.model).models.flatMap((m) => [...m.vars.keys(), ...m.consts.keys(), ...m.funcs.keys(), ...m.signals.keys()]));
+    for (const name of ctx.project.autoloads.keys()) taken.add(name);
+    for (const p of fn.params) taken.add(p.name);
+    for (const stmt of fn.body) {
+      walk(stmt, (n) => {
+        if (n.type === 'Name' || n.type === 'VarDecl') taken.add(n.name);
+        else if (n.type === 'For') taken.add(n.varName);
+        return true;
+      });
+    }
+    used.set(fn, taken);
+  }
+  const taken = used.get(fn);
+  for (const base of bases) {
+    for (let i = 1; ; i++) {
+      const name = i === 1 ? base : `${base}${i}`;
+      if (taken.has(name)) continue;
+      taken.add(name);
+      return name;
+    }
+  }
+  return null;
 }

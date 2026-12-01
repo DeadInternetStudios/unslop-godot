@@ -16,7 +16,7 @@
 import { forEachChild, walk } from '../gdscript/parser.mjs';
 import { VALUE_TYPES } from '../analysis/builtins.mjs';
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, classDocsUrl, eolOf, indentAt, isTestFile, joinList, ownLines } from './util.mjs';
+import { backtick, calleeOf, classDocsUrl, eolOf, freshLocal, indentAt, isTestFile, joinList, ownLines } from './util.mjs';
 
 /** The first word of a name that says it changes something: `remove_item`, `pop_back`, `connect`. */
 const CHANGES = /^(add|append|push|pop|remove|erase|insert|clear|set|free|queue_free|emit|emit_signal|connect|disconnect|listen|bind|accept|poll|join|leave|wait|play|stop|start|shuffle|sort|resize|reverse|fill|move|apply|spawn|create|load|save|open|close|write|store|reset|update|delete|instantiate|take|use|consume|decrement|increment|change|make|kill|hurt|damage|heal|equip|unequip|drop|pick|buy|sell|unlock|lock|spend|give|send|reload|restart|pause|resume|register|unregister|enqueue|dequeue|attach|detach|toggle|swap|reparent|rename|submit|activate|deactivate|enable|disable|trigger|fire|shoot|transition)(_|$)/;
@@ -216,7 +216,7 @@ function effectsIn(ctx, expr) {
   walk(expr, (node) => {
     if (node.type === 'Lambda') return false;
     if (node.type !== 'Call' || node.callee.keyword) return true;
-    const verdict = judgeCall(ctx, node, { model: ctx.model, depth: 0, stack: new Set(), strict: false });
+    const verdict = judgeCall(ctx, node, { model: expr._cls ?? ctx.model, depth: 0, stack: new Set(), strict: false });
     if (!verdict) return true;
     const whole = ctx.text(node);
     found.push({ call: node, name: calleeOf(node).name, text: whole.length <= 50 ? whole : `${ctx.text(node.callee)}(${node.args.length ? '...' : ''})`, ...verdict });
@@ -234,28 +234,6 @@ function alwaysRuns(expr, target) {
   let found = false;
   forEachChild(expr, (c) => { if (!found && alwaysRuns(c, target)) found = true; });
   return found;
-}
-
-/** A name for a variable in `fn` that nothing else there, in the script or in an autoload uses, and no earlier fix of this scan took. */
-function freeName(ctx, fn, bases) {
-  const used = ctx.scan.memo('t014:names', () => new Map());
-  if (!used.has(fn)) {
-    const taken = new Set(ctx.resolver.chain(ctx.model).models.flatMap((m) => [...m.vars.keys(), ...m.consts.keys(), ...m.funcs.keys(), ...m.signals.keys()]));
-    for (const name of ctx.project.autoloads.keys()) taken.add(name);
-    for (const p of fn.params) taken.add(p.name);
-    for (const stmt of fn.body) walk(stmt, (n) => { if (n.type === 'Name' || n.type === 'VarDecl') taken.add(n.name); return true; });
-    used.set(fn, taken);
-  }
-  const taken = used.get(fn);
-  for (const base of bases) {
-    for (let i = 1; ; i++) {
-      const name = i === 1 ? base : `${base}${i}`;
-      if (taken.has(name)) continue;
-      taken.add(name);
-      return name;
-    }
-  }
-  return null;
 }
 
 /**
@@ -279,12 +257,12 @@ function hoistEdit(ctx, assertCall, effects) {
     const parent = call._p;
     const other = parent?.type === 'Binary' && (parent.op === '==' || parent.op === '!=') ? (parent.left === call ? parent.right : parent.left) : null;
     const isError = !!other && /^(Error\.)?OK$/.test(ctx.text(other));
-    const name = freeName(ctx, fn, [isError ? 'err' : 'result']);
+    const name = freshLocal(ctx, fn, [isError ? 'err' : 'result']);
     const before = ctx.file.src.slice(condition.outerS ?? condition.s, call.s);
     const after = ctx.file.src.slice(call.e, condition.outerE ?? condition.e);
     text = `var ${name} = ${ctx.text(call)}${eol}${indent}assert(${before}${name}${after}${rest})`;
   } else {
-    const name = freeName(ctx, fn, ['ok']);
+    const name = freshLocal(ctx, fn, ['ok']);
     text = `var ${name} = ${ctx.text(condition)}${eol}${indent}assert(${name}${rest})`;
   }
   return [{ s: stmt.s, e: stmt.e, text }];

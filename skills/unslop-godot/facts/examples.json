@@ -305,6 +305,25 @@
         ]
       }
     },
+    "L001": {
+      "file": "bad.gd",
+      "line": 9,
+      "code": [
+        "\tfor child in list.get_children():",
+        "\t\tlist.remove_child(child)"
+      ],
+      "message": "`list.remove_child(child)` takes `child` out of the tree, and this function neither frees it nor adds it anywhere. Godot does not delete a removed node: it stays in memory with all its children, every time this runs.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-remove-child"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [],
+        "after": [
+          "\t\tchild.queue_free()"
+        ]
+      }
+    },
     "L010": {
       "file": "pause_manager.gd",
       "line": 5,

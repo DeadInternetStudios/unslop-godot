@@ -22,6 +22,7 @@ import './k-saving.mjs';
 import './r-signals.mjs';
 import './i-input.mjs';
 import './l-pause.mjs';
+import './l-orphans.mjs';
 import './u-ui.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';

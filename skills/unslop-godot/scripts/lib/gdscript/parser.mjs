@@ -107,6 +107,7 @@ class Parser {
     this.errors = [];
     this.lastReal = null;
     this.blockEndIndex = -1; // token index right after a multi-line lambda body
+    this.inBody = 0; // above 0 while a function or lambda body is being read: its `var` and `const` are locals
   }
 
   get tok() { return this.tokens[this.i]; }
@@ -292,8 +293,8 @@ class Parser {
           if (nx.t === 'kw' && nx.v === 'var') { this.next(); const v = this.parseVar(true); v.s = t.s; v.l = t.l; return this.finishSimple(v); }
           break;
         }
-        case 'var': return this.finishSimple(this.parseVar(false));
-        case 'const': return this.finishSimple(this.parseConst());
+        case 'var': return this.finishSimple(this.parseVar(false, this.inBody > 0));
+        case 'const': return this.finishSimple(this.parseConst(this.inBody > 0));
         case 'if': return this.parseIf();
         case 'for': return this.parseFor();
         case 'while': return this.parseWhile();
@@ -479,7 +480,9 @@ class Parser {
       return this.node('FuncDecl', t, { name: name.v, nameTok: name, params, ret, body: [], isStatic, annotations: [], bodiless: true });
     }
     this.expect('op', ':');
-    const body = this.parseSuite();
+    this.inBody++;
+    let body;
+    try { body = this.parseSuite(); } finally { this.inBody--; }
     return this.node('FuncDecl', t, { name: name.v, nameTok: name, params, ret, body, isStatic, annotations: [] });
   }
 
@@ -525,7 +528,10 @@ class Parser {
         return;
       }
       this.expect('op', ':');
-      out.push(this.node('Accessor', kind, { kind: kind.v, params, body: this.parseSuite(), ref: null }));
+      this.inBody++;
+      let body;
+      try { body = this.parseSuite(); } finally { this.inBody--; }
+      out.push(this.node('Accessor', kind, { kind: kind.v, params, body, ref: null }));
     };
     if (this.is('newline')) {
       this.next();
@@ -864,7 +870,8 @@ class Parser {
     if (this.is('newline')) {
       this.next();
       this.expect('indent');
-      body = this.parseStatements();
+      this.inBody++;
+      try { body = this.parseStatements(); } finally { this.inBody--; }
       this.accept('dedent');
       blockBody = true;
       this.blockEndIndex = this.i;
