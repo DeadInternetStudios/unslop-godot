@@ -8,9 +8,9 @@
 // attached to (and what Process Mode they end up with), and which buttons call which handler.
 
 import { walk } from '../gdscript/parser.mjs';
-import { effectiveProcessMode, pathText } from '../project/scene-tree.mjs';
+import { effectiveProcessMode } from '../project/scene-tree.mjs';
 import { defineRule } from './registry.mjs';
-import { attachmentsOf, backtick, docsUrl, eolOf, indentAt, indentUnit, squash, targetsOf } from './util.mjs';
+import { attachmentsOf, backtick, docsUrl, eolOf, indentAt, indentUnit, nodePathOf, squash, targetsOf } from './util.mjs';
 
 /** Functions Godot calls on a node only while that node is allowed to process. */
 const CALLBACKS = ['_input', '_unhandled_input', '_unhandled_key_input', '_shortcut_input', '_gui_input', '_process', '_physics_process'];
@@ -70,21 +70,6 @@ function reach(funcs, starts) {
     for (const next of funcs.get(name).calls) todo.push(next);
   }
   return seen;
-}
-
-/** The node path an expression names, as `$A/B`, `%A`, `get_node("A/B")` or a variable set to one of those; null otherwise. */
-function nodePathOf(ctx, e, depth = 0) {
-  if (e.type === 'NodePath') return pathText(e.raw);
-  if (e.type === 'Unique') return `%${e.name}`;
-  if (e.type === 'Call' && e.args.length === 1 && e.args[0].type === 'Literal' && (e.args[0].kind === 'string' || e.args[0].kind === 'stringname')) {
-    const c = e.callee;
-    if ((c.type === 'Name' || (c.type === 'Attr' && c.obj.type === 'Self')) && (c.name === 'get_node' || c.name === 'get_node_or_null')) return e.args[0].value;
-  }
-  if (e.type === 'Name' && depth === 0) {
-    const decl = ctx.model.vars.get(e.name);
-    if (decl?.init) return nodePathOf(ctx, decl.init, 1);
-  }
-  return null;
 }
 
 /** The function a handler expression names (`h`, `self.h`, `h.bind(1)`), or null. */

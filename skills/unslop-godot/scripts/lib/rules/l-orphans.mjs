@@ -13,7 +13,7 @@
 
 import { walk } from '../gdscript/parser.mjs';
 import { defineRule } from './registry.mjs';
-import { backtick, calleeOf, classDocsUrl, eolOf, freshLocal, indentAt, ownLines } from './util.mjs';
+import { backtick, calleeOf, classDocsUrl, declarationFor, eolOf, freshLocal, indentAt, ownLines } from './util.mjs';
 
 /** Calls whose result is a node (or nodes) that the tree alone holds. */
 const TREE_NODES = new Set(['get_child', 'get_children', 'find_children', 'get_nodes_in_group']);
@@ -47,31 +47,6 @@ function isTreeNodes(ctx, e, model, depth = 0) {
     return found?.decl.type === 'VarDecl' && !!found.decl.init && isTreeNodes(ctx, found.decl.init, model, 1);
   }
   return false;
-}
-
-/**
- * The declaration of the local `name` that `node` sees, and where in the source it is in scope:
- * `{ decl, from, to }`. The nearest loop variable or earlier `var` of that name in an enclosing
- * block, else a parameter of the function; null when there is none.
- */
-function declarationFor(node, name) {
-  let child = node;
-  for (let parent = child._p; parent && parent.type !== 'Script'; child = parent, parent = parent._p) {
-    if (parent.type === 'For' && parent.varName === name && parent.body.includes(child)) return { decl: parent, from: parent.body[0].s, to: parent.e };
-    if (Array.isArray(parent.body) && parent.body.includes(child)) {
-      let found = null;
-      for (const sibling of parent.body) {
-        if (sibling === child) break;
-        if (sibling.type === 'VarDecl' && sibling.name === name) found = sibling;
-      }
-      if (found) return { decl: found, from: found.e, to: parent.e };
-    }
-    if (parent.type === 'FuncDecl') {
-      const param = parent.params.find((p) => p.name === name);
-      return param ? { decl: param, from: parent.s, to: parent.e } : null;
-    }
-  }
-  return null;
 }
 
 /** Every use of the name `name` in `fn` between two offsets, as the `Name` nodes. */

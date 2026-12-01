@@ -266,6 +266,26 @@
         "note": "Use `res://player.gd`."
       }
     },
+    "G021": {
+      "file": "chest.gd",
+      "line": 5,
+      "code": [
+        "func open() -> void:",
+        "\t%Creak.play()",
+        "\towner.queue_free()"
+      ],
+      "message": "`%Creak.play()` starts a sound that is cut off at once: `owner.queue_free()` on line 6 frees a node above the player, in the same frame, and an audio player that leaves the tree stops.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-queue-free",
+        "https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer.html#class-audiostreamplayer-signal-finished"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Let the sound finish before the node goes: hide the node and switch off what it does (collision, processing), then `await %Creak.finished` and free it. Or play the sound from something that stays, such as a player in an autoload or in the level."
+      }
+    },
     "I001": {
       "file": "bad.gd",
       "line": 6,

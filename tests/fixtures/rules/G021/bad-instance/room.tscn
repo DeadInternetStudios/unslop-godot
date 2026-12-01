@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://chest.gd" id="1_chest"]
+
+[node name="Room" type="Node3D"]
+
+[node name="Chest" type="Node3D" parent="."]
+script = ExtResource("1_chest")
+
+[node name="Creak" type="AudioStreamPlayer3D" parent="Chest" unique_name_in_owner=true]

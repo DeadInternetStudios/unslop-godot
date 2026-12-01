@@ -2,6 +2,7 @@
 // expression, and the docs link for the project's Godot version.
 
 import { forEachChild, walk } from '../gdscript/parser.mjs';
+import { pathText } from '../project/scene-tree.mjs';
 
 /** `foo(...)` -> { name: 'foo', recv: null }, `a.b.foo(...)` -> { name: 'foo', recv: <a.b>, nameTok }. */
 export function calleeOf(call) {
@@ -208,6 +209,51 @@ export function freshLocal(ctx, fn, bases) {
       taken.add(name);
       return name;
     }
+  }
+  return null;
+}
+
+/**
+ * The declaration of the local `name` that `node` sees, and where in the source it is in scope:
+ * `{ decl, from, to }`. The nearest loop variable or earlier `var` of that name in an enclosing
+ * block, else a parameter of the function; null when there is none.
+ */
+export function declarationFor(node, name) {
+  let child = node;
+  for (let parent = child._p; parent && parent.type !== 'Script'; child = parent, parent = parent._p) {
+    if (parent.type === 'For' && parent.varName === name && parent.body.includes(child)) return { decl: parent, from: parent.body[0].s, to: parent.e };
+    if (Array.isArray(parent.body) && parent.body.includes(child)) {
+      let found = null;
+      for (const sibling of parent.body) {
+        if (sibling === child) break;
+        if (sibling.type === 'VarDecl' && sibling.name === name) found = sibling;
+      }
+      if (found) return { decl: found, from: found.e, to: parent.e };
+    }
+    if (parent.type === 'FuncDecl') {
+      const param = parent.params.find((p) => p.name === name);
+      return param ? { decl: param, from: parent.s, to: parent.e } : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * The node path an expression names, as `A/B` or `%A`: `$A/B`, `%A`, `get_node("A/B")`, or a
+ * variable (a member or a local) that was set to one of those. Null when it names none.
+ */
+export function nodePathOf(ctx, e, depth = 0) {
+  if (e.type === 'NodePath') return pathText(e.raw);
+  if (e.type === 'Unique') return `%${e.name}`;
+  if (e.type === 'Call' && e.args.length === 1 && e.args[0].type === 'Literal' && (e.args[0].kind === 'string' || e.args[0].kind === 'stringname')) {
+    const c = e.callee;
+    if ((c.type === 'Name' || (c.type === 'Attr' && c.obj.type === 'Self')) && (c.name === 'get_node' || c.name === 'get_node_or_null')) return e.args[0].value;
+  }
+  if (e.type === 'Name' && depth === 0) {
+    const local = declarationFor(e, e.name);
+    if (local) return local.decl.type === 'VarDecl' && local.decl.init ? nodePathOf(ctx, local.decl.init, 1) : null;
+    const decl = ctx.model.vars.get(e.name);
+    if (decl?.init) return nodePathOf(ctx, decl.init, 1);
   }
   return null;
 }
