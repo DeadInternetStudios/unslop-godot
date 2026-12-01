@@ -96,6 +96,31 @@ After the change, 4.2.2 and 4.4.1 still log the restoration line, now with `shou
 
 **`--fixed-fps` and `--quit-after` make a run deterministic.** `--fixed-fps 30 --quit-after 60` ran 60 process frames with a delta of 1/30 and 119 physics frames at 60 ticks (239 at 120 ticks), in about a second of wall time. The first frame's delta is not 1/30 (it was 0.025), so the probe compares game-time checkpoints and not frame numbers.
 
+## 3b. Scenes and paths: what the engine prints
+
+Each row ran in `--script` mode on a small project, in a home of its own. The first column names the rule that uses the row for its `why` text. Versions in brackets are the ones that were run; the others were not.
+
+| Rule | Mistake | What the engine does |
+|---|---|---|
+| R005 | `[connection]` to a method that does not exist | Nothing. The scene loads, the signal fires and no message appears (4.2.2, 4.4.1, 4.6.3, 4.7.2, 4.8-rc1). The mistake is silent, which is why a rule has to find it. |
+| F001 | `parent="Ghost"` with no node `Ghost` | A warning, "Parent path './Ghost' for node 'Child' has vanished when instantiating". The node ends up under the root with the name `Ghost#Child` (4.2.2, 4.7.2). |
+| F001 | Two siblings with one name | No message. 4.2.2 and 4.4.1 keep only the later node. 4.6.3 and 4.8-rc1 keep both under one name. |
+| F002 | `ext_resource` path with no file | An error, "Resource file not found: res://missing.png (expected type: Texture2D)", and "referenced non-existent resource". The scene still loads and the property stays empty (4.2.2, 4.7.2). |
+| F002 | `ExtResource("9_nope")` that nobody declared | The whole scene fails to load and `load()` returns null (4.2.2, 4.7.2). The same for an undeclared `SubResource`. |
+| V008 | `type="KinematicBody2D"` in a scene | No message. The node comes up as a `CharacterBody2D` (4.2.2, 4.7.2). The alias list in the source is the same for every minor from 4.0 to 4.7. |
+| V008 | `format=2` header over Godot 4 content | Loads without a message. 97 official demo scenes in the 4.2 demo repository have this header. |
+| R012 | `load("res://nope.png")` | An error, "Resource file not found", and the call returns null (4.2.2, 4.7.2). |
+| R012 | `const A = preload("res://nope.gd")` | A parse error, "Preload file ... does not exist". The script does not load (4.2.2, 4.7.2). |
+| R003 | `$Missing` | An error, `Node not found: "Missing" (relative to "/root/Main")`, and null. The first use of the result fails (4.2.2, 4.7.2). |
+| R002 | `Input.is_action_pressed("nope")` | An error, `The InputMap action "nope" doesn't exist.`, and the answer false. `get_vector` prints it for each of its four actions, twice (4.2.2, 4.7.2). |
+| P003 | `run/main_scene` names a missing file | "Cannot open file 'res://nope.tscn'" and "Failed loading scene". The exit code is 1 on 4.2.2 and 0 on 4.7.2. |
+| P003 | No main scene at all | "Can't run project: no main scene defined in the project." Exit code 255 on 4.2.2, 1 on 4.7.2. |
+| (P001/P002) | An `[autoload]` path with no file | "Failed to instantiate an autoload, can't load from path: res://nope.gd." |
+
+**Godot 3 class names mostly still load.** The engine keeps 172 aliases (`ClassDB::add_compatibility_class`), the same count in every minor from 4.0 to 4.7. A probe put each of the 200 renamed classes in a scene on 4.2.2 as a `[node]`. 69 came up as another node class, so `KinematicBody2D`, `Sprite`, `Spatial` and `MeshInstance` load. The other 131 became a plain `Node` with the warning "cannot be created. A placeholder will be created instead." The aliases in the source predict the result for 194 of the 200. The other six are abstract classes (`Light`, `Joint` and four more), which have an alias target and no way to make an instance. The spec's V008 (`format=2` means Godot 3) was wrong, and a rule on class names has two outcomes: a quiet swap or a placeholder.
+
+**One probe crashed the engine on the way out.** That scene held 200 node types at once. 4.2.2 printed every answer and its `@@DONE@@` line, then crashed during shutdown (a null read, with a crash report). It was not repeated. The alias table now comes from the source files for the eight minor versions (`tools/build-compat.mjs`), and the one successful run is the check. The crash happened inside the isolated home and the breaker ended engine use for that process.
+
 ## 4. The scanner against the engine
 
 The engine and the scanner were compared on the 132 projects of the official demo repository (`master` branch) on a 4.7.2 engine. Both read the same copy.
@@ -122,6 +147,7 @@ The four scanner-only findings are real bugs in the official demos, found by rea
 | An injected autoload or `override.cfg` is untested | Works, and is how the probe records. |
 | Physics change message "Can't change this state while flushing queries" | 4.7.2 prints "Function blocked during in/out signal." |
 | Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.7.2 facts come from the tags. 4.8 has no tag in the engine repository; it is built from the `godot-builds` release (see section 6). |
+| V008: a `format=2` scene header means a Godot 3 scene | Godot 4 reads it, and the official 4.x demos still carry it (97 scenes in the 4.2 demos). The sign is a Godot 3 class name (section 3b). |
 | `Node.is_node_ready` added in 4.1 | Added in 4.0.3. |
 | The index is about 175 KB | 284 KB with signatures, which the checks need. |
 | `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on, and not after a crashed launch (see section 3). |
