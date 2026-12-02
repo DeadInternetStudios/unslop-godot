@@ -241,3 +241,16 @@ test('the skill is reachable from the folders agents look in, and the plugin shi
   }
   assert.deepEqual(Object.keys(buildPlugin(pkg.version)).filter((p) => p.startsWith('skills/')), []);
 });
+
+// ----- this workspace's own MCP configuration ----------------------------------------------------
+
+test('the MCP configs in this repository start this repository\'s server, for Cursor and for Claude Code', async () => {
+  const { mcpEntry, SERVER_NAME } = await lib('init/agent-files.mjs');
+  const cursor = json('.cursor/mcp.json').mcpServers[SERVER_NAME];
+  const claude = json('.mcp.json').mcpServers[SERVER_NAME];
+  const script = 'skills/unslop-godot/scripts/unslop.mjs';
+  assert.deepEqual(claude, mcpEntry(script), 'what init --mcp writes for a project that holds the skill');
+  assert.deepEqual(cursor, mcpEntry(`\${workspaceFolder}/${script}`));
+  assert.ok(existsSync(join(ROOT, script)), 'the path is a file that is there');
+  assert.equal(join(ROOT, script), CLI);
+});

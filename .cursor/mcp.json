@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "unslop-godot": {
+      "command": "node",
+      "args": ["${workspaceFolder}/skills/unslop-godot/scripts/unslop.mjs", "mcp"]
+    }
+  }
+}
