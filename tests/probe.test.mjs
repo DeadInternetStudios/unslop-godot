@@ -829,3 +829,17 @@ test('with a real engine the planted lab gives the verdicts the stored runs give
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('with a real engine a 3D scene is followed in three dimensions: a turn that depends on the frame rate fails, a move that does not stays ok', { skip: !posix || !process.env.UNSLOP_ENGINE_TESTS, timeout: 600_000 }, async () => {
+  const r = await runCli(['probe', LAB, '--scene', 'three_d.tscn', '--json', ...(process.env.UNSLOP_ENGINE_TESTS === '1' ? [] : ['--binary', process.env.UNSLOP_ENGINE_TESTS])]);
+  assert.equal(r.code, 1, r.err);
+  const nodes = Object.fromEntries(JSON.parse(r.out).probe.nodes.map((n) => [n.path.split('/').pop(), n]));
+  assert.deepEqual(Object.fromEntries(Object.entries(nodes).map(([name, n]) => [name, n.verdict])), { Spinner: 'fail', Mover: 'ok', Wobble: 'ok', Camera3D: 'still' });
+  const turn = nodes.Spinner.frame_rate;
+  assert.equal(turn.what, 'rotation');
+  assert.ok(Math.abs(turn.a.turned - 4.5) < 0.01 && Math.abs(turn.b.turned - 21.6) < 0.01, `turned ${turn.a.turned} and ${turn.b.turned} radians`);
+  assert.equal(nodes.Spinner.physics_rate.verdict, 'ok', 'a turn made in _process does not care about the tick rate');
+  assert.equal(nodes.Mover.frame_rate.a.travelled, 15);
+  assert.equal(nodes.Mover.physics_rate.b.travelled, 15);
+  assert.deepEqual(nodes.Spinner.suspects.map((x) => x.rule), ['D001']);
+});
