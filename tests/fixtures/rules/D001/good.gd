@@ -23,6 +23,11 @@ func _process(delta):
 	step += 1
 	charge += 1.0
 	print(offset, step, charge)
+	# A wrap puts the value back inside its range once it has left it.
+	if position.x < -320:
+		position.x += 320
+	if rotation > TAU:
+		rotation = rotation - TAU
 
 func _unhandled_input(event):
 	if event.is_action_pressed("jump"):

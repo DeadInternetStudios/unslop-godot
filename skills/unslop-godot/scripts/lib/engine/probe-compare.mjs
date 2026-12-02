@@ -95,16 +95,41 @@ function turn(a, b) {
   return 2 * Math.acos(Math.min(1, dot));
 }
 
-/** Total change between samples, and the fastest change in one physics tick. */
-function travel(points, measure) {
+/** Total change between samples, and the fastest change in one physics tick. `skip` holds the steps that are not movement. */
+function travel(points, measure, skip = new Set()) {
   let total = 0;
   let peak = 0;
   for (let i = 1; i < points.length; i++) {
+    if (skip.has(i)) continue;
     const d = measure(points[i - 1], points[i]);
     total += d;
     peak = Math.max(peak, d / Math.max(1, points[i].tick - points[i - 1].tick));
   }
   return { total, peak };
+}
+
+/**
+ * The steps in which a node was put somewhere else instead of moving: a scroller that wraps round, a node set back
+ * to a start. The node moves steadily before the step and after it (the two sides agree with each other, and are
+ * more than dust), and the step itself is far from that motion. A burst, a dash, a node that sat and then moved
+ * has no steady side, so it is not a jump. Returns step index (the sample it ends at) -> how far the node was put
+ * beyond the steady motion.
+ */
+function jumpsOf(points) {
+  const steps = points.slice(1).map((q, i) => q.p.map((x, k) => x - points[i].p[k]));
+  const found = new Map();
+  for (let i = 1; i < steps.length - 1; i++) {
+    const before = steps[i - 1];
+    const after = steps[i + 1];
+    const typical = before.map((x, k) => (x + after[k]) / 2);
+    const steady = Math.hypot(...typical);
+    if (steady < MIN_PATH) continue; // a node that sat still and was moved is not a node that jumped
+    const apart = Math.hypot(...before.map((x, k) => x - after[k]));
+    if (apart >= 0.25 * steady) continue; // the two sides are not the same motion
+    const jump = steps[i].map((x, k) => x - typical[k]);
+    if (Math.hypot(...jump) >= 0.5 * steady) found.set(i + 1, jump);
+  }
+  return found;
 }
 
 const round = (n, places = 3) => Math.round(n * 10 ** places) / 10 ** places;
@@ -121,8 +146,15 @@ function comparePoints(pointsA, pointsB) {
     }
   }
   if (A.length < 2) return null;
-  const moveA = travel(A, (x, y) => dist(x.p, y.p));
-  const moveB = travel(B, (x, y) => dist(x.p, y.p));
+  // At one sample a scroller that wraps has wrapped in one run and not yet in the other: the two are a whole jump apart.
+  // That is the same place, so a gap of a jump (either way) is no gap.
+  const jumpsA = jumpsOf(A);
+  const jumpsB = jumpsOf(B);
+  const skip = new Set([...jumpsA.keys(), ...jumpsB.keys()]);
+  const shifts = [...jumpsA.values(), ...jumpsB.values()].flatMap((j) => [j, j.map((x) => -x)]);
+  const gapOf = (x, y) => Math.min(dist(x, y), ...shifts.map((j) => Math.hypot(...x.map((v, k) => v - y[k] - j[k]))));
+  const moveA = travel(A, (x, y) => dist(x.p, y.p), skip);
+  const moveB = travel(B, (x, y) => dist(x.p, y.p), skip);
   const turnA = travel(A, (x, y) => turn(x.r, y.r));
   const turnB = travel(B, (x, y) => turn(x.r, y.r));
   const slack = SLACK_TICKS * Math.max(moveA.peak, moveB.peak);
@@ -131,7 +163,7 @@ function comparePoints(pointsA, pointsB) {
   const spin = Math.max(turnA.total, turnB.total);
   let worst = { drift: 0, t: A[A.length - 1].t, what: 'position', gap: 0 };
   for (let i = 0; i < A.length; i++) {
-    const gap = dist(A[i].p, B[i].p);
+    const gap = gapOf(A[i].p, B[i].p);
     const drift = Math.max(0, gap - slack) / Math.max(path, MIN_PATH);
     if (drift > worst.drift) worst = { drift, t: A[i].t, what: 'position', gap };
     const angle = turn(A[i].r, B[i].r);

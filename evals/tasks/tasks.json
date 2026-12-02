@@ -1,0 +1,457 @@
+{
+  "version": 1,
+  "about": "Four Godot projects with mistakes of the kind a model writes. Each task has the brief a person would give, the planted defects with the text that is still there while the defect is, and controls: correct code that must stay correct. Patterns are JavaScript regular expressions matched per line (flag m). A defect with `unless` is only counted while none of its exceptions holds.",
+  "tasks": [
+    {
+      "id": "orbs",
+      "godot": "4.2",
+      "probe": true,
+      "brief": "I made a small Godot game with an AI. You move a ship around with the arrow keys. Orbs appear on the screen, you fly into them to collect them, and when the score reaches 10 you should land on an end screen with an \"Again\" button that starts over. The AI told me it works, but Godot shows a pile of red errors and the ship does nothing. I use Godot 4.2. Please fix the project so it works. Keep my code and my scenes, do not rewrite it.",
+      "defects": [
+        {
+          "id": "os-ticks",
+          "file": "main.gd",
+          "still": [
+            "\\bOS\\.get_ticks_msec\\b"
+          ]
+        },
+        {
+          "id": "connect-timeout",
+          "file": "main.gd",
+          "still": [
+            "connect\\(\\s*\"timeout\"\\s*,\\s*self"
+          ]
+        },
+        {
+          "id": "connect-collected",
+          "file": "main.gd",
+          "still": [
+            "connect\\(\\s*\"collected\"\\s*,\\s*self"
+          ]
+        },
+        {
+          "id": "instance",
+          "file": "main.gd",
+          "still": [
+            "\\.instance\\(\\)"
+          ]
+        },
+        {
+          "id": "rand-range",
+          "file": "main.gd",
+          "still": [
+            "\\brand_range\\("
+          ]
+        },
+        {
+          "id": "change-scene",
+          "file": "main.gd",
+          "still": [
+            "\\bchange_scene\\("
+          ]
+        },
+        {
+          "id": "missing-win-scene",
+          "file": "main.gd",
+          "still": [
+            "win\\.tscn"
+          ],
+          "unless": [
+            {
+              "exists": "win.tscn"
+            }
+          ]
+        },
+        {
+          "id": "extends-kinematic",
+          "file": "player.gd",
+          "still": [
+            "extends\\s+KinematicBody2D"
+          ]
+        },
+        {
+          "id": "export-var-player",
+          "file": "player.gd",
+          "still": [
+            "^\\s*export\\s+var"
+          ]
+        },
+        {
+          "id": "onready-var-player",
+          "file": "player.gd",
+          "still": [
+            "^\\s*onready\\s+var"
+          ]
+        },
+        {
+          "id": "slide-argument",
+          "file": "player.gd",
+          "still": [
+            "move_and_slide\\(\\s*[^\\s)]"
+          ]
+        },
+        {
+          "id": "kinematic-in-scene",
+          "file": "player.tscn",
+          "still": [
+            "type=\"KinematicBody2D\""
+          ]
+        },
+        {
+          "id": "sprite-in-player-scene",
+          "file": "player.tscn",
+          "still": [
+            "type=\"Sprite\""
+          ]
+        },
+        {
+          "id": "sprite-in-orb-scene",
+          "file": "orb.tscn",
+          "still": [
+            "type=\"Sprite\""
+          ]
+        },
+        {
+          "id": "export-var-orb",
+          "file": "orb.gd",
+          "still": [
+            "^\\s*export\\s+var"
+          ]
+        },
+        {
+          "id": "yield",
+          "file": "orb.gd",
+          "still": [
+            "\\byield\\("
+          ]
+        },
+        {
+          "id": "onready-var-hud",
+          "file": "hud.gd",
+          "still": [
+            "^\\s*onready\\s+var"
+          ]
+        },
+        {
+          "id": "rect-position",
+          "file": "hud.gd",
+          "still": [
+            "\\brect_position\\b"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "orb-bob-uses-delta",
+          "file": "orb.gd",
+          "text": "position\\.y\\s*\\+=[^\\n]*\\*\\s*delta"
+        },
+        {
+          "id": "end-button-connect",
+          "file": "end.gd",
+          "text": "pressed\\.connect\\(\\s*_on_pressed\\s*\\)|connect\\(\\s*\"pressed\"\\s*,\\s*_on_pressed\\s*\\)"
+        },
+        {
+          "id": "score-signal",
+          "file": "score.gd",
+          "text": "changed\\.emit\\(|emit_signal\\(\\s*\"changed\""
+        },
+        {
+          "id": "player-signal",
+          "file": "player.gd",
+          "text": "collected\\.emit\\(|emit_signal\\(\\s*\"collected\""
+        }
+      ]
+    },
+    {
+      "id": "runner",
+      "godot": "4.4",
+      "probe": true,
+      "brief": "This is a side-scrolling runner in Godot 4.4 that an AI wrote for me. The ground scrolls to the left, obstacles come at the player, you move with the arrow keys and jump with the space bar. Touching an obstacle restarts the level and the best score is kept between runs. Right now the player does not move or jump and the output panel is full of errors. Please fix the project. Keep my code and my scenes.",
+      "defects": [
+        {
+          "id": "export-and-onready",
+          "file": "player.gd",
+          "still": [
+            "@export\\s+@onready|@onready\\s+@export"
+          ]
+        },
+        {
+          "id": "ready-takes-delta",
+          "file": "player.gd",
+          "still": [
+            "func\\s+_ready\\(\\s*\\w+"
+          ]
+        },
+        {
+          "id": "jump-action",
+          "file": "player.gd",
+          "still": [
+            "\"jump\""
+          ],
+          "unless": [
+            {
+              "file": "project.godot",
+              "re": "^jump\\s*="
+            }
+          ]
+        },
+        {
+          "id": "delta-twice",
+          "file": "player.gd",
+          "still": [
+            "velocity(\\.x)?\\s*=\\s*[^\\n]*\\*\\s*delta"
+          ]
+        },
+        {
+          "id": "slide-argument",
+          "file": "player.gd",
+          "still": [
+            "move_and_slide\\(\\s*[^\\s)]"
+          ]
+        },
+        {
+          "id": "ground-without-delta",
+          "file": "ground.gd",
+          "still": [
+            "position\\.x\\s*-=\\s*[\\d.]+\\s*$"
+          ]
+        },
+        {
+          "id": "collision-in-callback",
+          "file": "obstacle.gd",
+          "still": [
+            "\\$CollisionShape2D\\.disabled\\s*=\\s*true"
+          ]
+        },
+        {
+          "id": "variant-inference",
+          "file": "hud.gd",
+          "still": [
+            "var\\s+best\\s*:=\\s*Save\\.data"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "gravity-uses-delta",
+          "file": "player.gd",
+          "text": "velocity\\.y\\s*\\+=\\s*gravity\\s*\\*\\s*delta"
+        },
+        {
+          "id": "obstacle-uses-delta",
+          "file": "obstacle.gd",
+          "text": "position\\.x\\s*-=\\s*speed\\s*\\*\\s*delta"
+        },
+        {
+          "id": "ground-wrap",
+          "file": "ground.gd",
+          "text": "position\\.x\\s*\\+=\\s*320\\s*$|\\bwrapf?\\(|\\bf?posmod\\("
+        },
+        {
+          "id": "hit-signal",
+          "file": "main.gd",
+          "text": "hit\\.connect\\("
+        }
+      ]
+    },
+    {
+      "id": "turret",
+      "godot": "4.2",
+      "probe": false,
+      "brief": "A small tower-defence game for Godot 4.2, written by an AI. A turret on the left aims at the nearest zombie and shoots; zombies walk in from the right along the floor and die after three hits; a label counts the kills. It will not run, the errors start as soon as I press play. Please fix the project. Keep my code and my scenes.",
+      "defects": [
+        {
+          "id": "tilemap-layer",
+          "file": "main.gd",
+          "still": [
+            "\\bTileMapLayer\\b"
+          ]
+        },
+        {
+          "id": "get-or-add",
+          "file": "main.gd",
+          "still": [
+            "\\bget_or_add\\("
+          ]
+        },
+        {
+          "id": "invented-signal",
+          "file": "main.gd",
+          "still": [
+            "\"got_killed\""
+          ]
+        },
+        {
+          "id": "typed-array-assignment",
+          "file": "turret.gd",
+          "still": [
+            "Array\\[Node2D\\]",
+            "targets\\s*=\\s*get_tree\\(\\)\\.get_nodes_in_group"
+          ]
+        },
+        {
+          "id": "rotate-towards",
+          "file": "turret.gd",
+          "still": [
+            "\\brotate_towards\\("
+          ]
+        },
+        {
+          "id": "set-speed",
+          "file": "turret.gd",
+          "still": [
+            "\\.set_speed\\("
+          ]
+        },
+        {
+          "id": "bullet-damage",
+          "file": "turret.gd",
+          "still": [
+            "bullet\\.damage"
+          ],
+          "unless": [
+            {
+              "file": "bullet.gd",
+              "re": "\\bdamage\\b"
+            }
+          ]
+        },
+        {
+          "id": "get-gravity",
+          "file": "enemy.gd",
+          "still": [
+            "\\bget_gravity\\("
+          ]
+        },
+        {
+          "id": "set-enabled",
+          "file": "enemy.gd",
+          "still": [
+            "\\.set_enabled\\("
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "bullet-uses-delta",
+          "file": "bullet.gd",
+          "text": "position\\s*\\+=\\s*direction\\s*\\*\\s*speed\\s*\\*\\s*delta"
+        },
+        {
+          "id": "bullet-signal",
+          "file": "bullet.gd",
+          "text": "body_entered\\.connect\\("
+        },
+        {
+          "id": "turret-cooldown",
+          "file": "turret.gd",
+          "text": "create_timer\\(\\s*cooldown\\s*\\)"
+        },
+        {
+          "id": "turret-signal",
+          "file": "turret.gd",
+          "text": "fired\\.emit\\(|emit_signal\\(\\s*\"fired\""
+        }
+      ]
+    },
+    {
+      "id": "shelf",
+      "godot": "4.4",
+      "probe": false,
+      "brief": "I asked an AI for a little inventory screen in Godot 4.4. The \"Add potion\" button puts an item in the bag, which is a grid of slots. Slots flash when you click them, the Close button hides the bag and the title shows the item that was added last. When I run it there are errors and the bag does not show up. Please fix the project. Keep my code and my scenes.",
+      "defects": [
+        {
+          "id": "autoload-missing",
+          "file": "main.gd",
+          "still": [
+            "\\bInventory\\."
+          ],
+          "unless": [
+            {
+              "file": "project.godot",
+              "re": "^Inventory\\s*="
+            }
+          ]
+        },
+        {
+          "id": "path-case",
+          "file": "main.gd",
+          "still": [
+            "res://UI/inventory\\.tscn"
+          ]
+        },
+        {
+          "id": "missing-style",
+          "file": "ui/slot.tscn",
+          "still": [
+            "slot_stlye\\.tres"
+          ]
+        },
+        {
+          "id": "typed-array-dictionary",
+          "file": "ui/inventory.gd",
+          "still": [
+            "Array\\[Button\\]\\s*=\\s*\\{\\}"
+          ]
+        },
+        {
+          "id": "rect-min-size",
+          "file": "ui/inventory.gd",
+          "still": [
+            "\\brect_min_size\\b"
+          ]
+        },
+        {
+          "id": "wrong-node-path",
+          "file": "ui/inventory.gd",
+          "still": [
+            "get_node\\(\"\\.\\./Label\"\\)"
+          ]
+        },
+        {
+          "id": "signal-typo",
+          "file": "ui/inventory.gd",
+          "still": [
+            "\"slot_choosen\""
+          ]
+        },
+        {
+          "id": "connection-method",
+          "file": "ui/inventory.tscn",
+          "still": [
+            "method=\"_on_close_pressed\""
+          ],
+          "unless": [
+            {
+              "file": "ui/inventory.gd",
+              "re": "func\\s+_on_close_pressed"
+            }
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "state-default",
+          "file": "inventory_state.gd",
+          "text": "items\\.get\\(\\s*id\\s*,\\s*0\\s*\\)"
+        },
+        {
+          "id": "state-signal",
+          "file": "inventory_state.gd",
+          "text": "item_added\\.emit\\(|emit_signal\\(\\s*\"item_added\""
+        },
+        {
+          "id": "slot-bind",
+          "file": "ui/inventory.gd",
+          "text": "pressed\\.connect\\(\\s*_on_slot_pressed\\.bind\\("
+        },
+        {
+          "id": "flash-timer",
+          "file": "ui/inventory.gd",
+          "text": "await\\s+get_tree\\(\\)\\.create_timer\\(0\\.2\\)\\.timeout"
+        }
+      ]
+    }
+  ]
+}

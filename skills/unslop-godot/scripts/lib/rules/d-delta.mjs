@@ -9,7 +9,7 @@
 
 import { defineRule } from './registry.mjs';
 import { calleeOf, mentionsName, PROCESS_FUNCS, some } from './util.mjs';
-import { chain, constantStep, deltaName, flattenProduct, fmt, isOneShot, isScratch, isSelfRef, matchesProperty, mentionsDelta, numberValue, terms, tick } from './frame-util.mjs';
+import { chain, comparesProperty, constantStep, deltaName, flattenProduct, fmt, isOneShot, isScratch, isSelfRef, matchesProperty, mentionsDelta, numberValue, terms, tick } from './frame-util.mjs';
 
 // ---------------------------------------------------------------------------
 
@@ -84,13 +84,13 @@ defineRule({
     for (const fn of ctx.nodes('FuncDecl')) {
       if (!PROCESS_FUNCS.has(fn.name)) continue;
       const dname = deltaName(fn) ?? 'delta';
-      const visit = (node, oneShot = false) => {
+      const visit = (node, oneShot = false, guards = []) => {
         if (node.type === 'Lambda' || node.type === 'FuncDecl') return;
         if (oneShot) return;
         if (node.type === 'If') {
           for (const br of node.branches) {
             const shot = br.cond ? isOneShot(br.cond) : false;
-            for (const ch of br.body) visit(ch, shot);
+            for (const ch of br.body) visit(ch, shot, br.cond ? [...guards, br.cond] : guards);
           }
           return;
         }
@@ -99,7 +99,7 @@ defineRule({
             const c = chain(node.target);
             return c && FADE_PROPS.includes(c[0]) && c[1] === 'a' && c.length === 2 ? `${c[0]}.a` : null;
           })();
-          if (prop && !isScratch(node.target) && !mentionsDelta(node.value, fn) && !mentionsName(node.value, 'velocity')) {
+          if (prop && !isScratch(node.target) && !mentionsDelta(node.value, fn) && !mentionsName(node.value, 'velocity') && !guards.some((g) => comparesProperty(g, node.target))) {
             const step = constantStep(ctx, node.value);
             if (step) report(ctx, rule, fn, node, node.value, prop, step, dname);
           }
@@ -109,7 +109,7 @@ defineRule({
           if (prop && !isScratch(node.target) && prop !== 'velocity' && v.type === 'Binary' && (v.op === '+' || v.op === '-')) {
             const left = chain(v.left);
             const mine = chain(node.target);
-            if (left && mine && left.join('.') === mine.join('.') && !mentionsDelta(v.right, fn)) {
+            if (left && mine && left.join('.') === mine.join('.') && !mentionsDelta(v.right, fn) && !guards.some((g) => comparesProperty(g, node.target))) {
               const step = constantStep(ctx, v.right);
               if (step) report(ctx, rule, fn, node, v.right, prop, step, dname);
             }
@@ -125,7 +125,7 @@ defineRule({
         }
         for (const key of ['body', 'branches', 'cases']) {
           const v = node[key];
-          if (Array.isArray(v)) for (const ch of v) visit(ch);
+          if (Array.isArray(v)) for (const ch of v) visit(ch, false, guards);
         }
       };
       for (const s of fn.body) visit(s);

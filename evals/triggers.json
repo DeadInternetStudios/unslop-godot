@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "about": "Routing prompts for the description of skills/unslop-godot. A prompt is a message a person might send and the one skill that should load for it, or null for none. A prompt with a near field looks like that skill and belongs elsewhere. Tune prompts were written by the builder and are used to fix the description. Holdout prompts are written by a model that never saw the description, are scored once, and a second look at the same set is a tuned set. Run 100x eval triggers stage --file evals/triggers.json to get what a model answers from.",
+  "distractors": [
+    {
+      "name": "godot-builder",
+      "description": "Use when the user wants a new Godot game, scene, script or feature built from a description: player controllers, enemies, menus, inventory screens, save systems, level logic. Writes GDScript and scenes for Godot 4 and wires them into the project."
+    },
+    {
+      "name": "gdscript-style",
+      "description": "Use when the user wants GDScript formatted or linted to the official style guide: snake_case names, member order, type hints, comments, line length. Explains each style choice. Changes how code looks and never what it does."
+    },
+    {
+      "name": "unity-to-godot",
+      "description": "Use when the user is moving a project from Unity to Godot: maps GameObjects, prefabs, MonoBehaviours and the Unity API to nodes, scenes and GDScript, and plans the order of the port."
+    },
+    {
+      "name": "game-art",
+      "description": "Use when the user wants game art made: pixel-art sprites, tilesets, textures, icons and sprite sheets, from a description or a reference image."
+    },
+    {
+      "name": "shader-writer",
+      "description": "Use when the user wants a shader written or tuned: dissolve, outline, water, CRT or toon effects, in GLSL or the Godot shading language, with the parameters to expose."
+    },
+    {
+      "name": "python-debugger",
+      "description": "Use when the user has a Python traceback or a failing test and wants the cause found and fixed: reads the stack trace, reproduces the failure, patches the code and reruns the tests."
+    },
+    {
+      "name": "web-perf",
+      "description": "Use when the user wants a web page made faster: Lighthouse scores, bundle size, image loading, render-blocking scripts, Core Web Vitals."
+    },
+    {
+      "name": "commit-helper",
+      "description": "Use when the user wants a commit message or a pull request description written from a diff."
+    }
+  ],
+  "prompts": [
+    {
+      "id": "tune-001",
+      "set": "tune",
+      "text": "my godot project says Identifier \"Player\" is not declared in the current scope and the AI cannot fix it",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-002",
+      "set": "tune",
+      "text": "claude wrote this GDScript for godot 4.2 and now the output is full of red errors, can you fix it",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-003",
+      "set": "tune",
+      "text": "i'm on godot 4.3 and everything the AI wrote is red, i think it used godot 3 stuff",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-004",
+      "set": "tune",
+      "text": "Invalid call. Nonexistent function 'get_gravity' in base 'CharacterBody2D (player.gd)'",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-005",
+      "set": "tune",
+      "text": "what does 'Cannot infer the type of \"speed\" variable because the value doesn't have a set type' mean",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-006",
+      "set": "tune",
+      "text": "review the gdscript my AI gave me before i paste it into my project",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-007",
+      "set": "tune",
+      "text": "unslop my godot project",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-008",
+      "set": "tune",
+      "text": "chatgpt used yield and onready var in my godot 4 game",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-009",
+      "set": "tune",
+      "text": "godot says Function blocked during in/out signal when my enemy dies",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-010",
+      "set": "tune",
+      "text": "my enemy moves twice as fast on my friend's laptop, an AI wrote the movement code for godot",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-011",
+      "set": "tune",
+      "text": "is TileMapLayer in godot 4.2 or did the AI make it up",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-012",
+      "set": "tune",
+      "text": "Node not found: \"$Sprite\" after my AI refactored the player scene",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-013",
+      "set": "tune",
+      "text": "my .tscn file broke after the AI edited it, godot says parse error on line 12",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-014",
+      "set": "tune",
+      "text": "res://player.gd:15 - Parse Error: Too many arguments for \"move_and_slide()\" call. Expected at most 0",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-015",
+      "set": "tune",
+      "text": "the AI wrote preload(\"res://UI/menu.tscn\") but the folder is called ui, it works on my mac but not in the export",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-016",
+      "set": "tune",
+      "text": "my game starts and the player just sits there, the AI says the code is right, godot 4.4",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-017",
+      "set": "tune",
+      "text": "check this gd file for mistakes: it was written by gpt and I know nothing about godot",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-018",
+      "set": "tune",
+      "text": "get_node(\"../Label\") keeps failing, the AI keeps changing the path and nothing works in godot",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-019",
+      "set": "tune",
+      "text": "godot 4 says the signal 'item_add' is not declared on this node, the AI wrote the emit_signal line",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-020",
+      "set": "tune",
+      "text": "explain this godot error to me: Invalid access to property or key 'hp' on a base object of type 'Nil'",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-021",
+      "set": "tune",
+      "text": "i vibe coded a godot game and it throws errors on startup, please repair it",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-022",
+      "set": "tune",
+      "text": "find the bugs in this godot script an AI made and fix the safe ones",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-023",
+      "set": "tune",
+      "text": "the AI used rect_min_size and connect with three arguments, i'm on godot 4",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-024",
+      "set": "tune",
+      "text": "can you tell me since which godot version Dictionary.get_or_add exists, my AI uses it",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-025",
+      "set": "tune",
+      "text": "make me a top-down shooter in godot 4 with enemies that chase the player",
+      "expect": "godot-builder",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-026",
+      "set": "tune",
+      "text": "add a pause menu to my godot game",
+      "expect": "godot-builder",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-027",
+      "set": "tune",
+      "text": "write a save and load system for my godot rpg",
+      "expect": "godot-builder",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-028",
+      "set": "tune",
+      "text": "build an inventory screen for my godot project with drag and drop",
+      "expect": "godot-builder",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-029",
+      "set": "tune",
+      "text": "create an enemy AI script in godot with patrol and chase states",
+      "expect": "godot-builder",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-030",
+      "set": "tune",
+      "text": "format my gdscript files to follow the official style guide",
+      "expect": "gdscript-style",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-031",
+      "set": "tune",
+      "text": "rename my variables to snake_case and put the members in the order the style guide wants, in godot",
+      "expect": "gdscript-style",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-032",
+      "set": "tune",
+      "text": "port my unity C# player controller and prefabs to godot",
+      "expect": "unity-to-godot",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-033",
+      "set": "tune",
+      "text": "write a dissolve shader for godot 4 with an edge glow",
+      "expect": "shader-writer",
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-034",
+      "set": "tune",
+      "text": "my .gdshader fails because it says hint_albedo is not a valid hint",
+      "expect": "unslop-godot"
+    },
+    {
+      "id": "tune-035",
+      "set": "tune",
+      "text": "draw a 16x16 pixel art slime sprite sheet with four walk frames",
+      "expect": "game-art"
+    },
+    {
+      "id": "tune-036",
+      "set": "tune",
+      "text": "my python script throws KeyError: 'user_id' on line 41, find out why",
+      "expect": "python-debugger"
+    },
+    {
+      "id": "tune-037",
+      "set": "tune",
+      "text": "my pytest run fails with an AssertionError in test_orders, help me fix the code",
+      "expect": "python-debugger"
+    },
+    {
+      "id": "tune-038",
+      "set": "tune",
+      "text": "the landing page scores 48 on lighthouse performance, make it faster",
+      "expect": "web-perf"
+    },
+    {
+      "id": "tune-039",
+      "set": "tune",
+      "text": "write a commit message for this diff",
+      "expect": "commit-helper"
+    },
+    {
+      "id": "tune-040",
+      "set": "tune",
+      "text": "write the pull request description for these changes",
+      "expect": "commit-helper"
+    },
+    {
+      "id": "tune-041",
+      "set": "tune",
+      "text": "what is the capital of France",
+      "expect": null
+    },
+    {
+      "id": "tune-042",
+      "set": "tune",
+      "text": "rename all the .jpeg files in this folder to .jpg",
+      "expect": null
+    },
+    {
+      "id": "tune-043",
+      "set": "tune",
+      "text": "explain how git rebase works",
+      "expect": null
+    },
+    {
+      "id": "tune-044",
+      "set": "tune",
+      "text": "fix the TypeScript error in src/api/client.ts",
+      "expect": null,
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-045",
+      "set": "tune",
+      "text": "help me write a polite email to my landlord",
+      "expect": null
+    },
+    {
+      "id": "tune-046",
+      "set": "tune",
+      "text": "what is the difference between a node and a scene in godot",
+      "expect": null,
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-047",
+      "set": "tune",
+      "text": "recommend a good laptop for game development",
+      "expect": null,
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-048",
+      "set": "tune",
+      "text": "how do i install godot on linux",
+      "expect": null,
+      "near": "unslop-godot"
+    },
+    {
+      "id": "tune-049",
+      "set": "tune",
+      "text": "write a sorting function in rust",
+      "expect": null
+    },
+    {
+      "id": "tune-050",
+      "set": "tune",
+      "text": "my unity project crashes when I press play, the console says NullReferenceException",
+      "expect": null,
+      "near": "unslop-godot"
+    }
+  ]
+}

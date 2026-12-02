@@ -50,7 +50,12 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 
 - A GitHub Action (`action.yml`) runs the scan on a pull request and annotates each error.
 - A weekly workflow looks for a new stable Godot tag, rebuilds the facts and opens a pull request. It merges nothing.
-- The test suite runs about 1,300 tests with no dependency to install.
+- The test suite runs about 1,400 tests with no dependency to install.
+
+### Evaluation
+
+- [`evals/`](evals/PROTOCOL.md) holds four broken Godot projects with 43 planted defects, a reference solution for each, and the rules for scoring a fix with the real engine. The protocol was committed before any run. `tools/bakeoff.mjs` stages the runs and scores them.
+- `tools/routing.mjs` scores whether a model picks the skill from its description. [`evals/triggers.json`](evals/triggers.json) holds 50 messages and 8 other skills.
 
 ### Known limits
 

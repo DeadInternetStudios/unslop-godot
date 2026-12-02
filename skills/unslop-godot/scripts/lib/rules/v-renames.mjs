@@ -8,7 +8,7 @@ import { adviceFor } from './godot3-advice.mjs';
 import { defineRule } from './registry.mjs';
 import { loadRenames, replacementExists } from './renames-data.mjs';
 import { EXTRA } from './renames-extra.mjs';
-import { calleeOf } from './util.mjs';
+import { calleeOf, receiverOf } from './util.mjs';
 
 const SOURCE = "the engine's own Godot 3 to 4 project converter";
 
@@ -108,6 +108,15 @@ defineRule({
 // ---------------------------------------------------------------------------
 // V003: functions
 
+/**
+ * The classes the converter's note names as the owner of an old name: "RigidBody2D", "NavigationServer2D, NavigationServer3D",
+ * "Label -- Breaks AcceptDialog.". Other notes ("Multiplayer API", "Math functions") name no class and say nothing here.
+ */
+function ownersIn(facts, note) {
+  if (!note) return [];
+  return note.split(/,|;|--/).map((part) => part.trim().split(/\s+/)[0]).filter((name) => name && facts.hasClass(name));
+}
+
 function functionCandidates(name) {
   const { tables } = loadRenames();
   const slot = tables.function.get(name);
@@ -132,7 +141,13 @@ defineRule({
     const seen = new Set();
 
     const consider = (calleeNode, nameTok, name) => {
-      const info = receiverInfo(ctx, calleeNode);
+      let info = receiverInfo(ctx, calleeNode);
+      if (info.kind === 'unknown' && calleeNode.type === 'Attr') {
+        // The scenes know what `Scene.instantiate()`, `$Node`, or a variable set once from one of those is. It is a
+        // guess about the class (the node may carry a script), so it stays weak.
+        const found = receiverOf(ctx, calleeNode.obj, (c) => facts.hasClass(c));
+        if (found) info = { kind: 'inst', cls: found.type, complete: true, weak: true };
+      }
       if (calleeNode.type === 'Name' && calleeNode._ref?.kind !== 'unknown') return;
       if (existsOnClass(ctx, info, name)) return;
       const guessed = !!info.cls && info.complete !== false; // the class is a guess when the receiver is weak: `$Node`, `var x = Foo.new()`
@@ -142,6 +157,10 @@ defineRule({
         if (cand.conf === 'high') {
           if (!known) {
             if (ctx.project.declared.has(name) || facts.memberExists(name)) continue;
+            // The old name belonged to one class (set_speed was InputEventMouseMotion's). A receiver of a class that no
+            // owner could be, or extend, is not the thing that was renamed.
+            const owners = ownersIn(facts, cand.note);
+            if (owners.length && info.cls && facts.hasClass(info.cls) && !owners.some((o) => facts.isSubclassOf(o, info.cls) || facts.isSubclassOf(info.cls, o))) continue;
           }
           const toOk = known ? (!!facts.resolve(info.cls, cand.to) || !!facts.resolveGlobal(cand.to)) : (facts.memberExists(cand.to) || !!facts.resolveGlobal(cand.to));
           if (!toOk) continue;

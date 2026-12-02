@@ -194,6 +194,21 @@ test('a node that is one physics tick ahead is the same node: it is forgiven by 
   assert.equal(only(compare.judge(frames(a, slow))).verdict, 'fail');
 });
 
+test('a scroller that wraps round is the same node when the runs wrap a tick apart, and a different node when its speed follows the frame rate', () => {
+  // x goes left and is put back by 320 once the strip has gone by. At t = 4/3 the first run is a tick short of the edge and the second is at it:
+  // one has wrapped, the other has not, and they are 316 apart for one sample. That is the same place on the loop.
+  const loop = (speed, shift = 0) => (t) => [-((speed * (t + shift)) % 320), 0];
+  const a = synth({ fps: 30, nodes: [{ path: '/root/Ground', at: loop(240, -1 / 60) }] });
+  const b = synth({ fps: 144, nodes: [{ path: '/root/Ground', at: loop(240) }] });
+  const same = only(compare.judge(frames(a, b)));
+  assert.equal(same.verdict, 'ok');
+  assert.ok(same.drift < 0.02, `drift ${same.drift}`);
+  // 120 px/s at 30 fps and 576 px/s at 144 fps is a step of 4 px per frame: it wraps too, and it is not the same speed
+  const slow = synth({ fps: 30, nodes: [{ path: '/root/Ground', at: loop(120) }] });
+  const fast = synth({ fps: 144, nodes: [{ path: '/root/Ground', at: loop(576) }] });
+  assert.equal(only(compare.judge(frames(slow, fast))).verdict, 'fail');
+});
+
 test('a drift between 2% and 10% is a warning; a node that moves in one run only is a failure', () => {
   const go = (speed) => (t) => [100 + speed * Math.min(t, 2), 0];
   const base = synth({ fps: 30, nodes: [{ path: '/root/A', at: go(200) }] });

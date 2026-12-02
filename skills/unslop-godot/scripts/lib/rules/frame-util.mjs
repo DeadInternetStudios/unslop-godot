@@ -22,6 +22,17 @@ export function isOneShot(cond) {
   return some(cond, (n) => (n.type === 'Name' || n.type === 'Attr') && /just_(pressed|released)|is_action_just/.test(n.name ?? '') || (n.type === 'Call' && /just_(pressed|released)/.test(calleeOf(n).name ?? '')));
 }
 
+/**
+ * Does `cond` test the property that `target` names against a limit? In `if position.x < -320:` the
+ * statement `position.x += 320` puts the value back inside a range. It is a reset, and the frame
+ * rate does not change how far anything moves.
+ */
+export function comparesProperty(cond, target) {
+  const mine = chain(target)?.join('.');
+  if (!mine) return false;
+  return some(cond, (n) => n.type === 'Binary' && ['<', '>', '<=', '>='].includes(n.op) && [n.left, n.right].some((side) => chain(side)?.join('.') === mine));
+}
+
 export function isSelfRef(e) {
   return e.type === 'Self';
 }

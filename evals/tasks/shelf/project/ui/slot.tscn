@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/slot.gd" id="1"]
+[ext_resource type="StyleBox" path="res://ui/slot_stlye.tres" id="2"]
+
+[node name="Slot" type="Button"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_styles/normal = ExtResource("2")
+script = ExtResource("1")
