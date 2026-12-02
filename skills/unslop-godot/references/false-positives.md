@@ -21,6 +21,7 @@ Check this before you flag anything, and before you "fix" anything. Each item be
 - `get_node("Child")`, `$Child` and `%UniqueName` on direct children or inside the same scene are fine.
 - Code inside `if Engine.is_editor_hint():` and in `@tool` scripts uses editor APIs on purpose.
 - A name the tool does not know may still exist: a `class_name` in another script, an autoload, a plugin in `addons/`. `unslop lookup <name>` and the project's own scripts decide, not memory.
+- A class from a plugin that is not in the folder is not a typo. When `project.godot` turns on a plugin whose `addons/<name>/` is missing (a clone can lack its addons), `A001` says which plugin the class may come from. Put the plugin back; do not rename the class.
 
 ## Structure
 

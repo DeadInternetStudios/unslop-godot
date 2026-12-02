@@ -110,6 +110,11 @@ export function readProject(text) {
     if (v) autoloads.set(name, { path: v.replace(/^\*/, ''), singleton: v.startsWith('*'), line });
   }
 
+  // `[editor_plugins] enabled=PackedStringArray("res://addons/gut/plugin.cfg", ...)`: the plugins the project turns on.
+  const editorPlugins = [];
+  const enabled = cfg.sections.get('editor_plugins')?.get('enabled');
+  for (const m of enabled?.raw.matchAll(/"([^"]+)"/g) ?? []) editorPlugins.push({ path: m[1], line: enabled.line });
+
   const inputActions = new Map();
   for (const [name, { raw, line }] of cfg.sections.get('input') ?? []) {
     const events = [...raw.matchAll(/Object\((InputEvent\w+)/g)].map((m) => m[1]);
@@ -126,7 +131,7 @@ export function readProject(text) {
   const usesCSharp = cfg.sections.has('dotnet') || features.includes('C#') || cfg.sections.has('mono');
 
   return {
-    cfg, configVersion, features, version, name, mainScene, autoloads, inputActions, layerNames, usesCSharp,
+    cfg, configVersion, features, version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
     renderer: unquote(setting('rendering', 'renderer/rendering_method') ?? '') ?? features.find((f) => /^(Forward Plus|Mobile|GL Compatibility)$/.test(f)) ?? null,
     setting,
     isGodot3: configVersion === 4 || (configVersion !== null && configVersion < 5),

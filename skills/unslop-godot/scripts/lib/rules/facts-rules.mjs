@@ -112,6 +112,7 @@ function collectRefs(ctx) {
   const { facts, resolver } = ctx;
   const foreign = projectHasForeignClasses(ctx);
   const loose = ctx.project.loose; // pasted files: autoloads and classes of the rest of the project are not here
+  const gap = ctx.project.missingPlugins; // plugins project.godot turns on that are not in the folder: a class may come from one
 
   // ---- classes -----------------------------------------------------------
   const classRef = (name, s, e, where) => {
@@ -131,7 +132,7 @@ function collectRefs(ctx) {
     if (g3 && !ownedByRenames(name, g3)) { refs.push({ status: 'godot3', kind: 'class', cls: name, symbol: name, s, e, where, g3 }); return; }
     if (isKnownRename(name)) return;
     if (loose) return; // a class_name of a script that was not pasted
-    if (typed) refs.push({ status: 'missing', kind: 'class', cls: name, symbol: name, s, e, where });
+    if (typed) refs.push({ status: 'missing', kind: 'class', cls: name, symbol: name, s, e, where, plugins: gap });
   };
 
   for (const t of ctx.nodes('TypeRef')) {
@@ -253,7 +254,7 @@ function collectRefs(ctx) {
       if (foreign && /^[A-Z]/.test(name)) continue;
       if (loose && !g3 && /^[A-Z]/.test(name)) continue; // an autoload or class_name of the project this code came from
       if (facts.classes[name] && !facts.hasClass(name)) continue; // judged above as a class
-      refs.push({ status: g3 ? 'godot3' : 'missing', g3, kind: 'name', cls: native, member: name, symbol: name, s: n.s, e: n.e, called: n._p?.type === 'Call' && n._p.callee === n });
+      refs.push({ status: g3 ? 'godot3' : 'missing', g3, kind: 'name', cls: native, member: name, symbol: name, s: n.s, e: n.e, called: n._p?.type === 'Call' && n._p.callee === n, plugins: /^[A-Z]/.test(name) ? gap : undefined });
     } else if (ref.kind === 'unknown' && /^[A-Z]/.test(name) && !foreign) {
       // The base class is unknown (a Godot 3 `extends KinematicBody2D`), so no member can be judged yet.
       // A class that only Godot 3 had is not inherited from anything: say so now, not after the next fix.
@@ -265,6 +266,25 @@ function collectRefs(ctx) {
   }
 
   return refs;
+}
+
+/**
+ * A "no such class" finding for a project that turns on plugins which are not in its folder: the class may
+ * come from one of them, so the finding is advice that says where to look, not a claim of a typo.
+ */
+function withMissingPlugins(ref, data) {
+  if (!ref.plugins?.length) return data;
+  const names = ref.plugins.map((p) => tick(p.name));
+  const which = names.length === 1 ? `the plugin ${names[0]}` : `${names.length} plugins (${names.join(', ')})`;
+  const folder = names.length === 1 ? `its folder ${tick(ref.plugins[0].folder)}` : 'their folders';
+  return {
+    ...data,
+    severity: 'advisory',
+    confidence: 'judgment',
+    message: `${data.message} The project turns on ${which}, and ${folder} ${names.length === 1 ? 'is' : 'are'} not in the project, so ${tick(ref.symbol)} may come from there.`,
+    fix: { tier: 'manual', note: `Put the plugin back (the Godot AssetLib, or wherever the project says to get it): its classes come with it. If ${tick(ref.symbol)} is not from a plugin, check the spelling against the class reference.` },
+    facts: { ...data.facts, plugins: ref.plugins.map((p) => p.folder) },
+  };
 }
 
 function fixNote(ctx, ref) {
@@ -452,12 +472,12 @@ defineRule({
       }
       const more = ref.kind === 'class' || ref.kind === 'name' ? (uses.get(ref.symbol) > 1 ? ` It is used ${uses.get(ref.symbol)} times in this file.` : '') : '';
       if (ref.kind === 'class') {
-        reportMissing(ctx, rule, {
+        reportMissing(ctx, rule, withMissingPlugins(ref, {
           s: ref.s, e: ref.e, confidence: 'medium',
           message: `${tick(ref.symbol)} is not a class in Godot ${label} or in this project's scripts.${more}`,
           fix: { tier: 'review', note: 'Check the spelling against the class reference, or create the class with class_name.' },
           facts: { symbol: ref.symbol },
-        });
+        }));
         continue;
       }
       if (ref.kind === 'name') {
@@ -465,12 +485,12 @@ defineRule({
         const own = [...ctx.model.funcs.keys(), ...ctx.model.vars.keys(), ...ctx.model.consts.keys()].filter((n) => n !== ref.member);
         const close = own.filter((n) => editDistance(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
         const sugg = [...close, ...near].slice(0, 3);
-        reportMissing(ctx, rule, {
+        reportMissing(ctx, rule, withMissingPlugins(ref, {
           s: ref.s, e: ref.e, confidence: 'medium',
           message: `${tick(ref.member)} is not declared in this script, in what it extends, or in the Godot ${label} API.${sugg.length ? ` Did you mean ${sugg.map(tick).join(', ')}?` : ''}${more}`,
           fix: { tier: 'review', note: sugg.length ? `Did you mean ${sugg.map(tick).join(', ')}?` : 'Declare it, or use the real API name.' },
           facts: { symbol: ref.member, base: ref.cls ?? null },
-        });
+        }));
         continue;
       }
       const hint = hintFor(facts, ref.cls, ref.member);

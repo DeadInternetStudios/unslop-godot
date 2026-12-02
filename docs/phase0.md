@@ -213,6 +213,8 @@ The engine and the scanner were compared on the 132 projects of the official dem
 | of which: a class that comes from the Android billing plugin | 11 |
 | Scanner errors the engine did not report | 4 |
 
+The plugin class was an error when this table was taken. It is now advice that names the plugin: `project.godot` of that demo turns on `GodotGooglePlayBilling`, whose folder the repository does not carry, so a typo and a missing plugin look the same until the scan says which plugin the class may come from (`tests/missing-plugins.test.mjs`). A clone that lacks its addons would otherwise get an error on every class an addon brings.
+
 Nothing the engine reports was missed for a reason other than the environment. The 35 autoload messages are now dropped by the check. The 75 asset messages are the sparse copy (text files only); in a real project they are real errors and a rule (R012) reports them.
 
 Three of the four scanner-only findings are real bugs in the official demos. Reading the code found them and the engine confirmed them: `KinematicCollision2D.collider` (Godot 3 property; 4.x has `get_collider()`), `window_title` on a dialog (4.x: `title`) and a property that no script declares. One sits in a branch that only runs on web. The engine cannot see any of them until the line runs. The fourth was wrong. The scanner said `StandardMaterial3D.flags_unshaded` does not exist in Godot 4, and a check of the class database agreed. But the material has a `_set` that takes the old name, so the assignment in the demos works (section 3e). That finding is now advice. Asking whether a class registers a property does not say whether the engine takes the name.

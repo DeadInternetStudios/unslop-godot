@@ -236,6 +236,23 @@ export class Project {
     return this.scripts.get(res) ?? this.scenes.get(res) ?? this.shaders.get(res) ?? null;
   }
 
+  /**
+   * The plugins project.godot turns on whose `plugin.cfg` is not in the project, as `{ path, folder, name }`
+   * (`res://addons/gut/plugin.cfg`, `res://addons/gut`, `gut`). A clone can lack its addons, and
+   * then every class they bring is missing from this copy. Pasted files have no project.godot, so none.
+   */
+  get missingPlugins() {
+    if (this._missingPlugins) return this._missingPlugins;
+    const missing = [];
+    for (const { path } of this.config.editorPlugins) {
+      const res = this.assets.localize(path);
+      const addon = res && /^res:\/\/addons\/([^/]+)\/./.exec(res);
+      if (!addon || this.assets.hasFile(res)) continue; // not an addon of the project, or it is here
+      missing.push({ path: res, folder: `res://addons/${addon[1]}`, name: addon[1] });
+    }
+    return (this._missingPlugins = missing);
+  }
+
   /** The project's files by `res://` path, exact and ignoring case, plus `uid://` ids. */
   get assets() {
     return (this._assets ??= new Assets(this));
