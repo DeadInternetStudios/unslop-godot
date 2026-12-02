@@ -281,8 +281,8 @@ const COMMON = [
 const SKILL_ON = [
   '',
   'The skill `unslop-godot` is installed in `./skill/unslop-godot`. Read `./skill/unslop-godot/SKILL.md` first and work the way it says.',
-  'Run its commands as `node ./skill/unslop-godot/scripts/unslop.mjs <command> ./project --no-color`. Use `scan`, `lookup`, `explain` and `fix`.',
-  'Do not use `check` or `probe`: they start the Godot engine.',
+  'Run its commands as `node ./skill/unslop-godot/scripts/unslop.mjs <command> ./project --no-color`. Use `version`, `scan`, `lookup`, `explain`, `fix` and `report`.',
+  'Do not use `check` or `probe`: they run your project in the Godot engine.',
 ];
 
 export function taskText(task, arm) {
