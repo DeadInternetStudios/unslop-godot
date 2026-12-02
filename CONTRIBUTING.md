@@ -16,7 +16,7 @@ npm test
 
 In this file, `unslop-godot` means `node skills/unslop-godot/scripts/unslop.mjs`.
 
-The suite has about 1,200 tests and takes about three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
+The suite has about 1,300 tests and takes one to three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
 
 Where things are:
 
@@ -77,6 +77,8 @@ node tools/run-probe.mjs tools/probes/<name>.gd --godot 4.2
 ```
 
 For a rule that Godot itself can confirm, `node tools/engine-agree.mjs <ID> --godot 4.2,4.7` compares the rule with what the engine refuses, line by line. Say in the comment above the rule which versions you ran and what came back. Write a claim you did not measure as unmeasured.
+
+When an engine words a message in a way the check should read, add a case to `tests/fixtures/engine-messages.mjs` with the text and the rule. `node tools/engine-messages.mjs` prints what each engine says for every case, and `docs/phase0.md` section 3g lists the cases as a table that a test holds to the fixture.
 
 ### 7. Rebuild and run everything
 

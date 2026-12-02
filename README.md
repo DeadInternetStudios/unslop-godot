@@ -151,7 +151,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 npm test
 ```
 
-There is nothing to install. The suite runs about 1,270 tests in a few minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
+There is nothing to install. The suite runs about 1,300 tests in one to three minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
 
 ## License
 

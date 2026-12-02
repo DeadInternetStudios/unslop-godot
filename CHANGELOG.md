@@ -1,0 +1,49 @@
+# Changelog
+
+This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 0.1.0 (not released)
+
+The first version. There is no npm package, no plugin listing and no GitHub release yet.
+
+### Scan
+
+- 60 rules in 15 families look for the mistakes AI assistants make in Godot 4 code, scenes, resources, shaders and `project.godot`. 35 of them report errors, 20 warnings and 5 advice. Each finding says why it breaks and what to write instead.
+- `unslop rules --all` also lists 222 catalogued mistakes that do not scan yet. Each has a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
+- Names, signatures and the version a name appeared in come from the Godot source at 26 stable versions, 4.0 to 4.7.2. A project that names a newer Godot gets advice that says the facts end at 4.7.2.
+- A `.unslop.toml` file sets the rules to skip, the paths to leave out and the minimum confidence. A comment `# unslop:ignore ID` silences one line, and a scan lists the comments that silence nothing.
+- A scan of 10,176 scripts takes 10 to 19 seconds on a busy 10-core laptop.
+
+### Fix
+
+- 12 rules have a fix that is safe on its own, and `fix` applies it. 33 more need a look: `--tier review` applies them and prints the diff of each.
+- `fix` refuses to write when git has uncommitted changes and no backup exists. It never writes to `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`.
+- It checks each file after it writes, and puts the bytes back when the file got worse. A second run changes nothing.
+- `backup` and `restore` copy the files a fix may change and put them back.
+
+### Engine check and probe
+
+- `check` has a real Godot load every script and scene, on a copy of the project, and ties each engine message to a rule. It runs headless with dummy audio and OpenXR off, under a time limit, in a home folder of its own.
+- A run that crashes stops every later engine run in the same process. On macOS a crashed launch makes the next launch of any Godot show a dialog, so the tool never retries.
+- `probe` plays a scene at two frame rates and two physics tick rates, with scripted input. It lists the nodes that ended up somewhere else and the rule that likely explains each.
+- A table of 26 engine messages says which rule each belongs to and where the five engines word it differently. Godot 4.4 and 4.6 name an indentation fault on an earlier line, and `check` still ties it to the finding.
+- Opt-in tests run the demo, the probe lab and the message table on Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. All 74 tests pass on each.
+
+### Agents
+
+- `SKILL.md` and the scripts in `skills/unslop-godot/` form a skill for any agent that reads skills. The repository is also a Claude Code and Cursor plugin.
+- `init` sets a project up: settings, session and post-edit hooks for Claude Code and Cursor, a copy of the skill and, with `--mcp`, the MCP server. A second run changes nothing.
+- `mcp` serves eight tools over the Model Context Protocol: version, scan, fix, check, probe, lookup, explain and report.
+- `report` lists the fixes it made, what needs a person and how it checked each one.
+- Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
+- A mistyped option stops the run and names the nearest real one.
+
+### Maintenance
+
+- A GitHub Action (`action.yml`) runs the scan on a pull request and annotates each error.
+- A weekly workflow looks for a new stable Godot tag, rebuilds the facts and opens a pull request. It merges nothing.
+- The test suite runs about 1,300 tests with no dependency to install.
+
+### Known limits
+
+The README and [`docs/proofs.md`](docs/proofs.md) list them. The tool does not read C# and does not port Godot 3 projects. It has only run on macOS. Nothing measures how often a weak model makes each mistake.
