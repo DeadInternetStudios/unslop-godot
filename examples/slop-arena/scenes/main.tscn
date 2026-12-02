@@ -1,0 +1,122 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobblestone.png" id="2_floor"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/bat.tscn" id="4_bat"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="5_crate"]
+[ext_resource type="Script" path="res://scripts/camera_follow.gd" id="6_camera"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="8_pause"]
+[ext_resource type="AudioStream" path="res://assets/music/arena-theme.ogg" id="9_music"]
+[ext_resource type="PackedScene" path="res://scenes/skeleton.tscn" id="10_skeleton"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_edge_h"]
+size = Vector2(960, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_edge_v"]
+size = Vector2(16, 540)
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_arena"]
+vertices = PackedVector2Array(8, 8, 952, 8, 952, 532, 8, 532)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+outlines = [PackedVector2Array(8, 8, 952, 8, 952, 532, 8, 532)]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Floor" type="Sprite2D" parent="."]
+z_index = -10
+texture_repeat = 2
+texture = ExtResource("2_floor")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 960, 540)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, -8)
+shape = SubResource("RectangleShape2D_edge_h")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 548)
+shape = SubResource("RectangleShape2D_edge_h")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 270)
+shape = SubResource("RectangleShape2D_edge_v")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 270)
+shape = SubResource("RectangleShape2D_edge_v")
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+navigation_polygon = SubResource("NavigationPolygon_arena")
+
+[node name="Crates" type="Node2D" parent="."]
+
+[node name="Crate1" parent="Crates" instance=ExtResource("5_crate")]
+position = Vector2(300, 190)
+
+[node name="Crate2" parent="Crates" instance=ExtResource("5_crate")]
+position = Vector2(640, 330)
+
+[node name="Crate3" parent="Crates" instance=ExtResource("5_crate")]
+position = Vector2(520, 120)
+
+[node name="Pickups" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Skeleton" parent="Enemies" instance=ExtResource("10_skeleton")]
+position = Vector2(140, 120)
+
+[node name="Skeleton2" parent="Enemies" instance=ExtResource("10_skeleton")]
+position = Vector2(820, 400)
+
+[node name="Bat" parent="." instance=ExtResource("4_bat")]
+position = Vector2(60, 90)
+
+[node name="Bat2" parent="." instance=ExtResource("4_bat")]
+position = Vector2(900, 450)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(480, 270)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(480, 270)
+limit_left = 0
+limit_top = 0
+limit_right = 960
+limit_bottom = 540
+script = ExtResource("6_camera")
+target_path = NodePath("../Player")
+
+[node name="SpawnTimer" type="Timer" parent="."]
+wait_time = 2.0
+autostart = true
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_music")
+volume_db = -8.0
+autoplay = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UI" instance=ExtResource("7_hud")]
+
+[node name="DamageFlash" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.8, 0.1, 0.1, 0)
+
+[node name="PauseMenu" parent="UI" instance=ExtResource("8_pause")]
+visible = false
+
+[connection signal="timeout" from="SpawnTimer" to="." method="_on_spawn_timer_timeout"]

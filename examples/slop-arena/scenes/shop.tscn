@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_keeper.gd" id="1_keeper"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crate.png" id="2_counter"]
+
+[node name="Shop" type="Node2D"]
+
+[node name="Counter" type="Sprite2D" parent="."]
+texture = ExtResource("2_counter")
+
+[node name="Keeper" type="Node2D" parent="."]
+position = Vector2(0, -20)
+script = ExtResource("1_keeper")

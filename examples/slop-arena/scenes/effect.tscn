@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/effect.gd" id="1_effect"]
+[ext_resource type="SpriteFrames" path="res://resources/frames/effects.tres" id="2_frames"]
+
+[node name="Effect" type="AnimatedSprite2D"]
+z_index = 5
+sprite_frames = ExtResource("2_frames")
+animation = &"explosion"
+script = ExtResource("1_effect")
+
+[connection signal="animation_finished" from="." to="." method="_on_animation_finished"]

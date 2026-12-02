@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/crate.png" id="1_stand"]
+[ext_resource type="SpriteFrames" path="res://resources/frames/effects.tres" id="2_frames"]
+
+[node name="Torch" type="Node2D"]
+
+[node name="Stand" type="Sprite2D" parent="."]
+texture = ExtResource("1_stand")
+
+[node name="Flame" type="AnimatedSprite2D" parent="Stand/Top"]
+position = Vector2(0, -16)
+sprite_frames = ExtResource("2_frames")
+animation = &"hit"
+autoplay = "hit"

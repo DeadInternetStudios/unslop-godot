@@ -1,0 +1,10 @@
+# The editor writes these the first time it opens the project
+.godot/
+*.import
+*.uid
+
+# unslop-godot keeps its notes and backups here
+.unslop/
+
+# The game writes this when you play
+savegame.json

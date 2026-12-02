@@ -1,0 +1,68 @@
+[gd_resource type="Theme" load_steps=8 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/arena-ui.png" id="1_ui"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button"]
+texture = ExtResource("1_ui")
+texture_margin_left = 18.0
+texture_margin_top = 18.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
+region_rect = Rect2(162, 148, 144, 48)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_hover"]
+texture = ExtResource("1_ui")
+texture_margin_left = 18.0
+texture_margin_top = 18.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
+region_rect = Rect2(148, 222, 144, 48)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_pressed"]
+texture = ExtResource("1_ui")
+texture_margin_left = 18.0
+texture_margin_top = 18.0
+texture_margin_right = 18.0
+texture_margin_bottom = 21.0
+region_rect = Rect2(294, 222, 144, 48)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
+texture = ExtResource("1_ui")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
+region_rect = Rect2(124, 2, 96, 96)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bar_frame"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+texture = ExtResource("1_ui")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
+region_rect = Rect2(37, 442, 144, 24)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bar_fill"]
+texture = ExtResource("1_ui")
+texture_margin_left = 6.0
+texture_margin_right = 6.0
+region_rect = Rect2(270, 477, 132, 12)
+
+[resource]
+default_font_size = 16
+Button/colors/font_color = Color(0.0666667, 0.0470588, 0.101961, 1)
+Button/colors/font_hover_color = Color(0.0666667, 0.0470588, 0.101961, 1)
+Button/colors/font_pressed_color = Color(0.0666667, 0.0470588, 0.101961, 1)
+Button/styles/focus = SubResource("StyleBoxTexture_button_hover")
+Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
+Button/styles/normal = SubResource("StyleBoxTexture_button")
+Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
+Label/colors/font_outline_color = Color(0.0666667, 0.0470588, 0.101961, 1)
+Label/constants/outline_size = 4
+Panel/styles/panel = SubResource("StyleBoxTexture_panel")
+ProgressBar/styles/background = SubResource("StyleBoxTexture_bar_frame")
+ProgressBar/styles/fill = SubResource("StyleBoxTexture_bar_fill")

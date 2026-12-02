@@ -1,0 +1,213 @@
+// examples/slop-arena is the demo the README points at. It has to do what its own README says:
+// `scan` finds the mistakes that were planted and nothing else, `fix` repairs the ones expected.json
+// says it repairs, the listed hand edits close the errors that are left, and a second run changes
+// nothing. Every test works on a copy, so the demo itself is never written to.
+//
+// Against a real engine: UNSLOP_ENGINE_TESTS=1 node --test tests/demo.test.mjs
+// (or UNSLOP_ENGINE_TESTS=/path/to/Godot to name the binary).
+
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { after, test } from 'node:test';
+import { ROOT, runCli } from './helpers.mjs';
+
+const DEMO = join(ROOT, 'examples', 'slop-arena');
+const expected = JSON.parse(readFileSync(join(DEMO, 'expected.json'), 'utf8'));
+const readme = readFileSync(join(DEMO, 'README.md'), 'utf8');
+const { applyManualEdits, manualEdits } = await import(pathToFileURL(join(DEMO, 'manual-steps.mjs')).href);
+
+const posix = process.platform !== 'win32';
+const made = [];
+after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }); });
+
+/** A copy of the demo in a new folder. What unslop-godot keeps in .unslop is left behind. */
+function copyDemo() {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-demo-'));
+  made.push(dir);
+  cpSync(DEMO, dir, { recursive: true, filter: (src) => !/[\\/]\.(unslop|godot)$/.test(src) });
+  return dir;
+}
+
+/** The hash of every file below `dir`, by path. */
+function snapshot(dir) {
+  const out = new Map();
+  const walk = (at) => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      if (entry.name === '.unslop') continue;
+      const path = join(at, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else out.set(relative(dir, path), createHash('sha1').update(readFileSync(path)).digest('hex'));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+const json = async (argv) => {
+  const res = await runCli(argv);
+  return { code: res.code, doc: JSON.parse(res.out), err: res.err };
+};
+const scan = async (dir) => (await json(['scan', dir, '--json', '--all'])).doc.findings;
+const fix = (dir) => json(['fix', dir, '--tier', 'review', '--backup', '--json']);
+
+const planted = expected.planted;
+const byRule = (items) => items.map((f) => `${f.rule} ${f.path ?? f.file}`).sort();
+const withLine = (items) => items.map((f) => `${f.rule} ${f.path ?? f.file}:${f.line}`).sort();
+
+test('the scan finds every planted mistake, on the line the list gives, and nothing else', async () => {
+  const found = await scan(copyDemo());
+  assert.deepEqual(withLine(found), withLine(planted));
+  const tiers = new Map();
+  for (const f of found) tiers.set(`${f.rule} ${f.path}:${f.line}`, [...(tiers.get(`${f.rule} ${f.path}:${f.line}`) ?? []), f.fix.tier]);
+  for (const p of planted) assert.ok(tiers.get(`${p.rule} ${p.file}:${p.line}`).includes(p.tier), `${p.rule} in ${p.file}:${p.line} has the fix tier ${p.tier}`);
+});
+
+test('the list says what was done wrong in each place, and why a judgment is left alone', () => {
+  assert.ok(planted.length >= 25);
+  assert.ok(new Set(planted.map((p) => p.rule[0])).size >= 12);
+  for (const p of planted) {
+    assert.ok(p.what && p.what.length > 20, `${p.rule} in ${p.file} says what is wrong`);
+    assert.ok(['fix', 'manual', 'left'].includes(p.then), `${p.rule} in ${p.file}: ${p.then}`);
+    assert.equal(Boolean(p.why), p.then === 'left', `${p.rule} in ${p.file}: only what is left has a reason`);
+  }
+  const fixed = planted.filter((p) => p.then === 'fix').length;
+  assert.equal(fixed, planted.length - expected.fix.remaining);
+  assert.equal(expected.fix.applied, fixed + expected.cascade.length);
+});
+
+test('the README gives the counts the list has', () => {
+  const rules = new Set(planted.map((p) => p.rule)).size;
+  const families = new Set(planted.map((p) => p.rule[0])).size;
+  assert.match(readme, new RegExp(`\\b${planted.length} mistakes\\b`));
+  assert.match(readme, new RegExp(`\\b${rules} rules\\b`));
+  assert.match(readme, new RegExp(`\\b${families} families\\b`));
+  assert.match(readme, new RegExp(`\\b${expected.fix.applied} findings\\b`));
+  assert.match(readme, new RegExp(`\\b${expected.afterManual.left} findings\\b`));
+});
+
+test('fix --tier review repairs what the list says and leaves the rest', async () => {
+  const dir = copyDemo();
+  const { code, doc } = await fix(dir);
+  assert.equal(code, 0);
+  assert.equal(doc.applied.length, expected.fix.applied);
+  assert.equal(doc.files.length, expected.fix.files);
+  assert.equal(doc.passes, expected.fix.passes);
+  assert.equal(doc.remaining, expected.fix.remaining);
+  assert.deepEqual(doc.reverted, []);
+  assert.deepEqual(doc.skipped, []);
+  assert.deepEqual(byRule(await scan(dir)), byRule(planted.filter((p) => p.then !== 'fix')));
+});
+
+test('the fix finds one thing nobody planted, after it has changed the spider, and removes it too', async () => {
+  const { doc } = await fix(copyDemo());
+  const [extra] = expected.cascade;
+  const hit = doc.applied.find((a) => a.id === extra.rule && a.file === extra.file);
+  assert.ok(hit, `${extra.rule} in ${extra.file} is among the fixes`);
+  assert.equal(hit.pass, 2);
+  assert.ok(!planted.some((p) => p.rule === extra.rule));
+});
+
+test('the hand edits close every error that is left', async () => {
+  const dir = copyDemo();
+  await fix(dir);
+  assert.equal(applyManualEdits(dir), expected.manual.length);
+  const found = await scan(dir);
+  assert.deepEqual(found.filter((f) => f.severity === 'error'), []);
+  assert.deepEqual(byRule(found), byRule(planted.filter((p) => p.then === 'left')));
+  assert.equal(found.length, expected.afterManual.left);
+});
+
+test('every hand edit says which findings it closes, and each one is in the list', () => {
+  for (const edit of manualEdits()) {
+    assert.ok(edit.closes.length > 0);
+    for (const rule of edit.closes) assert.ok(planted.some((p) => p.rule === rule && p.then === 'manual'), `${rule} is planted and left to a person`);
+  }
+  const closed = new Set(manualEdits().flatMap((e) => e.closes));
+  for (const p of planted.filter((x) => x.then === 'manual')) assert.ok(closed.has(p.rule), `${p.rule} has an edit`);
+});
+
+test('the hand edits write nothing unless every one of them fits', async () => {
+  const dir = copyDemo();
+  await fix(dir);
+  applyManualEdits(dir);
+  const before = snapshot(dir);
+  assert.throws(() => applyManualEdits(dir), /exactly once/);
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test('a second run of the fix changes nothing', async () => {
+  const dir = copyDemo();
+  await fix(dir);
+  const before = snapshot(dir);
+  const { doc } = await fix(dir);
+  assert.equal(doc.applied.length, 0);
+  assert.equal(doc.passes, 0);
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test('the fix leaves the pictures, the sounds and the music alone', async () => {
+  const dir = copyDemo();
+  const before = snapshot(dir);
+  await fix(dir);
+  const after = snapshot(dir);
+  const kept = [...before.keys()].filter((p) => p.startsWith('assets/'));
+  assert.ok(kept.length >= 14);
+  for (const path of kept) assert.equal(after.get(path), before.get(path), `${path} is the same`);
+  const gone = [...before.keys()].filter((p) => !after.has(p));
+  assert.deepEqual(gone, [], 'no file is removed');
+});
+
+// ---------------------------------------------------------------------------
+// with a real engine
+
+const engineEnv = process.env.UNSLOP_ENGINE_TESTS;
+const engineArgs = engineEnv && engineEnv !== '1' ? ['--binary', engineEnv] : [];
+
+test('with a real engine: the errors the engine reports before the fix are explained, and none are left after it', { skip: !posix || !engineEnv, timeout: 600_000 }, async () => {
+  const first = copyDemo();
+  const bytes = snapshot(first);
+  const before = await json(['check', first, '--json', ...engineArgs]);
+  assert.deepEqual(snapshot(first), bytes, 'the engine ran on a copy and wrote nothing into the project');
+  assert.equal(before.doc.engine.ran, true);
+  assert.equal(before.doc.engine.crashed, false);
+  assert.equal(before.doc.engine.timed_out, false);
+  assert.equal(before.doc.engine.only_engine, 0, 'the scan has an explanation for every error the engine gives');
+  assert.ok(before.doc.engine.errors > 0);
+  assert.equal(before.code, 1);
+
+  const dir = copyDemo();
+  await fix(dir);
+  applyManualEdits(dir);
+  const after = await json(['check', dir, '--json', ...engineArgs]);
+  assert.equal(after.doc.engine.ran, true);
+  assert.equal(after.doc.engine.errors, 0);
+  assert.equal(after.doc.findings.filter((f) => f.severity === 'error').length, 0);
+  assert.equal(after.code, 0);
+
+  if (before.doc.binary.version === expected.engine.godot) {
+    assert.equal(before.doc.engine.errors, expected.engine.errorsBefore);
+    assert.equal(after.doc.engine.errors, expected.engine.errorsAfter);
+  }
+});
+
+test('with a real engine: the patrol scene runs differently at other frame rates before the fix and the same after it', { skip: !posix || !engineEnv, timeout: 600_000 }, async () => {
+  const verdicts = (doc) => Object.fromEntries(doc.probe.nodes.map((n) => [n.path.split('/').pop(), n.verdict]));
+  const args = ['--scene', expected.probe.scene, ...engineArgs];
+
+  const before = await json(['probe', copyDemo(), '--json', ...args]);
+  assert.equal(before.code, 1, before.err);
+  const failing = verdicts(before.doc);
+  for (const [node, verdict] of Object.entries(expected.probe.before)) assert.equal(failing[node], verdict, `${node} before the fix`);
+
+  const dir = copyDemo();
+  await fix(dir);
+  applyManualEdits(dir);
+  const after = await json(['probe', dir, '--json', ...args]);
+  assert.equal(after.code, 0, after.err);
+  const steady = verdicts(after.doc);
+  for (const [node, verdict] of Object.entries(expected.probe.after)) assert.equal(steady[node], verdict, `${node} after the fix`);
+});

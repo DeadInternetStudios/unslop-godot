@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/bat.tscn" id="1_bat"]
+[ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobblestone.png" id="3_floor"]
+
+[node name="Patrol" type="Node2D"]
+
+[node name="Floor" type="Sprite2D" parent="."]
+z_index = -10
+texture_repeat = 2
+texture = ExtResource("3_floor")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 960, 540)
+
+[node name="Bat" parent="." instance=ExtResource("1_bat")]
+position = Vector2(60, 270)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(60, 270)
+script = ExtResource("2_camera")
+target_path = NodePath("../Bat")
