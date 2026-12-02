@@ -188,7 +188,7 @@ defineRule({
   tier: 'review',
   languages: ['gdscript', 'scene'],
   summary: 'A function connected to a signal (in code or in the scene) that takes fewer or more arguments than the signal passes: `func _on_body_entered():` for body_entered, or `func _on_pressed(id)` for pressed.',
-  why: 'A signal calls its handler with all of its arguments, plus what bind() adds. A handler that takes fewer or more than that is not run: when the signal fires Godot prints "Error calling from signal \'text_changed\' to callable ... Method expected 0 arguments, but called with 1" (the exact wording differs a little between versions) and the function body never executes. The button, the hit or the pickup does nothing, and the only sign is a line in the console. A parameter with a default value may be left out. Models write handlers from memory of other signals.',
+  why: 'A signal calls its handler with all of its arguments, plus what bind() adds. A handler that takes fewer or more than that is not run, so the button, the hit or the pickup does nothing, and the only sign is a line in the console.\n\nWhen the signal fires Godot prints "Error calling from signal \'text_changed\' to callable ... Method expected 0 arguments, but called with 1" (the exact wording differs a little between versions) and the function body never executes. A parameter with a default value may be left out. Models write handlers from memory of other signals.',
   checkProject(scan, rule, files) {
     const byFunc = new Map(); // FuncDecl -> { file, uses }
     const lambdas = [];

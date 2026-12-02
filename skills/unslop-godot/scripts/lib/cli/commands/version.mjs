@@ -4,6 +4,7 @@ import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { packageVersion } from '../context.mjs';
 import { io } from '../io.mjs';
 
@@ -29,7 +30,7 @@ export function versionReport(args, start = process.cwd()) {
 }
 
 export function version(argv) {
-  const args = parseArgs(argv, { flags: ['json'], known: ['godot', 'project', 'binary', 'json'] });
+  const args = parseArgs(argv, SPECS.version);
   const r = versionReport(args);
   if (args.opts.json) {
     io.out(`${JSON.stringify(snakeKeys(r), null, 2)}\n`);

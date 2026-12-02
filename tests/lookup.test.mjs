@@ -105,13 +105,17 @@ test('every command takes --no-color and --color, so adding one is never an erro
   }
 });
 
-test('--help after any command prints the help instead of running it', async () => {
+test('--help after any command prints the help of that command instead of running it', async () => {
   for (const command of ['scan', 'check', 'fix', 'report', 'backup', 'restore', 'rules', 'lookup', 'explain', 'version']) {
     for (const flag of ['--help', '-h']) {
       const r = await runCli([command, flag]);
       assert.equal(r.code, 0, `${command} ${flag}: ${r.err}`);
-      assert.match(r.out, /^unslop-godot \d/);
-      assert.match(r.out, /Commands:/);
+      assert.ok(r.out.startsWith(`unslop-godot ${command}\n`), `${command} ${flag}: the help of ${command} comes first`);
+      assert.match(r.out, /\nUsage:\n {2}\S/);
     }
   }
+  const unknown = await runCli(['nonsense', '--help']);
+  assert.equal(unknown.code, 0);
+  assert.match(unknown.out, /^unslop-godot \d/, 'a word that is not a command gets the whole help');
+  assert.match(unknown.out, /Commands:/);
 });

@@ -176,6 +176,7 @@ export function buildCatalog(examples = buildExamples()) {
     lines.push(`Severity ${r.severity}, confidence ${r.confidence}, fix tier ${TIER_WORD[r.tier] ?? r.tier}.`, '');
     lines.push(r.summary, '');
     lines.push(`**Why it breaks.** ${r.why}`, '');
+    if (r.detail) lines.push(`**Details.** ${r.detail}`, '');
     const ex = examples.rules[r.id];
     if (ex) {
       lines.push('**Example.**', '', fence(ex.code, languageOf(ex.file)), '');

@@ -16,6 +16,28 @@ export function useColor(stream, opts = {}) {
   return !!stream.isTTY;
 }
 
+/** How wide to set the text: the terminal's width (60 to 120), or null when output goes to a pipe or a file. */
+export function terminalWidth(stream) {
+  return stream.isTTY && stream.columns ? Math.max(60, Math.min(stream.columns, 120)) : null;
+}
+
+/** The words of `text` as rows: the first at most `first` characters, the others at most `rest`. */
+function rowsOf(text, first, rest = first) {
+  const rows = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const room = rows.length ? rest : first;
+    if (line && line.length + 1 + word.length > room) {
+      rows.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) rows.push(line);
+  return rows.length ? rows : [''];
+}
+
 /** Break text into lines of at most `width` characters at spaces; `indent` starts every line. */
 export function wrapText(text, width = 92, indent = '') {
   const out = [];
@@ -37,6 +59,7 @@ export function pluralize(n, one, many = `${one}s`) {
 }
 
 const CONFIDENCE_WORD = { medium: 'likely', low: 'unsure' };
+const LABEL = 'fix [manual]'.length; // the widest label of the lines under a finding
 
 /** How many findings each fix tier covers, for the "next" lines. */
 export function fixCounts(findings) {
@@ -65,9 +88,19 @@ export function summaryParts(findings) {
  * @param ctx         { targetLabel, targetNote, command } where `command` is how to call the tool again
  * @param options     { colorize, verbose, short }
  */
-export function formatText(result, ctx, { colorize = false, verbose = false, short = false } = {}) {
+export function formatText(result, ctx, { colorize = false, verbose = false, short = false, width = null } = {}) {
   const c = color(colorize);
   const lines = [];
+  // With a `width` (a terminal), a long text goes on wrapped rows that line up under its first word.
+  // Without one (a pipe, a file, CI) every text stays on one line, so grep and diff see whole sentences.
+  const flow = (styledHead, headLength, text, { hang = headLength, paint = (x) => x } = {}) => {
+    if (!width) {
+      lines.push(`${styledHead}${paint(text)}`);
+      return;
+    }
+    const rows = rowsOf(text, Math.max(30, width - headLength), Math.max(30, width - hang));
+    rows.forEach((row, i) => lines.push(`${i === 0 ? styledHead : ' '.repeat(hang)}${paint(row)}`));
+  };
   if (short) {
     for (const f of result.findings) lines.push(`${f.file}:${f.line}:${f.col}: ${f.severity} ${f.id} ${f.message}`);
     return lines.join('\n');
@@ -93,12 +126,20 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
       const sev = f.severity === 'error' ? c.red('error  ') : c.yellow('warning');
       const where = `${f.line}:${f.col}`.padEnd(7);
       const word = CONFIDENCE_WORD[f.confidence];
-      const conf = word ? c.dim(` (${word})`) : '';
-      lines.push(`  ${c.dim(where)} ${sev} ${c.bold(f.id)}  ${f.message}${conf}`);
+      const head = `  ${where} ${f.severity === 'error' ? 'error  ' : 'warning'} ${f.id}  `;
+      if (width) {
+        flow(`  ${c.dim(where)} ${sev} ${c.bold(f.id)}  `, head.length, `${f.message}${word ? ` (${word})` : ''}`, { paint: (row) => (word && row.endsWith(`(${word})`) ? `${row.slice(0, -`(${word})`.length)}${c.dim(`(${word})`)}` : row) });
+      } else {
+        lines.push(`  ${c.dim(where)} ${sev} ${c.bold(f.id)}  ${f.message}${word ? c.dim(` (${word})`) : ''}`);
+      }
       if (f.evidence) lines.push(`  ${pad} ${c.dim(f.evidence)}`);
-      if (f.fix?.note) lines.push(`  ${pad} ${c.green('fix')} ${c.dim(`[${f.fix.tier}]`)} ${f.fix.note}`);
+      // Wrapped, the fix and the reason start where the message does (column 24), so the eye runs down one edge.
+      if (f.fix?.note) {
+        const label = `fix [${f.fix.tier}]`;
+        flow(`  ${pad} ${c.green('fix')} ${c.dim(`[${f.fix.tier}]`)}${' '.repeat(width ? LABEL - label.length + 1 : 1)}`, 2 + pad.length + 1 + (width ? LABEL + 1 : label.length + 1), f.fix.note);
+      }
       if (f.why && (verbose || !explained.has(f.id))) {
-        lines.push(`  ${pad} ${c.dim(`why: ${f.why}`)}`);
+        flow(`  ${pad} ${c.dim('why:')}${' '.repeat(width ? LABEL - 'why:'.length + 1 : 1)}`, 2 + pad.length + 1 + (width ? LABEL + 1 : 'why:'.length + 1), f.why, { paint: c.dim });
         explained.add(f.id);
       }
     }
@@ -107,7 +148,7 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
 
   if (quiet.length) {
     lines.push(c.bold(`Worth knowing (${quiet.length})`));
-    for (const f of quiet) lines.push(`  ${c.dim(`${f.file}:${f.line}`)}  ${c.cyan(f.id)}  ${f.message}`);
+    for (const f of quiet) flow(`  ${c.dim(`${f.file}:${f.line}`)}  ${c.cyan(f.id)}  `, `  ${f.file}:${f.line}  ${f.id}  `.length, f.message, { hang: 6 });
     lines.push('');
   }
 

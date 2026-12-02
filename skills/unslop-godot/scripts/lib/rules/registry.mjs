@@ -11,11 +11,16 @@
 // the whole project.
 // `tier` is auto | review | manual: who may apply the fix.
 // `confidence` is high | medium | context | judgment.
+// `why` is what the scan prints under a finding, so the first paragraph says what breaks in words
+// a beginner can follow, in at most WHY_LIMIT characters. Measurements and the limits of the rule
+// go after a blank line: `rule.detail` holds them, and `explain` and the catalog show them.
 // `cascades: true` says that the fix can uncover more findings of the same rule further down
 // (`var a := n` becomes `var a = n`, and a later `var z := a` is now refused). `fix` judges such a
 // rule by where the passes end up, not by each pass.
 
 const REGISTRY = new Map();
+
+export const WHY_LIMIT = 480;
 
 const SEVERITIES = new Set(['error', 'warning', 'advisory']);
 const TIERS = new Set(['auto', 'review', 'manual', 'none']);
@@ -30,7 +35,8 @@ export function defineRule(def) {
   if (!CONFIDENCE.has(def.confidence)) throw new Error(`rule ${def.id}: bad confidence ${def.confidence}`);
   if (!['check', 'checkScene', 'checkShader', 'checkProject'].some((k) => typeof def[k] === 'function')) throw new Error(`rule ${def.id} has no check`);
   if (REGISTRY.has(def.id)) throw new Error(`duplicate rule id ${def.id}`);
-  const rule = { slug: def.id.toLowerCase(), languages: ['gdscript'], scope: 'script', ...def };
+  const [why, ...more] = String(def.why ?? '').split(/\n[ \t]*\n/);
+  const rule = { slug: def.id.toLowerCase(), languages: ['gdscript'], scope: 'script', ...def, why: def.why === undefined ? undefined : why.trim(), detail: more.join('\n\n').trim() || null };
   REGISTRY.set(rule.id, rule);
   return rule;
 }

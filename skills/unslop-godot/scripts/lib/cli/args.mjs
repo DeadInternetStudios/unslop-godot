@@ -2,7 +2,7 @@
 // repeated keys collect into arrays, everything else is positional.
 
 // Every command takes these, so a model that adds `--no-color` to any of them is not refused.
-const EVERYWHERE = ['no_color', 'color'];
+export const EVERYWHERE = ['no_color', 'color'];
 
 /** The nearest option the command has, when the typo is a letter or two off. */
 function nearest(key, options) {

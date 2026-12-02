@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR, Facts } from '../../facts.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { packageVersion, quickTarget } from '../context.mjs';
 import { io } from '../io.mjs';
 import { pluralize } from '../format.mjs';
@@ -42,7 +43,7 @@ export function factsReport(target) {
 }
 
 export function factsCommand(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'update'], known: ['godot', 'project', 'json', 'update'] });
+  const args = parseArgs(argv, SPECS.facts);
   if (args._.length) {
     io.err(USAGE);
     return 2;

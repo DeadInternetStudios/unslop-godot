@@ -4,6 +4,7 @@ import { applyFixes } from '../../fix/apply.mjs';
 import { planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { recordFixes } from '../../state.mjs';
@@ -53,8 +54,8 @@ export function fixJson(result) {
 }
 
 export async function fix(argv) {
-  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'rules', 'skip', 'tier', 'files'], known: ['godot', 'project'] });
-  const { project, ctx, scope: named } = openFromArgs(args, { loose: true });
+  const args = parseArgs(argv, SPECS.fix);
+  const { project, ctx, scope: named } = openFromArgs(args, { loose: true, command: 'fix' });
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
   const listed = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : named;
@@ -83,15 +84,17 @@ export async function fix(argv) {
     for (const s of result.skipped.slice(0, 5)) out(`  skipped ${skipText(s)}`);
     return 0;
   }
+  if (result.refused && !result.dryRun) {
+    io.err(`Nothing was written. ${result.refused.message}\n`);
+    for (const f of result.refused.dirtyFiles.slice(0, 5)) io.err(`  uncommitted: ${f}\n`);
+    io.err(`To see the change first: ${ctx.command} fix --dry-run\n`);
+    return 2;
+  }
   if (result.files.length) out(renderChanges(entriesFromResult(result), { colorize }));
 
   const n = result.applied.length;
   if (result.dryRun) {
     out(`Dry run: ${pluralize(n, 'fix', 'fixes')} in ${pluralize(result.files.length, 'file')} would change. Nothing was written.`);
-  } else if (result.refused) {
-    io.err(`Nothing was written. ${result.refused.message}\n`);
-    for (const f of result.refused.dirtyFiles.slice(0, 5)) io.err(`  uncommitted: ${f}\n`);
-    return 2;
   } else {
     out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);
     out(undoLine(result.safety, ctx));

@@ -39,10 +39,12 @@ export function nearest(name, candidates, { limit = 3 } = {}) {
     const have = squash(c);
     let score;
     if (have === want) score = 0;
-    else if (want.length >= 3 && (have.startsWith(want) || want.startsWith(have)) && Math.abs(have.length - want.length) <= 4) score = 1 + Math.abs(have.length - want.length) / 10;
+    else if (Math.min(want.length, have.length) >= 3 && (have.startsWith(want) || want.startsWith(have)) && Math.abs(have.length - want.length) <= 4) score = 1 + Math.abs(have.length - want.length) / 10;
     else {
+      const allowed = Math.max(1, Math.floor(want.length / 4));
+      if (Math.abs(have.length - want.length) > allowed) continue; // an edit changes the length by one: skip the far ones without counting
       const d = editDistance(want, have);
-      if (d <= Math.max(1, Math.floor(want.length / 4))) score = 2 + d;
+      if (d <= allowed) score = 2 + d;
       else continue;
     }
     scored.push([score, c]);

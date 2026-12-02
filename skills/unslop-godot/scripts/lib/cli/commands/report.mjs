@@ -7,11 +7,12 @@ import { allRules } from '../../rules/registry.mjs';
 import { buildReport, renderMarkdown, reportJson } from '../../report.mjs';
 import { currentSession, endSession, readState } from '../../state.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { openFromArgs, packageVersion } from '../context.mjs';
 import { io } from '../io.mjs';
 
 export async function report(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'keep'], known: ['json', 'keep', 'limit', 'godot', 'project', 'no_color', 'color'] });
+  const args = parseArgs(argv, SPECS.report);
   const { project, ctx } = openFromArgs(args);
   const limit = args.opts.limit ? Number(args.opts.limit) : undefined;
   if (limit !== undefined && !(limit >= 1)) {

@@ -8,11 +8,11 @@ import { documentJson, snakeKeys } from '../../schema.mjs';
 import { recordProbe, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { openFromArgs, packageVersion } from '../context.mjs';
 import { pluralize, useColor, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
-const KNOWN = ['json', 'scene', 'seconds', 'fps', 'ticks', 'actions', 'track', 'fail_on', 'raw', 'binary', 'timeout', 'godot', 'project', 'no_color', 'color'];
 const FAIL_ON = ['fail', 'warn', 'never'];
 
 function paint(enabled) {
@@ -171,7 +171,7 @@ function pair(list, name, range, fallback) {
 }
 
 export async function probe(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'no_color', 'color'], multi: ['fps', 'ticks', 'track'], known: KNOWN });
+  const args = parseArgs(argv, SPECS.probe);
   const { project, ctx } = openFromArgs(args);
   const say = (text) => io.out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);

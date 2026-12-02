@@ -8,11 +8,10 @@ import { documentJson, verificationLevel } from '../../schema.mjs';
 import { recordCheck, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { openFromArgs, packageVersion, projectFiles } from '../context.mjs';
 import { pluralize, useColor, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
-
-const KNOWN = ['json', 'strict', 'deep', 'files', 'binary', 'timeout', 'godot', 'project', 'no_color', 'color'];
 
 function paint(enabled) {
   const wrap = (code) => (s) => (enabled ? `\u001b[${code}m${s}\u001b[0m` : s);
@@ -75,7 +74,7 @@ function renderText(check, scan, c, { limit = 12 } = {}) {
 }
 
 export async function check(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'strict', 'deep', 'no_color', 'color'], multi: ['files'], known: KNOWN });
+  const args = parseArgs(argv, SPECS.check);
   const { project, ctx } = openFromArgs(args);
   const say = (text) => io.out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);

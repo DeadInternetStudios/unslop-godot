@@ -4,6 +4,7 @@
 import { createServer, serve } from '../../mcp/rpc.mjs';
 import { buildTools } from '../../mcp/tools.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { invocation, packageVersion } from '../context.mjs';
 import { io } from '../io.mjs';
 
@@ -26,7 +27,7 @@ export function serverFor(tools = buildTools()) {
 }
 
 export async function mcp(argv, { input = process.stdin, output = process.stdout, tools } = {}) {
-  const args = parseArgs(argv, { flags: ['list'], known: ['list'] });
+  const args = parseArgs(argv, SPECS.mcp);
   const server = serverFor(tools);
   if (args.opts.list) {
     io.out(`${server.listing().map((t) => `${t.name}  ${t.title}`).join('\n')}\n`);

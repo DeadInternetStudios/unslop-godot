@@ -409,6 +409,15 @@ export class Facts {
     return this._runtimeClassesWith(name).length > 0;
   }
 
+  /** Every member name that some class has at the version: what a mistyped bare name can be matched against. */
+  memberNameList(idx = this.index) {
+    const out = [];
+    for (const [name, owners] of this._memberIndex()) {
+      if (owners.some(({ cls, runs }) => runAt(runs, idx) !== undefined && runAt(this.classes[cls].r, idx) !== undefined)) out.push(name);
+    }
+    return out;
+  }
+
   /** True when the name is a member somewhere in any version we know. */
   memberKnown(name) {
     if (this._memberIndex().has(name)) return true;

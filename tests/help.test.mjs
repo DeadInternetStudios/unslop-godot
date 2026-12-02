@@ -1,0 +1,125 @@
+// The help is one text, and `<command> --help` cuts from it. Two things hold it true: a table of the
+// options each command takes (`cli/specs.mjs`, which the parsers use), and these tests. An option a
+// command takes is in the help for that command, once. A row that names commands names only commands
+// that take the option. No line is wider than a terminal that is not wide.
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { lib, runCli } from './helpers.mjs';
+
+for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key]; // this file runs in its own process: no engine is looked for
+
+const { HELP, helpFor, optionRows } = await lib('cli/help.mjs');
+const { EVERYWHERE } = await lib('cli/args.mjs');
+const { dashed, optionsOf, SPECS } = await lib('cli/specs.mjs');
+
+const COMMANDS = Object.keys(SPECS);
+const EVERY = EVERYWHERE.map(dashed);
+
+const dir = mkdtempSync(join(tmpdir(), 'unslop-help-'));
+after(() => rmSync(dir, { recursive: true, force: true }));
+writeFileSync(join(dir, 'project.godot'), 'config_version=5\n\n[application]\nconfig/features=PackedStringArray("4.3")\n');
+const SLOP = 'extends Node2D\n\nfunc _ready():\n\tyield(get_tree().create_timer(1.0), "timeout")\n';
+writeFileSync(join(dir, 'player.gd'), SLOP);
+
+/** The rows of `helpFor(command)` that give this option. */
+const rowsGiving = (command, option) => optionRows(helpFor(command)).filter((r) => r.options.includes(option));
+
+test('every command in the table has a row in the list of commands, and the other way round', () => {
+  const rows = HELP.slice(HELP.indexOf('Commands:\n')).split('\n').slice(1);
+  const listed = new Set();
+  for (const line of rows) {
+    if (line && !line.startsWith(' ')) break;
+    const m = line.match(/^ {2}([a-z]+)\b/);
+    if (m) listed.add(m[1]);
+  }
+  assert.deepEqual([...listed].sort(), [...COMMANDS].sort());
+});
+
+test('an option a command takes is in the help for that command, once', () => {
+  for (const command of COMMANDS) {
+    for (const option of [...optionsOf(command), ...EVERY]) {
+      const given = rowsGiving(command, option);
+      assert.equal(given.length, 1, `${command} ${option}: ${given.length} rows in \`${command} --help\``);
+    }
+  }
+});
+
+test('a row that names commands names only commands that take the option', () => {
+  for (const row of optionRows()) {
+    if (!row.commands) continue;
+    for (const command of row.commands) {
+      assert.ok(COMMANDS.includes(command), `${row.line.trim()}: ${command} is not a command`);
+      for (const option of row.options) assert.ok(optionsOf(command).includes(option), `${row.line.trim()}: ${command} does not take ${option}`);
+    }
+  }
+});
+
+test('the help for a command has the options that command takes and none that it does not', () => {
+  for (const command of COMMANDS) {
+    const given = new Set(optionRows(helpFor(command)).flatMap((r) => r.options));
+    const takes = new Set([...optionsOf(command), ...EVERY]);
+    assert.deepEqual([...given].filter((o) => !takes.has(o)), [], `${command} --help lists an option the command refuses`);
+    assert.deepEqual([...takes].filter((o) => !given.has(o)), [], `${command} --help leaves out an option the command takes`);
+  }
+});
+
+test('an option that is taken and not listed is one that answers with a message', async () => {
+  for (const command of COMMANDS) {
+    const hidden = SPECS[command].hidden ?? [];
+    for (const key of hidden) assert.ok(!optionsOf(command).includes(dashed(key)), `${command} ${key}`);
+  }
+  const r = await runCli(['facts', '--update']);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /does not download anything/);
+  assert.doesNotMatch(helpFor('facts'), /--update/);
+});
+
+test('no line of the help is wider than 100 columns', () => {
+  for (const [name, text] of [['unslop-godot --help', HELP], ...COMMANDS.map((c) => [`${c} --help`, helpFor(c)])]) {
+    const wide = text.split('\n').filter((l) => l.length > 100);
+    assert.deepEqual(wide, [], `${name}: ${wide.length} lines are wider than 100 columns`);
+  }
+});
+
+test('--help, -h and help <command> print the same, and the command does not run', async () => {
+  for (const command of COMMANDS) {
+    for (const argv of [[command, '--help'], [command, '-h'], ['help', command], ['--help', command], ['-h', command]]) {
+      const r = await runCli(argv, { cwd: dir });
+      assert.equal(r.code, 0, `${argv.join(' ')}: ${r.err}`);
+      assert.equal(r.out, helpFor(command), argv.join(' '));
+    }
+  }
+  assert.equal(readFileSync(join(dir, 'player.gd'), 'utf8'), SLOP, 'fix --help changed nothing');
+  assert.equal((await runCli(['help'])).out, HELP, 'help alone is the whole help');
+  assert.equal((await runCli(['help', 'nonsense'])).out, HELP, 'a word that is not a command gets the whole help');
+});
+
+test('the help for a command opens with its own name, its usage and its options, and ends with the exit codes', () => {
+  const text = helpFor('fix');
+  assert.match(text, /^unslop-godot fix\n\nUsage:\n {2}fix \[path\] {8}Apply the safe fixes/);
+  assert.match(text, /\nOptions:\n {2}--godot <ver>/);
+  assert.match(text, /\n {2}--tier <name> {10}fix: auto \(default\) or review/);
+  assert.doesNotMatch(text, /--fps|--limit|--changed|--strict/, 'no option of another command');
+  assert.doesNotMatch(text, /\n {2}scan \[path\]/, 'no usage row of another command');
+  assert.match(text, /\nExit codes:\n {2}0 {2}It ran\.\n {2}2 {2}It could not run, or it refused/);
+  assert.doesNotMatch(text, /lookup: a name|scan: a finding/, 'no meaning of exit code 1 that fix does not have');
+  assert.match(text, /\n\nunslop-godot --help lists every command and option\.\n$/);
+});
+
+test('a command that exits 1 for something says what, and one that does not leaves the line out', () => {
+  assert.match(helpFor('lookup'), /\n {2}1 {2}lookup: a name it does not know\.\n/);
+  assert.match(helpFor('scan'), /\n {2}1 {2}scan: a finding at --fail-on or worse\.\n/);
+  assert.doesNotMatch(helpFor('backup'), /\n {2}1 /);
+  const all = HELP.slice(HELP.indexOf('Exit codes:'));
+  for (const command of ['scan', 'check', 'probe', 'lookup', 'explain']) assert.match(all, new RegExp(`\\n {2,5}(?:1 {2})?${command}: `), `${command} in the whole help`);
+});
+
+test('the whole help names the two ways to ask for one command, and an option a command takes by another name', () => {
+  assert.match(HELP, /unslop-godot <command> --help/);
+  assert.match(HELP, /--only, --rules <ids>/, '--rules is another name for --only, and the row says so');
+  for (const alias of ['--only', '--rules']) assert.ok(optionsOf('scan').includes(alias) && optionsOf('fix').includes(alias), alias);
+});

@@ -41,6 +41,17 @@ test('explain tells what the rule is, why, and shows an example with its fix', a
   assert.ok(res.out.split('\n').every((l) => l.length <= 110), 'lines stay readable');
 });
 
+test('explain shows the measurements a scan leaves out, and a scan prints the short why only', async () => {
+  const long = await runCli(['explain', 'T001']);
+  assert.match(long.out, /\nDetails: A Variant is what you get/);
+  const json = JSON.parse((await runCli(['explain', 'T001', '--json'])).out);
+  assert.ok(json.why.length <= 480 && !json.why.includes('A Variant is what you get'));
+  assert.match(json.detail, /^A Variant is what you get/);
+  const plain = JSON.parse((await runCli(['explain', 'D001', '--json'])).out);
+  assert.equal(plain.detail, null);
+  assert.doesNotMatch((await runCli(['explain', 'D001'])).out, /Details:/);
+});
+
 test('explain takes lower case ids, wildcards and several ids', async () => {
   assert.match((await runCli(['explain', 't001'])).out, /^T001/);
   const many = await runCli(['explain', 'D00?']);

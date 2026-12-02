@@ -39,11 +39,14 @@ export function toRes(rel) {
 /**
  * Every file under the project, in path order. A folder with a `.gdignore` is hidden from the
  * editor but its scripts still load by path (`preload("res://tools/x.gd")`), so its files are
- * listed and the folder is recorded in `.ignoredDirs`.
+ * listed and the folder is recorded in `.ignoredDirs`. With `skipProjects` (loose files), a folder
+ * that holds its own project.godot is a project of its own: it is left out and recorded in
+ * `.nestedProjects`, because its files belong to another Godot version and other autoloads.
  */
-function listFiles(root, { includeAddons = true } = {}) {
+function listFiles(root, { includeAddons = true, skipProjects = false } = {}) {
   const out = [];
   out.ignoredDirs = [];
+  out.nestedProjects = [];
   const stack = [root];
   while (stack.length) {
     const dir = stack.pop();
@@ -54,7 +57,12 @@ function listFiles(root, { includeAddons = true } = {}) {
       if (e.isDirectory()) {
         if (SKIP_DIRS.has(e.name)) continue;
         if (!includeAddons && dir === root && e.name === 'addons') continue;
-        stack.push(join(dir, e.name));
+        const sub = join(dir, e.name);
+        if (skipProjects && existsSync(join(sub, 'project.godot'))) {
+          out.nestedProjects.push(sub);
+          continue;
+        }
+        stack.push(sub);
       } else if (e.isFile()) {
         out.push(join(dir, e.name));
       }
@@ -107,7 +115,8 @@ export class Project {
     this.configText = this.loose ? '' : readFileSync(join(root, 'project.godot'), 'utf8');
     this.config = readProject(this.configText);
     this.userConfig = this.loose ? null : readUnslopConfig(root); // .unslop.toml, or null
-    this.allFiles = options.fileList ? Object.assign([...options.fileList], { ignoredDirs: [] }) : listFiles(root);
+    this.allFiles = options.fileList ? Object.assign([...options.fileList], { ignoredDirs: [], nestedProjects: [] }) : listFiles(root, { skipProjects: this.loose });
+    this.nestedProjects = this.allFiles.nestedProjects.map((abs) => relative(root, abs).split(sep).join('/')).sort(); // loose files only: the projects left out
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
     this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)

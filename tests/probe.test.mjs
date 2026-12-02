@@ -823,7 +823,7 @@ test('a Godot 3 project is turned away', { skip: !posix }, async () => {
 
 test('help lists the command and its options', async () => {
   const r = await runCli(['--help']);
-  assert.match(r.out, /probe \[path\]\s+Play a scene at two frame rates/);
+  assert.match(r.out, /probe \[path\]\s+Play a scene under two frame and tick rates/);
   for (const flag of ['--scene', '--seconds', '--fps', '--ticks', '--actions', '--track', '--raw']) assert.match(r.out, new RegExp(`${flag} `));
 });
 

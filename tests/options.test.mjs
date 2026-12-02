@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { runCli } from './helpers.mjs';
+import { lib, runCli } from './helpers.mjs';
 
 for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key]; // this file runs in its own process: no engine is looked for
 
@@ -77,44 +77,59 @@ test('the refusal holds for --option=value and for an option left at the end', a
 const VALUES = {
   godot: '4.3', only: 'V010', skip: 'D001', tier: 'review', files: 'player.gd', min_confidence: 'high', fail_on: 'never',
   binary: '/nonexistent/godot', timeout: '5', scene: 'res://main.tscn', seconds: '1', fps: '30,60', ticks: '30,60',
-  actions: 'ui_right:0-1', track: 'Player', raw: join(dir, 'raw'), workspace: dir, host: 'claude', project: dir,
+  actions: 'ui_right:0-1', track: 'Player', width: '100', raw: join(dir, 'raw'), workspace: dir, host: 'claude', project: dir,
+  limit: '5', status: 'planned', family: 'V', log: join(dir, 'saved.log'),
 };
+writeFileSync(VALUES.log, 'ERROR: something Godot printed\n');
 
 const NEEDS_AN_ENGINE = new Set(['check', 'probe', 'version', 'doctor']);
+const NEVER_RUN = new Set(['hook']); // it reads the host's JSON on standard input
 
-/** The (command, option) pairs the help promises: `--tier <name>   fix: auto (default) or ...`. */
+/** The (command, option) pairs the help promises, for every row but the two that every command takes. */
 async function documented() {
-  const help = (await runCli(['--help'])).out;
-  const section = help.slice(help.indexOf('Options for scan and fix:'));
+  const { optionRows } = await lib('cli/help.mjs');
+  const { EVERYWHERE } = await lib('cli/args.mjs');
+  const { optionsOf, SPECS } = await lib('cli/specs.mjs');
+  const everywhere = new Set(EVERYWHERE.map((k) => `--${k.replace(/_/g, '-')}`));
   const pairs = [];
-  for (const line of section.split('\n').slice(1)) {
-    const m = line.match(/^ {2}((?:--[a-z-]+(?:, )?)+)(?: <[^>]+>)?\s+(.*)$/);
-    if (!m) continue;
-    const owners = m[2].match(/^([a-z]+(?:(?:, | and )[a-z]+)*)(?: --[a-z]+)?: /);
-    const commands = owners ? owners[1].split(/, | and /) : ['scan', 'fix'];
-    for (const option of m[1].split(', ')) for (const command of commands) pairs.push({ command, option });
+  for (const row of optionRows()) {
+    for (const option of row.options.filter((o) => !everywhere.has(o))) {
+      const commands = row.commands ?? Object.keys(SPECS).filter((c) => optionsOf(c).includes(option));
+      for (const command of commands) pairs.push({ command, option });
+    }
   }
   return pairs;
 }
 
 test('the help lists options, and for most commands', async () => {
   const pairs = await documented();
-  assert.ok(pairs.length >= 40, `${pairs.length} options found in the help`);
+  assert.ok(pairs.length >= 80, `${pairs.length} options found in the help`);
   const commands = new Set(pairs.map((p) => p.command));
-  for (const c of ['scan', 'fix', 'check', 'probe', 'report', 'init', 'mcp']) assert.ok(commands.has(c), `${c} has an option in the help`);
+  for (const c of ['scan', 'fix', 'check', 'probe', 'report', 'init', 'mcp', 'rules', 'explain', 'lookup', 'facts', 'version', 'doctor', 'backup', 'restore', 'hook']) assert.ok(commands.has(c), `${c} has an option in the help`);
 });
 
 test('every option the help lists for a command is one that command takes', async () => {
-  const skipped = new Set(['hook']);
   const failures = [];
   for (const { command, option } of await documented()) {
-    if (skipped.has(command)) continue;
+    if (NEVER_RUN.has(command)) continue;
     const key = option.slice(2).replace(/-/g, '_');
     const argv = [command, option, ...(key in VALUES ? [VALUES[key]] : [])];
     if (command === 'fix' || command === 'init') argv.push('--dry-run');
+    if (command === 'mcp' && option !== '--list') continue; // a server would wait for input
+    if (command === 'lookup') argv.splice(1, 0, 'Node');
+    if (command === 'explain' && key !== 'log') argv.splice(1, 0, 'V010');
     if (NEEDS_AN_ENGINE.has(command) && key !== 'binary') argv.push('--binary', '/nonexistent/godot'); // never the Godot that is on this machine
     const r = await run(argv);
     if (/unknown option/.test(r.message)) failures.push(`${command} ${option}: ${r.message.trim()}`);
   }
   assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+test('--no-color and --color are taken by every command', async () => {
+  const { parseArgs } = await lib('cli/args.mjs');
+  const { SPECS } = await lib('cli/specs.mjs');
+  for (const command of Object.keys(SPECS)) {
+    const args = parseArgs(['--no-color', '--color'], SPECS[command]);
+    assert.deepEqual([args.opts.no_color, args.opts.color], [true, true], command);
+  }
 });

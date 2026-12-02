@@ -5,6 +5,7 @@ import { pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
 import { allRules, idMatches } from '../../rules/registry.mjs';
 import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 import { decode, decodeRequest } from './decode.mjs';
@@ -35,6 +36,7 @@ export function explainRule(rule) {
     tier: rule.tier,
     summary: rule.summary,
     why: rule.why,
+    detail: rule.detail,
     example: examples()[rule.id] ?? null,
   };
 }
@@ -71,7 +73,7 @@ const USAGE = `Usage: unslop-godot explain <rule id>...   (unslop-godot rules li
 `;
 
 export async function explain(argv) {
-  const args = parseArgs(argv, { flags: ['json'], known: ['json', 'log', 'project', 'godot'] });
+  const args = parseArgs(argv, SPECS.explain);
   const request = decodeRequest(args);
   if (request) return decode(args, request);
   if (!args._.length) {
@@ -108,6 +110,7 @@ export async function explain(argv) {
     out.push(`${r.severity}, confidence ${r.confidence}, fix: ${TIER_WORD[r.tier] ?? r.tier}`);
     out.push('', wrapText(r.summary, 92));
     out.push('', wrapText(`Why it breaks: ${r.why}`, 92));
+    if (r.detail) out.push('', wrapText(`Details: ${r.detail}`, 92));
     const ex = r.example;
     if (ex) {
       out.push('', 'Example:');

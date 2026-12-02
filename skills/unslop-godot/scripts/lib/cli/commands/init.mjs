@@ -6,6 +6,7 @@ import { repoRoot } from '../../fix/git.mjs';
 import { initProject } from '../../init/init.mjs';
 import { findProjectRoot } from '../../project/project.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { invocation } from '../context.mjs';
 import { io } from '../io.mjs';
 
@@ -20,7 +21,7 @@ const real = (path) => {
 };
 
 export function init(argv) {
-  const args = parseArgs(argv, { flags: ['copy', 'update', 'claude', 'cursor', 'codex', 'mcp', 'dry_run', 'json'], known: ['copy', 'update', 'claude', 'cursor', 'codex', 'mcp', 'dry_run', 'json', 'workspace', 'project'] });
+  const args = parseArgs(argv, SPECS.init);
   const start = args._[0] ?? args.opts.project ?? process.cwd();
   const found = findProjectRoot(start);
   if (!found) {

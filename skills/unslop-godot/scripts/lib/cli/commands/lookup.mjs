@@ -2,13 +2,14 @@ import { Facts } from '../../facts.mjs';
 import { lookup as lookupName } from '../../lookup.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { quickTarget } from '../context.mjs';
 import { io } from '../io.mjs';
 
 const USAGE = 'Usage: unslop-godot lookup <name>... [--godot <ver>] [--json]\n  Names: Node2D, Node2D.position, @export, clamp, move_and_slide, or a Godot 3 name such as KinematicBody2D.\n';
 
 export function lookup(argv) {
-  const args = parseArgs(argv, { flags: ['json'], known: ['godot', 'project', 'json'] });
+  const args = parseArgs(argv, SPECS.lookup);
   if (!args._.length) {
     io.err(USAGE);
     return 2;

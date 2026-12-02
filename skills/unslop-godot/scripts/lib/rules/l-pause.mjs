@@ -121,7 +121,7 @@ defineRule({
   tier: 'review',
   languages: ['gdscript', 'scene'],
   summary: 'A script that sets `get_tree().paused` back to false from `_input`/`_process`, or from the handler of a button, on nodes that stop when the game pauses (Process Mode Inherit or Pausable): nothing can unpause the game.',
-  why: 'While the tree is paused Godot stops every node whose Process Mode is Pausable. That is the default: Inherit takes the parent\'s mode, and the top of the tree is Pausable. A paused node gets no `_input` and no `_process`, and a paused button gets no clicks (checked in 4.2 and 4.7). So a pause menu, or a script that toggles the pause on a key, stops with the game and the game stays paused. The node that lifts the pause has to be set to Always (it also pauses and unpauses) or When Paused (it only unpauses), and Process Mode on a node reaches everything below it.',
+  why: 'While the tree is paused Godot stops every node whose Process Mode is Pausable. A paused node gets no `_input` and no `_process`, and a paused button gets no clicks (checked in 4.2 and 4.7). So a pause menu, or a script that toggles the pause on a key, stops with the game and the game stays paused. The node that lifts the pause has to be set to Always (it also pauses and unpauses) or When Paused (it only unpauses), and Process Mode on a node reaches everything below it.\n\nPausable is the default: Inherit takes the parent\'s mode, and the top of the tree is Pausable.',
   checkProject(scan, rule, files) {
     const { project } = scan;
     if (project.config.isGodot3) return;

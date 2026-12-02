@@ -527,7 +527,8 @@ One document for one name, and an array of them for several names. Which fields 
 | `confidence` | string | As in a finding. |
 | `tier` | string | As in the fix of a finding. |
 | `summary` | string | What the rule finds. |
-| `why` | string | Why it matters. |
+| `why` | string | Why it matters, in a short paragraph. This is the `why` of a finding. |
+| `detail` | string or null | What was measured, and where the rule stops. `null` when the rule has nothing to add. |
 | `example` | object | A planted case. |
 
 ### explain example

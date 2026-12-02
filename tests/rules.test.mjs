@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { FIXTURES, lib } from './helpers.mjs';
 import { checkFixed, checkFixture, discoverRuleFixtures, loadFixture } from './harness.mjs';
 
-const { allRules } = await lib('rules/registry.mjs');
+const { allRules, WHY_LIMIT } = await lib('rules/registry.mjs');
 const RULES_DIR = join(FIXTURES, 'rules');
 const groups = discoverRuleFixtures(RULES_DIR);
 
@@ -19,6 +19,15 @@ for (const rule of allRules()) {
     assert.ok(items.good.length >= 1, `${rule.id} needs a good fixture`);
   });
 }
+
+test('what a scan prints under a finding is short: the measurements come after a blank line', () => {
+  for (const rule of allRules()) {
+    assert.ok(rule.why, `${rule.id} has no why`);
+    assert.ok(rule.why.length <= WHY_LIMIT, `${rule.id}: why is ${rule.why.length} characters, at most ${WHY_LIMIT} before the blank line that starts the details`);
+    assert.match(rule.why, /[.)"`]$/, `${rule.id}: why ends mid sentence: ...${rule.why.slice(-30)}`);
+    assert.ok(rule.detail === null || rule.detail.length > 0, `${rule.id}: empty details`);
+  }
+});
 
 for (const [id, items] of groups) {
   for (const item of items.bad) {

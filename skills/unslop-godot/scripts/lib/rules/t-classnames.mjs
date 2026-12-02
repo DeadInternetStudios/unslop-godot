@@ -35,7 +35,7 @@ defineRule({
   confidence: 'high',
   tier: 'review',
   summary: '`class_name Timer`, `class_name Player` in two scripts, or `class_name GameManager` in the script that is the autoload `GameManager`: Godot refuses the name and the script does not load.',
-  why: 'A class_name is a name for the whole project, so it must be new. Godot stops loading the script that reuses a name of an engine class ("Class \'Timer\' hides a native class."), of a built-in type, of an autoload ("Class \'GameManager\' hides an autoload singleton."; the autoload name already is the global name of its script, so the class_name adds nothing) or of another script ("Class \'Player\' hides a global script class."; a copied script that kept its class_name does this). The same errors come from an inner `class` with such a name. Rename one of them, and delete the class_name in an autoload.',
+  why: 'A class_name is a name for the whole project, so it must be new. Godot stops loading the script that reuses a name of an engine class ("Class \'Timer\' hides a native class."), of a built-in type, of an autoload ("Class \'GameManager\' hides an autoload singleton."; the autoload name already is the global name of its script, so the class_name adds nothing) or of another script ("Class \'Player\' hides a global script class."; a copied script that kept its class_name does this).\n\nThe same errors come from an inner `class` with such a name. Rename one of them, and delete the class_name in an autoload.',
   check(ctx, rule) {
     const { project, model, file } = ctx;
     if (!model) return;

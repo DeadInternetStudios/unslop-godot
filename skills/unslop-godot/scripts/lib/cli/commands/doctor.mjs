@@ -11,6 +11,7 @@ import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { findGodotBinaries } from '../../engine/oracle.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { invocation, packageVersion } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
 import { io } from '../io.mjs';
@@ -125,7 +126,7 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
 }
 
 export function doctor(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'no_color', 'color'], known: ['json', 'godot', 'project', 'binary', 'no_color', 'color'] });
+  const args = parseArgs(argv, SPECS.doctor);
   const checks = doctorChecks(args);
   const failed = checks.some((c) => c.status === 'fail');
   if (args.opts.json) {

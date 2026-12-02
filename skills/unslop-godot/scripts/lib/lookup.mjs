@@ -188,8 +188,7 @@ export function lookup(query, { facts }) {
     return { ...base, kind: 'godot3', found: true, symbol: q, existsInTarget: false, removedFrom: { owner: pick.owner, kind: pick.kind, tag: facts.godot3.tag }, sentence: `${q} is a Godot 3 ${pick.kind} of ${pick.owner}${g3Owners.length > 1 ? ` (and ${g3Owners.length - 1} other class${g3Owners.length > 2 ? 'es' : ''})` : ''}. Godot 4 does not have it.${advice ? ` ${advice}` : ' Look for what does that job in the Godot 4 class reference.'}` };
   }
 
-  const names = classNames(facts);
-  const close = nearest(q, names, { limit: 3 });
+  const close = nearest(q, [...classNames(facts), ...facts.memberNameList()], { limit: 3 });
   return { ...base, kind: 'unknown', didYouMean: close, sentence: `${q} is not a class, member, annotation or function in Godot ${facts.versions[0].minor} to ${facts.versions[facts.versions.length - 1].minor}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''}` };
 }
 

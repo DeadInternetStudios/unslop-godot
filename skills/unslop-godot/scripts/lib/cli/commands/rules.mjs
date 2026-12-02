@@ -2,6 +2,7 @@ import { pageFor, ruleCounts, ruleList, STATUS_MEANING, STATUSES } from '../../r
 import { allRules } from '../../rules/registry.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { packageVersion } from '../context.mjs';
 import { wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
@@ -25,7 +26,7 @@ function detailed(list) {
 }
 
 export function rules(argv) {
-  const args = parseArgs(argv, { flags: ['json', 'all'], known: ['json', 'all', 'status', 'family'], multi: ['status', 'family'] });
+  const args = parseArgs(argv, SPECS.rules);
   const wantStatus = args.opts.status ?? [];
   const wantFamily = (args.opts.family ?? []).map((f) => f.toUpperCase());
   for (const s of wantStatus) {

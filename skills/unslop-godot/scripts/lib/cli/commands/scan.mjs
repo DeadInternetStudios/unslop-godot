@@ -3,9 +3,10 @@ import { changedFiles } from '../../fix/git.mjs';
 import { documentJson } from '../../schema.mjs';
 import { recordScan } from '../../state.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { renderChanges } from '../changes.mjs';
 import { openFromArgs, packageVersion, projectFiles } from '../context.mjs';
-import { formatText, pluralize, useColor } from '../format.mjs';
+import { formatText, pluralize, terminalWidth, useColor } from '../format.mjs';
 import { previewEntries } from './fix.mjs';
 import { io } from '../io.mjs';
 
@@ -21,6 +22,17 @@ function choice(args, key, allowed, fallback) {
   return value;
 }
 
+/** `--width`: the columns to wrap long text at. Without it, the terminal's width, and none in a pipe. */
+function widthFrom(args) {
+  const raw = args.opts.width;
+  if (raw === undefined) return terminalWidth(process.stdout);
+  const columns = Number(raw);
+  if (!Number.isInteger(columns) || columns < 0 || (columns > 0 && columns < 60) || columns > 400) {
+    throw new Error(`--width takes a number of columns from 60 to 400, or 0 for no wrapping, not "${raw === true ? '' : raw}".`);
+  }
+  return columns || null;
+}
+
 /** The files `--changed` names: what git says differs from the last commit, as the scanner knows them. */
 function changedScope(project, args, scope) {
   if (project.loose) throw new Error('--changed needs a Godot project (a folder with project.godot) that is in a git repository.');
@@ -32,10 +44,11 @@ function changedScope(project, args, scope) {
 }
 
 export async function scan(argv, { preview = false } = {}) {
-  const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color', 'all', 'changed'], multi: ['only', 'rules', 'skip', 'files'], known: ['godot', 'project', 'min_confidence', 'fail_on'] });
+  const args = parseArgs(argv, SPECS.scan);
   const { project, ctx, scope } = openFromArgs(args, { loose: true });
   const minConfidence = choice(args, 'min_confidence', CONFIDENCE);
   const failOn = choice(args, 'fail_on', FAIL_ON, project.userConfig?.failOn ?? 'error');
+  const width = widthFrom(args);
   const changed = args.opts.changed ? changedScope(project, args, scope) : null;
   const files = changed ?? (args.opts.files?.length ? projectFiles(project.root, args.opts.files) : scope);
   const only = [...(args.opts.only ?? []), ...(args.opts.rules ?? [])];
@@ -47,7 +60,7 @@ export async function scan(argv, { preview = false } = {}) {
     io.out(`${JSON.stringify(doc, null, 2)}\n`);
   } else {
     const note = changed ? `Scanning the ${pluralize(changed.length, 'file')} that git says changed${changed.length ? '' : ': nothing differs from the last commit'}.` : null;
-    io.out(`${formatText(result, { ...ctx, scopeNote: note }, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short })}\n`);
+    io.out(`${formatText(result, { ...ctx, scopeNote: [ctx.scopeNote, note].filter(Boolean).join('\n') || null }, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short, width })}\n`);
     if ((preview || args.opts.preview) && !args.opts.short) {
       const entries = previewEntries(project, result.findings);
       const n = entries.reduce((sum, e) => sum + e.labels.length, 0);

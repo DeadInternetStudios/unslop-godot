@@ -14,6 +14,16 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A `.unslop.toml` file sets the rules to skip, the paths to leave out and the minimum confidence. A comment `# unslop:ignore ID` silences one line, and a scan lists the comments that silence nothing.
 - A scan of 10,176 scripts takes 10 to 19 seconds on a busy 10-core laptop.
 
+### Reading the output
+
+- A scan prints a short reason once per rule. The measurements behind it and the limits of the rule are in `explain <ID>`, and `--json` has them as `detail`. A rule's reason is at most 480 characters, and a test holds every rule to that.
+- On a terminal, long text wraps under its first word. In a pipe or a file each text stays on one line, unless `--width <n>` asks for wrapping.
+- A mistyped command gets one line that names the nearest command, and `--help` opens with examples.
+- `<command> --help` (or `help <command>`) shows that command's usage, the options it takes and the exit codes it can end with. Every option a command takes is in the help, and a test fails when one is missing or when a row names a command that refuses it.
+- `fix` says why it refused before anything else, and prints no diff of a change it did not make.
+- A folder that is not a project but holds Godot projects is no longer scanned as loose files. With nothing else in it, the scan names the projects and the command that scans one. With loose files next to them, it scans those and lists the projects it left out.
+- `lookup` offers the nearest member, function or class for a name that does not exist.
+
 ### Fix
 
 - 12 rules have a fix that is safe on its own, and `fix` applies it. 33 more need a look: `--tier review` applies them and prints the diff of each.
@@ -45,7 +55,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `report` lists the fixes it made, what needs a person and how it checked each one.
 - Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
 - A mistyped option stops the run and names the nearest real one.
-- `SKILL.md` covers a user who only says what the game does ("the player falls through the floor") and points to the note for each symptom. A missing input action (R002) is the one thing an agent may write into `project.godot`: `references/domains/input.md` has the lines and the key codes, and a test holds the codes to the class reference.
+- `SKILL.md` covers a user who only says what the game does ("the player falls through the floor") and points to the note for each symptom. A missing input action (R002) is the one thing an agent may write into `project.godot`. `references/domains/input.md` has the lines and the key codes, and a test holds the codes to the class reference.
 
 ### Maintenance
 

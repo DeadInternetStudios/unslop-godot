@@ -44,15 +44,36 @@ export function targetNote(project) {
   return `${note.slice(0, -1)}; the facts end at ${target.nearest}, so a name missing from them is advice, not an error)`;
 }
 
+/** `a, b and 3 more`: a few names of a long list. */
+function nameSome(names, shown = 4) {
+  if (names.length <= shown) return names.join(', ');
+  return `${names.slice(0, shown).join(', ')} and ${names.length - shown} more`;
+}
+
+/** The loose folder's projects as the sentence a person needs: what was left out, and the command that scans one. */
+function projectsBelow(project, command) {
+  const names = project.nestedProjects ?? [];
+  const first = relative(process.cwd(), join(project.root, names[0])).split(sep).join('/') || '.';
+  return {
+    names,
+    list: nameSome(names),
+    next: `${invocation()} ${command} ${first}`,
+    count: names.length === 1 ? 'a Godot project is' : `${names.length} Godot projects are`,
+  };
+}
+
 /**
  * Open what the user named: a project folder, a file in a project, or (with `loose`) code that sits in
- * no project. `scope` is the one file a file argument names inside a real project, else null.
+ * no project. `scope` is the one file a file argument names inside a real project, else null. A loose
+ * folder that holds Godot projects leaves them out: their files belong to the version they name.
  */
-export function openFromArgs(args, { loose = false } = {}) {
+export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
   const named = args._[0] ?? (typeof args.opts.project === 'string' ? args.opts.project : null);
   const start = named ?? process.cwd();
   const project = openProject(start, { godot: args.opts.godot, loose });
+  const below = project.loose && project.nestedProjects?.length ? projectsBelow(project, command) : null;
   if (project.loose && !project.scripts.size && !project.scenes.size) {
+    if (below) throw new Error(`no project.godot at or above ${resolve(start)}, but ${below.count} below it: ${below.list}. Run it on one: ${below.next}`);
     throw new Error(`no project.godot at or above ${resolve(start)}, and no Godot files in it`);
   }
   let scope = null;
@@ -64,7 +85,12 @@ export function openFromArgs(args, { loose = false } = {}) {
   return {
     project,
     scope,
-    ctx: { command: invocation(), targetLabel: project.facts.target.label, targetNote: targetNote(project) },
+    ctx: {
+      command: invocation(),
+      targetLabel: project.facts.target.label,
+      targetNote: targetNote(project),
+      scopeNote: below ? `Left out: ${below.list}, each a Godot project of its own. To scan one: ${below.next}` : null,
+    },
   };
 }
 

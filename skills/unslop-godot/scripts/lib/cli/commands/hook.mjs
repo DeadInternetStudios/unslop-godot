@@ -8,6 +8,7 @@ import { answer, baseOf, hostOf, readPayload } from '../../hooks/payload.mjs';
 import { postEdit } from '../../hooks/post-edit.mjs';
 import { sessionCard } from '../../hooks/session-card.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { invocation } from '../context.mjs';
 import { io } from '../io.mjs';
 
@@ -28,7 +29,7 @@ function record(event, host, raw) {
 }
 
 export async function hook(argv) {
-  const args = parseArgs(argv, { flags: [], known: ['host'] });
+  const args = parseArgs(argv, SPECS.hook);
   const event = args._[0];
   if (!EVENTS.includes(event)) {
     io.err(`unslop-godot hook: name the event, one of ${EVENTS.join(' or ')}. The agent host runs it and sends JSON on standard input.\n`);

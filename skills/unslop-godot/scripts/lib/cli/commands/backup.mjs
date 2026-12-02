@@ -1,6 +1,7 @@
 import { createBackup, listBackups, restoreBackup } from '../../fix/backup.mjs';
 import { findProjectRoot } from '../../project/project.mjs';
 import { parseArgs } from '../args.mjs';
+import { SPECS } from '../specs.mjs';
 import { invocation } from '../context.mjs';
 import { pluralize } from '../format.mjs';
 import { io } from '../io.mjs';
@@ -12,7 +13,7 @@ function root(args) {
 }
 
 export async function backup(argv) {
-  const args = parseArgs(argv, { flags: [], known: ['project'] });
+  const args = parseArgs(argv, SPECS.backup);
   const dir = root(args);
   const made = createBackup(dir);
   io.out(`Saved ${pluralize(made.count, 'file')} to .unslop/backups/${made.stamp}/\nPut them back with: ${invocation()} restore ${made.stamp}\n`);
@@ -20,7 +21,7 @@ export async function backup(argv) {
 }
 
 export async function restore(argv) {
-  const args = parseArgs(argv, { flags: ['list'], known: ['project'] });
+  const args = parseArgs(argv, SPECS.restore);
   const positional = args._.filter((a) => /^\d{4}-/.test(a));
   const dir = root({ _: args._.filter((a) => !/^\d{4}-/.test(a)) });
   if (args.opts.list) {
