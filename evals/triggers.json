@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Routing prompts for the description of skills/unslop-godot. A prompt is a message a person might send and the one skill that should load for it, or null for none. A prompt with a near field looks like that skill and belongs elsewhere. Tune prompts were written by the builder and are used to fix the description. Holdout prompts are written by a model that never saw the description, are scored once, and a second look at the same set is a tuned set. Run 100x eval triggers stage --file evals/triggers.json to get what a model answers from.",
+  "about": "Routing prompts for the description of skills/unslop-godot. A prompt is a message a person might send and the one skill that should load for it, or null for none. A prompt with a near field looks like that skill and belongs elsewhere. Tune prompts were written by the builder and are used to fix the description. Holdout prompts are written by a model that never saw the description, are scored once, and a second look at the same set is a tuned set. Run node tools/routing.mjs stage <dir> --set tune or --set holdout to get what a model answers from.",
   "distractors": [
     {
       "name": "godot-builder",
@@ -349,6 +349,299 @@
       "text": "my unity project crashes when I press play, the console says NullReferenceException",
       "expect": null,
       "near": "unslop-godot"
+    },
+    {
+      "id": "h-001",
+      "set": "holdout",
+      "text": "my player falls through the floor every time the level loads, it worked fine yesterday and i swear i didnt touch the tilemap",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-002",
+      "set": "holdout",
+      "text": "Can you build me a patrolling slime enemy from scratch for my 2D platformer? It should walk back and forth, turn at walls and ledges, and die when the player stomps on it.",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-003",
+      "set": "holdout",
+      "text": "I keep getting this when I press play:\nERROR: Node not found: \"ScoreLabel\" (relative to \"/root/Game/UI\")\nThe label is definitely in my scene tree, so why can't Godot find it?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-004",
+      "set": "holdout",
+      "text": "My Python web scraper worked on the first page and then died with this:\nTraceback (most recent call last):\n  File \"scraper.py\", line 31, in scrape_page\nIndexError: list index out of range\nWhy does it only blow up on page 2?",
+      "expect": "python-debugger",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-005",
+      "set": "holdout",
+      "text": "can someone help, my enemy just walks straight through walls like they dont exist. hes supposed to turn around when he hits one. godot 4.3 btw",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-006",
+      "set": "holdout",
+      "text": "The code works fine, I just want it tidy — can you rename things to follow GDScript conventions and tell me how my script files should be named and organised? Right now I have var PlayerHealth, var MAX_speed and a func DoJump().",
+      "expect": "gdscript-style",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-007",
+      "set": "holdout",
+      "text": "why does picking up a potion hurt my player?? here's the bit that runs when he touches it:\nfunc _on_potion_body_entered(body):\n    body.health -= 25\n    queue_free()\nhe's supposed to gain health, not lose it",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-008",
+      "set": "holdout",
+      "text": "How do signals actually work in Godot, conceptually? I'm not dealing with a broken project, I just want to understand the idea properly before I start using them.",
+      "expect": null,
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-009",
+      "set": "holdout",
+      "text": "After upgrading my project from Godot 4.1 to 4.3, Input.get_vector() returns (0, 0) for the joypad actions I set up in the Input Map, while the same actions work on keyboard. This used to work — what changed between versions?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-010",
+      "set": "holdout",
+      "text": "Could you write me a 2D shader for a waterfall? I want the water scrolling downwards with white foam gathering at the bottom, for use on a sprite in Godot.",
+      "expect": "shader-writer",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-011",
+      "set": "holdout",
+      "text": "I get this on startup:\nParse Error: Identifier \"jump_velocity\" is not declared in the current scope. at: res://player.gd:42\nI renamed the variable at the top of the script and I was sure I'd renamed it everywhere else too",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-012",
+      "set": "holdout",
+      "text": "My landing page scores 4.8 seconds for LCP on mobile and Lighthouse keeps complaining about the big hero image. How do I get my Core Web Vitals into the green without making the page look awful?",
+      "expect": "web-perf",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-013",
+      "set": "holdout",
+      "text": "the pause button does absolutely nothing when i click it. the menu pops up but the game just keeps running behind it",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-014",
+      "set": "holdout",
+      "text": "I want to add a main menu to my Godot game — I don't have one at all yet. Can you make me a title screen with Play, Settings and Quit buttons?",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-015",
+      "set": "holdout",
+      "text": "my knight stuck floating midair lol",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-016",
+      "set": "holdout",
+      "text": "What's a good feeding schedule for a sourdough starter that lives in the fridge if I only bake on weekends?",
+      "expect": null,
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-017",
+      "set": "holdout",
+      "text": "My door opens once and then never closes again. This is the whole script on it:\nfunc _on_body_entered(body):\n    $AnimationPlayer.play(\"open\")\n    await get_tree().create_timer(2).timeout\n    queue_free()\nWhat have I got wrong here?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-018",
+      "set": "holdout",
+      "text": "I'm porting my Unity platformer to Godot and need this C# converted properly:\nvoid Update() { rb.velocity = new Vector2(Input.GetAxis(\"Horizontal\") * speed, rb.velocity.y); }\nIt uses a Rigidbody2D in Unity — what's the Godot 4 equivalent?",
+      "expect": "unity-to-godot",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-019",
+      "set": "holdout",
+      "text": "What does this actually mean? 'ERROR: Attempted to set an invalid (previously freed?) instance of a script.' It appears right after one of my bullets hits an enemy and the game stutters.",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-020",
+      "set": "holdout",
+      "text": "i've made nine messy commits on this branch today with messages like 'stuff', 'wip2' and 'asdf' — can you help me squash them into a clean history with proper messages before i open a pull request?",
+      "expect": "commit-helper",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-021",
+      "set": "holdout",
+      "text": "ok so i followed a youtube tutorial to make my movement smoother and he said add delta and now my character zooms across the screen at like a million miles an hour, before that he walked totally normal, i only added it in the one place he said, what happened",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-022",
+      "set": "holdout",
+      "text": "Make me a save system for my little RPG — I don't have any saving yet. It needs to remember the player's position, health and which treasure chests have been opened between play sessions.",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-023",
+      "set": "holdout",
+      "text": "the health bar goes down when i pick up a heart lol. its meant to go up. everything else about the pickup seems to work",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-024",
+      "set": "holdout",
+      "text": "I need a 16x16 pixel-art tileset for a cozy forest level — grass, a dirt path, a few trees and a small pond. Can you make that for me?",
+      "expect": "game-art",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-025",
+      "set": "holdout",
+      "text": "This started right after I reorganised my HUD scene and now the game won't start properly:\nSCRIPT ERROR: Invalid set index 'text' (on base: 'Nil') with value of type 'String'. at: _ready (res://hud.gd:9)\nThe label node is still in the scene, I checked.",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-026",
+      "set": "holdout",
+      "text": "Why does my Python script throw 'TypeError: can only concatenate str (not \"int\") to str' when it reads the age from my form, but it works when I type the number directly in the code myself?",
+      "expect": "python-debugger",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-027",
+      "set": "holdout",
+      "text": "ChatGPT wrote this line for me but Godot 4 gives an error when I run it:\nyield(get_tree().create_timer(1.0), \"timeout\")\nIt says 'yield' isn't recognised. How do I make this line work in Godot 4?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-028",
+      "set": "holdout",
+      "text": "how do you install godot on a chromebook? is it even possible or do i need a windows laptop instead",
+      "expect": null,
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-029",
+      "set": "holdout",
+      "text": "my save file loads an empty inventory every single time. saving seems to work, i can see the file on disk, but all my items are gone when i start the game again",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-030",
+      "set": "holdout",
+      "text": "I don't have any player movement yet — can you write me a top-down 2D player controller in Godot with WASD movement that turns to face the mouse?",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-031",
+      "set": "holdout",
+      "text": "my game runs fine in the editor but when i export it and send it to my friend he just gets a black screen, no menu or anything. on my laptop the exported version opens fine",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-032",
+      "set": "holdout",
+      "text": "Our shop page is loading 6 MB of JavaScript and Time to Interactive is nearly 9 seconds on phones. Where should I start cutting the bundle down?",
+      "expect": "web-perf",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-033",
+      "set": "holdout",
+      "text": "this shows up in the debugger every time an enemy dies:\nERROR: Parent node is busy adding/removing children, `remove_child()` can't be called at this time. Consider using `remove_child.call_deferred(child)` instead.\nI'm calling remove_child() from my _on_enemy_died function in battle.gd — what am I doing wrong?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-034",
+      "set": "holdout",
+      "text": "Add a day and night cycle to my farming game as a new feature: the sky should slowly darken over about ten minutes, then the farmhouse lamps switch on automatically.",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-035",
+      "set": "holdout",
+      "text": "Since I changed my CharacterBody2D code to the Godot 4 way of calling move_and_slide() with no arguments, the character now slides forever on gentle slopes instead of coming to a stop like it did before. Is that a floor_snap_length thing or something else in my setup?",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-036",
+      "set": "holdout",
+      "text": "I'm planning my first game and haven't started anything yet — should I choose Godot or Unreal for a small 2D pixel-art platformer? What are the trade-offs for a beginner working alone?",
+      "expect": null,
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-037",
+      "set": "holdout",
+      "text": "the gunshot sound plays twice every time i shoot. i only call play() in one place, i've checked like five times, it's driving me insane",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-038",
+      "set": "holdout",
+      "text": "Create a dialogue system for my adventure game where I can feed in a list of lines and the player presses E to move to the next one, with the speaker's name shown above the text.",
+      "expect": "godot-builder",
+      "near": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-039",
+      "set": "holdout",
+      "text": "my knight's attack animation keeps restarting from frame one over and over instead of playing through, so he just sort of vibrates with his sword raised",
+      "expect": "unslop-godot",
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
+    },
+    {
+      "id": "h-040",
+      "set": "holdout",
+      "text": "Can you recommend a good beginner lens for photographing my daughter's football matches from the sideline?",
+      "expect": null,
+      "writer": "muse-wonder-1.0, max effort, 300k window, run run-e167e730-0b10-481d-840e-74dba0bdf14e, 2026-12-02. It saw one line of purpose for each skill and no description."
     }
   ]
 }
