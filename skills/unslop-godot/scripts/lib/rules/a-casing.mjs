@@ -40,7 +40,7 @@ defineRule({
   why: 'GDScript uses snake_case for methods and properties and UPPER_CASE for constants. The C# names do not exist there; the line fails when it runs.',
   check(ctx, rule) {
     const { facts } = ctx;
-    const foreign = ctx.project.allFiles.some((f) => f.endsWith('.cs') || f.endsWith('.gdextension'));
+    const foreign = ctx.project.hasForeignCode;
     for (const n of ctx.nodes('Attr')) {
       if (!PASCAL.test(n.name) || n._hit?.kind) continue;
       if (!n._recv) {

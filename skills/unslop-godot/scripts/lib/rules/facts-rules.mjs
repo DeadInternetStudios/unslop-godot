@@ -74,12 +74,6 @@ function isEnumName(ctx, name) {
   return !!base && !!ctx.facts.enumOwner(base, name);
 }
 
-function projectHasForeignClasses(ctx) {
-  const p = ctx.project;
-  if (p._foreign === undefined) p._foreign = p.allFiles.some((f) => f.endsWith('.gdextension') || f.endsWith('.cs'));
-  return p._foreign;
-}
-
 /** `a.b = value`: the one use of a name that the engine only takes when it is set. */
 function isPlainAssignTarget(node) {
   const parent = node._p;
@@ -110,7 +104,7 @@ function collectRefs(ctx) {
   const refs = [];
   ctx._symbolRefs = refs;
   const { facts, resolver } = ctx;
-  const foreign = projectHasForeignClasses(ctx);
+  const foreign = ctx.project.hasForeignCode;
   const loose = ctx.project.loose; // pasted files: autoloads and classes of the rest of the project are not here
   const gap = ctx.project.missingPlugins; // plugins project.godot turns on that are not in the folder: a class may come from one
 

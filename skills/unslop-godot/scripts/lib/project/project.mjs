@@ -267,6 +267,11 @@ export class Project {
     return this.allFiles.filter((f) => f.endsWith(ext));
   }
 
+  /** True when the project has C# or a GDExtension, so a name GDScript does not know can still come from there. Worked out once. */
+  get hasForeignCode() {
+    return (this._foreign ??= this.allFiles.some((f) => f.endsWith('.cs') || f.endsWith('.gdextension')));
+  }
+
   rel(abs) {
     return relative(this.root, abs).split(sep).join('/');
   }
