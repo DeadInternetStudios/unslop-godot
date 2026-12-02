@@ -204,7 +204,8 @@ function collectRefs(ctx) {
       if (resolver.subclassesWithMember(cls, n.name).length) continue;
       if (ctx.literals.has(n.name)) continue;
       if (foreign && /^[A-Z]/.test(n.name)) continue;
-      scriptName = scriptModel.name ?? scriptModel.className ?? null;
+      // An autoload is named by its autoload name, a script with no class_name by its file: both are what the reader wrote.
+      scriptName = scriptModel.name ?? scriptModel.className ?? (recv.autoload ? recv.name : null) ?? scriptModel.path?.slice(scriptModel.path.lastIndexOf('/') + 1) ?? null;
     } else if (flags.open) {
       if (resolver.subclassesWithMember(cls, n.name).length) continue; // a downcast, not a typo
       if (declaredInProject(ctx, n.name)) continue; // a script in this project may add it
