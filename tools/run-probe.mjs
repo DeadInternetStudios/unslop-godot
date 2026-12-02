@@ -2,10 +2,12 @@
 // Run a probe: a GDScript file that extends SceneTree, prints what the engine does, and quits.
 // The probes in tools/probes/ are where the claims in `why` texts and docs/phase0.md come from.
 //
-//   node tools/run-probe.mjs tools/probes/layer-order.gd [--godot 4.2] [--timeout 90] [--setting section/key=value]
+//   node tools/run-probe.mjs tools/probes/layer-order.gd [--godot 4.2] [--timeout 90] [--setting section/key=value] [--append file]
 //
 // `--setting` writes a project setting into the probe's project before it runs, for a measurement that
 // depends on one: `--setting physics/3d/physics_engine=JoltPhysics3D`. Give it more than once for more settings.
+// `--append <file>` adds the text of a file to project.godot, for a setting that takes more than one line
+// (an input action, say). It is added after the `--setting` lines.
 //
 // The probe runs in an empty project in a temp folder, with the safe flags (no window, no sound,
 // no XR) and a home of its own, like every engine run in this repo. `--godot` is a version
@@ -26,9 +28,11 @@ const want = flag('--godot');
 const seconds = Number(flag('--timeout') ?? 90);
 const settings = [];
 for (let value = flag('--setting'); value !== null; value = flag('--setting')) settings.push(value);
+const appended = [];
+for (let value = flag('--append'); value !== null; value = flag('--append')) appended.push(resolve(value));
 const [file] = args;
 if (!file || args.length > 1) {
-  console.error('usage: node tools/run-probe.mjs <probe.gd> [--godot 4.2] [--timeout 90] [--setting section/key=value]');
+  console.error('usage: node tools/run-probe.mjs <probe.gd> [--godot 4.2] [--timeout 90] [--setting section/key=value] [--append file]');
   process.exit(2);
 }
 const settingsText = (list) => {
@@ -56,6 +60,7 @@ if (!engine) {
 const project = makeEmptyProject();
 try {
   if (settings.length) appendFileSync(join(project.root, 'project.godot'), settingsText(settings));
+  for (const extra of appended) appendFileSync(join(project.root, 'project.godot'), readFileSync(extra, 'utf8'));
   writeFileSync(join(project.root, 'probe.gd'), readFileSync(resolve(file)));
   const run = await runGodot(engine.path, ['--path', project.root, '--script', 'res://probe.gd'], { cwd: project.root, timeoutMs: seconds * 1000 });
   console.log(`# Godot ${engine.version}: exit ${run.code}${run.timedOut ? ', timed out' : ''}${run.crashed ? ', crashed' : ''}${run.refused ? ', refused' : ''}`);

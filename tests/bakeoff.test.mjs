@@ -194,6 +194,14 @@ test('the staged projects are copies: changing one leaves the task alone', () =>
   assert.notEqual(readFileSync(join(TASKS_DIR, 'runner', 'project', 'ground.gd'), 'utf8'), 'changed');
 });
 
+test('one arm can be staged alone, for a check of a change made after the runs', () => {
+  const dest = temp();
+  const manifest = stage(dest, { tasks: [byId.runner], arms: ['skill-on'], skill: join(ROOT, 'tests', 'fixtures', 'clean-project') });
+  assert.deepEqual(manifest.runs.map((r) => `${r.task}/${r.arm}`), ['runner/skill-on']);
+  assert.ok(existsSync(join(dest, 'runs', 'r1', 'skill', 'unslop-godot')));
+  assert.ok(!existsSync(join(dest, 'runs', 'r2')));
+});
+
 test('the staged skill is the skill of this repository', () => {
   const dest = temp();
   const manifest = stage(dest, { tasks: [byId.shelf], skill: SKILL_DIR });

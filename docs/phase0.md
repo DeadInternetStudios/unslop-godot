@@ -285,6 +285,12 @@ The last two rows, F001 and V008, show only when `--deep` builds the scene. Two 
 
 `explain` reads what a game prints while it runs and says what each message means. [`docs/runtime-messages.md`](runtime-messages.md) holds the evidence. It has 116 small scripts that each do one wrong thing, run on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. One table shows the messages of each kind, and another shows where the engines word one differently. `node tools/runtime-messages.mjs` runs them again.
 
+## 3i. An input action written by hand
+
+R002 reports an input action that the project does not define. An agent has to write the action into `project.godot` itself when the person cannot. `tools/probes/input-action-entry.gd` runs with `--append tools/probes/input-action-entry.cfg`, which adds three `[input]` entries to the project before the engine starts: one in the form the editor writes, one with two keys, and one that names only the key (`Object(InputEventKey,"physical_keycode":32)`).
+
+On 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1 all three are defined, with one, two and one keys. A Space key event matches `jump` and `tiny`, the left arrow and A match `move_left`, and Enter does not match `jump`. The engines differ only in how `as_text()` words a key: "Space (Physical)" and "Left (Physical)" on 4.2.2 and 4.4.1, "Space - Physical" and "Left" on 4.6.3, 4.7.2 and 4.8-rc1. `references/domains/input.md` gives the one-key form and the key codes, which come from the facts.
+
 ## 4. The scanner against the engine
 
 **T001 on mutated demos.** A finding is only as good as its answer to "would the engine refuse this line?". I turned every untyped `var x = expr` in the 108 projects of the 4.2 demo branch into `var x := expr` in a throw-away copy. The 4.2.2 engine then said which copies it refuses (`node tools/mutate-agree.mjs <corpus> 4.2`, with the corpus from `node tools/fetch-corpus.mjs`). 1509 lines changed and the engine refused 341. T001 reported 309 of those 341 and nothing else: 0 false positives.

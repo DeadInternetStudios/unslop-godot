@@ -17,7 +17,7 @@ Godot hands an event to `_input()` first, then to the GUI (`_gui_input`), then t
 ## Mistakes
 
 - **Gameplay in `_input()`.** A click on a Resume button also reaches `_input`, so it also fires the weapon. Use `_unhandled_input()`. The GUI gets the event first there and keeps the clicks it uses.
-- **An action the Input Map does not have.** `Input.is_action_pressed("shoot")` on an action that is not defined errors at run time. The scan reports it (R002). Tell the user which action to add in Project Settings, and which key to give it. Do not add input actions to `project.godot` without asking.
+- **An action the Input Map does not have.** `Input.is_action_pressed("shoot")` on an action that is not defined errors at run time. The scan reports it (R002). If it is a typo of an existing action, use that one. Otherwise add the action yourself when the user named the key or it is plain (jump on Space), and ask when the key is a guess. "Adding an action by hand" has the lines.
 - **Raw keys.** `Input.is_key_pressed(KEY_SPACE)` and `event.keycode == KEY_W` cannot be remapped, miss the gamepad and break on other keyboard layouts. Use actions. If a raw key is needed, `physical_keycode` is the position on the keyboard.
 - **`ui_left`, `ui_accept` for gameplay.** They exist in every project, which is why they get used. They are for moving focus in menus. Give gameplay its own actions.
 - **The wrong mouse position.** `get_viewport().get_mouse_position()` is a position in the viewport. `get_global_mouse_position()` on a `CanvasItem` is a position in the world and follows the `Camera2D`. In a scrolling game, aiming with the first one drifts as the camera moves.
@@ -31,6 +31,31 @@ look_at(get_global_mouse_position())
 - **Raw gamepad axes.** `Input.get_joy_axis()` drifts without a deadzone. Use actions, or `get_vector()` with a deadzone.
 - **Touch.** Touch arrives as `InputEventScreenTouch` and `InputEventScreenDrag`. The project setting `emulate_mouse_from_touch` lets one finger act as a mouse, which is enough for simple clicks. A joystick and a button used at the same time need the touch events.
 - **Remapping that is not saved.** A screen that changes the `InputMap` at run time has to save the events and apply them again at start.
+
+## Adding an action by hand
+
+Add the action inside the one `[input]` section of `project.godot`, or at the end of the file if there is none.
+
+```ini
+[input]
+
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32)
+]
+}
+```
+
+For a second key, put `, Object(InputEventKey,"physical_keycode":65)` on its own line before the closing `]`. Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1 read this form (`tools/probes/input-action-entry.gd`).
+
+| Key | Code |
+|---|---|
+| Space | 32 |
+| Left, Right, Up, Down | 4194319, 4194321, 4194320, 4194322 |
+| Enter, Escape, Tab | 4194309, 4194305, 4194306 |
+| Shift, Ctrl | 4194325, 4194326 |
+
+A letter is the code of its capital: A 65, D 68, S 83, W 87. `unslop lookup KEY_E` gives any other. Scan again: R002 stops reporting the action.
 
 ## Look-alikes that are right
 

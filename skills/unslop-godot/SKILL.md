@@ -52,11 +52,11 @@ unslop scan --json
 unslop explain V013
 ```
 
-The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example.
+The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example.
 
-Exit code 0 means no errors, 1 means errors, 2 means the tool failed. It prints one line saying why. A mistyped option is such a failure: the line names the nearest real option, so fix it and run again.
+Exit code 0 means no errors, 1 means errors, 2 means the tool failed, and it prints one line saying why. A mistyped option is a failure: the line names the nearest real option.
 
-`--json` prints one document. `findings` holds `rule`, `path`, `line`, `severity`, `confidence`, `message` and `fix.tier` for each finding, and `counts` totals them. The scan keeps its session in `.unslop/` inside the project. That folder ignores itself, so git does not list it. `UNSLOP_NO_STATE=1` stops it.
+`--json` prints one document: `findings` (each with `rule`, `path`, `line`, `severity`, `confidence`, `message` and `fix.tier`) and `counts`. The scan keeps its session in `.unslop/` inside the project, which ignores itself. `UNSLOP_NO_STATE=1` stops it.
 
 A finding marked `(likely)` or `(unsure)` is a lead, not a verdict: read the code before you act on it. Do not re-derive what the scanner decided, and do not drop a finding without saying so.
 
@@ -73,9 +73,9 @@ unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 
 `check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
 
-`probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the rule that likely explains it. That is a mover that adds a fixed amount every frame, or `delta` in the wrong place.
+`probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else and the rule that likely explains it: a fixed amount added every frame, or `delta` in the wrong place.
 
-Run it when the user says the game is too fast, too slow or different on another computer. Run it after you fix a delta rule too. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
+Run it when the user says the game is too fast, too slow or different on another computer, and after you fix a delta rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
 
 ## When Godot printed a message
 
@@ -88,13 +88,13 @@ unslop explain --log <file>
 
 Give it one message or a whole log. It says what the message means, what usually causes it and what to change. It names the scan rules that find the same mistake in code. `--project` shows the line of code the message names, and the names the script declares.
 
-A message that follows from an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning. It reads what Godot printed and does not run the game.
+A message that follows from an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning. It does not run the game.
 
 ## When the user only says what they see
 
 "The player falls through the floor." "The button does nothing." There may be no error and no code in the message. Do not guess from memory:
 
-1. Run `unslop scan`, and `unslop check` when the engine check is available. A symptom often has a finding behind it. Run `unslop probe` when the game is too fast, too slow or different on another computer.
+1. Run `unslop scan`, and `unslop check` when the engine check is available. A symptom often has a finding behind it. Run `unslop probe` for a game that is too fast, too slow or different on another computer.
 2. Read the note in `references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` and `ui.md` (a key or button does nothing), `signals.md` (happens twice or never), `scene-lifecycle.md` (a menu frozen by a pause, a scene change that does nothing), `audio.md`, `animation.md`, `saving-files.md` (a save does not load back) and `export-platforms.md` (fine in the editor, broken when exported).
 3. Say what you found and which check found it. When the scan is clean and no note fits, say so and ask for the script that owns the node, or the console output. A clean scan does not show that the code is right.
 
@@ -115,9 +115,9 @@ unslop fix
 
 - auto: mechanical and behavior-preserving, like `KinematicBody2D` to `CharacterBody2D`. `unslop fix` applies these.
 - review: they change behavior (delta, `set_deferred`, signal connections). Make each one yourself, one finding at a time, with a one-line reason. Or run `unslop fix --tier review` when the user asked for that.
-- manual: structural or ambiguous. Propose them and apply nothing until the user agrees.
+- manual: structural or ambiguous. Propose them and apply nothing until the user agrees. One exception is a missing input action (R002): add it under `[input]` in `project.godot` when the user named the key or it is plain (jump on Space), and say which key in the report. When the key is a guess, ask. `references/domains/input.md` has the lines.
 
-`fix` refuses to write when git has uncommitted changes and no backup exists. Run it again with `--backup`: it copies the files first and prints the undo command. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you. Make the smallest change, keep the user's style, and never use an API that is newer than the target version.
+`fix` refuses to write when git has uncommitted changes and no backup exists. Run it again with `--backup`: it copies the files first and prints the undo command. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you, apart from that action. Make the smallest change, keep the user's style, and never use an API that is newer than the target version.
 
 ## 6. Verify
 
@@ -140,7 +140,7 @@ Paste it as it is and add at most two sentences. It lists the fixes first, then 
 
 A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in a file you just edited. Fix them before you go on, and run `unslop explain <ID>` if you need the reason.
 
-To make the hooks run on their own, the user runs `unslop init`. It sets up hooks for Claude Code and Cursor, a Cursor rule and, for Codex, a block in `AGENTS.md`. `--mcp` adds the MCP server. `--copy` puts the skill inside the project. It never overwrites a file it cannot read, and a second run changes nothing.
+To make the hooks run on their own, the user runs `unslop init`. It sets up hooks for Claude Code and Cursor, a Cursor rule and, for Codex, a block in `AGENTS.md`. `--mcp` adds the MCP server. `--copy` puts the skill inside the project.
 
 When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do. `unslop facts` lists the Godot versions covered. `unslop mcp` serves all of this to a host with no shell.
 

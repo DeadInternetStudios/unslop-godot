@@ -760,7 +760,7 @@ func _physics_process(_delta: float) -> void:
 
 The scanner says: The input action `move_right` is not defined. The input map has `move_left` and `jump`.
 
-The fix: Project > Project Settings > Input Map: type `move_right` in "Add New Action", press Add, then use "+" to give it a key.
+The fix: Add `move_right` under [input] in project.godot (references/domains/input.md has the lines and the key codes), or in the editor: Project > Project Settings > Input Map, type `move_right` in "Add New Action", press Add, then use "+" to give it a key. Use the key the user named, and ask when it is a guess.
 
 ### R003
 

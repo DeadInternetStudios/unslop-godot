@@ -2,7 +2,8 @@
 // The bake-off of evals/PROTOCOL.md: the same helper on four broken Godot projects, with the skill and without it.
 //
 //   node tools/bakeoff.mjs baseline [--no-engine] [--json]       the scale: each project as given, and with the reference solution
-//   node tools/bakeoff.mjs stage <dir> [--seed <n>] [--tasks a,b]  one folder for each run, in the order to run them
+//   node tools/bakeoff.mjs stage <dir> [--seed <n>] [--tasks a,b] [--arms skill-on]
+//                                                                one folder for each run, in the order to run them
 //   node tools/bakeoff.mjs score <dir> [--no-engine] [--json]    what each run left behind, and the decision rule's word
 //
 // The engine runs through the skill's own `check` and `probe`, one after the other, on copies. A run that is
@@ -10,7 +11,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { baseline, loadTasks, score, stage, tables, verdict } from './lib/bakeoff.mjs';
+import { ARMS, baseline, loadTasks, score, stage, tables, verdict } from './lib/bakeoff.mjs';
 
 const args = process.argv.slice(2);
 const command = args.shift();
@@ -20,6 +21,12 @@ const asJson = has('--json');
 const engines = !has('--no-engine');
 const seed = Number(flag('--seed') ?? 1);
 const only = (flag('--tasks') ?? '').split(',').filter(Boolean);
+const armsGiven = (flag('--arms') ?? '').split(',').filter(Boolean);
+const unknownArm = armsGiven.find((a) => !ARMS.includes(a));
+if (unknownArm) {
+  console.error(`unknown arm "${unknownArm}": use ${ARMS.join(' or ')}`);
+  process.exit(2);
+}
 const tasks = loadTasks().filter((t) => !only.length || only.includes(t.id));
 const byTask = (rows) => [...rows].sort((a, b) => a.task.localeCompare(b.task) || String(a.arm ?? a.which).localeCompare(String(b.arm ?? b.which)));
 
@@ -29,10 +36,10 @@ if (command === 'baseline') {
 } else if (command === 'stage') {
   const dest = args[0] && resolve(args[0]);
   if (!dest) {
-    console.error('usage: node tools/bakeoff.mjs stage <dir> [--seed <n>] [--tasks a,b]');
+    console.error('usage: node tools/bakeoff.mjs stage <dir> [--seed <n>] [--tasks a,b] [--arms skill-on]');
     process.exit(2);
   }
-  const manifest = stage(dest, { tasks, seed });
+  const manifest = stage(dest, { tasks, seed, ...(armsGiven.length && { arms: armsGiven }) });
   console.log(`Staged ${manifest.runs.length} runs in ${dest}, in this order:`);
   for (const run of manifest.runs) console.log(`  ${run.id}  ${run.task}  (Godot ${run.godot})`);
   console.log(`skill hash ${manifest.skillHash.slice(0, 12)}, commit ${manifest.commit?.slice(0, 10) ?? 'unknown'}`);

@@ -16,7 +16,7 @@ npm test
 
 In this file, `unslop-godot` means `node skills/unslop-godot/scripts/unslop.mjs`.
 
-The suite has about 1,300 tests and takes one to three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
+The suite has about 1,400 tests and takes one to three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
 
 Where things are:
 
@@ -24,7 +24,8 @@ Where things are:
 |---|---|
 | `skills/unslop-godot/` | The skill itself: `SKILL.md`, the scripts, the facts from the Godot source, the reference pages. This folder is what gets installed. |
 | `tests/` | Tests, and `tests/fixtures/rules/<ID>/` for each rule. |
-| `tools/` | Maintainer tools: build the facts, run a probe, scan a corpus, watch for new Godot tags. |
+| `tools/` | Maintainer tools: build the facts, run a probe, scan a corpus, watch for new Godot tags, run the evals. |
+| `evals/` | Four broken projects with their reference solutions, the routing messages, and `PROTOCOL.md`. |
 | `examples/slop-arena/` | A small game with 64 planted mistakes, and the list of them. |
 | `docs/` | `phase0.md` (what the engine does, measured), `json.md` (the `--json` output). |
 
@@ -99,6 +100,13 @@ npm test
 - **Version claims without a source.** A statement about a version needs a facts file or an engine run behind it.
 - **Starting the engine.** Every engine run goes through `runGodot` in `scripts/lib/engine/oracle.mjs`. It runs headless with no sound and no XR. It gives the engine a home folder of its own and a timeout, and it never retries a crash. A crashed Godot makes macOS show a dialog at every later start. Only that module may import `child_process`, and a test fails if another file does.
 - **Singletons.** Never instantiate one in a probe. `ProjectSettings.new()` crashes the engine on 4.2.2 and 4.7.2.
+
+## Measure a change to the description or to SKILL.md
+
+[`evals/PROTOCOL.md`](evals/PROTOCOL.md) says how the skill is measured, and [`docs/evals/`](docs/evals/) has the results.
+
+- **Routing.** Does a model pick the skill from its description? `node tools/routing.mjs stage <dir> --set tune` writes the messages and the list of skills for a model to answer from, and `score <dir>` counts the answers. `--with <folder of skills>` puts the skill among the skills of your machine, which is the case that matters. Change the description against the tune set only. A set whose misses you have read is retired in `evals/triggers.json`, and a score of it is a tuned number. Get a new holdout from a helper that has not seen the description.
+- **Bake-off.** `node tools/bakeoff.mjs baseline` measures the four broken projects as given and with their reference solutions. `stage` and `score` set up and count a helper's fixes, with the skill and without it. The protocol says what each helper may do and what the numbers cannot show.
 
 ## The facts and the watcher
 

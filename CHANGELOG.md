@@ -45,6 +45,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `report` lists the fixes it made, what needs a person and how it checked each one.
 - Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
 - A mistyped option stops the run and names the nearest real one.
+- `SKILL.md` covers a user who only says what the game does ("the player falls through the floor") and points to the note for each symptom. A missing input action (R002) is the one thing an agent may write into `project.godot`: `references/domains/input.md` has the lines and the key codes, and a test holds the codes to the class reference.
 
 ### Maintenance
 
@@ -55,7 +56,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 ### Evaluation
 
 - [`evals/`](evals/PROTOCOL.md) holds four broken Godot projects with 43 planted defects, a reference solution for each, and the rules for scoring a fix with the real engine. The protocol was committed before any run. `tools/bakeoff.mjs` stages the runs and scores them.
-- `tools/routing.mjs` scores whether a model picks the skill from its description. [`evals/triggers.json`](evals/triggers.json) holds 50 messages and 8 other skills.
+- `tools/routing.mjs` scores whether a model picks the skill from its description, alone with 8 other skills and among 301. [`evals/triggers.json`](evals/triggers.json) holds 50 messages used to tune the description and two sets of 40 written by a helper that never saw it. The first of the two became a tuning set when I read its misses.
 
 ### Known limits
 
