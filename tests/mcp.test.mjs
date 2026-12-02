@@ -14,7 +14,7 @@ import { FIXTURES, fakeGodot, lib, runCli } from './helpers.mjs';
 const posix = process.platform !== 'win32';
 const rpc = await lib('mcp/rpc.mjs');
 const { mcp, INSTRUCTIONS } = await lib('cli/commands/mcp.mjs');
-const { buildTools } = await lib('mcp/tools.mjs');
+const { buildTools, result } = await lib('mcp/tools.mjs');
 const { resetEngineHealth } = await lib('engine/oracle.mjs');
 
 const GODOT3 = 'extends KinematicBody2D\n\nvar speed = 200\n\nfunc _physics_process(delta):\n\tvar v = Vector2(speed, 0)\n\tv = move_and_slide(v)\n';
@@ -187,6 +187,39 @@ test('a tool call sent without an id runs, and is not answered', async () => {
   assert.equal(await server.line(JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'count' } })), null);
   assert.equal(ran, 2);
   assert.equal((await server.handle(call(1, 'count', {}))).result.content[0].text, 'ok', 'with an id it is answered');
+});
+
+test('a failed command is told by what it said on standard error, an answer by what it said on standard output', () => {
+  const both = { out: 'partial\n', err: 'broke\n' };
+  assert.equal(result({ code: 2, ...both }, 'text').text, 'broke');
+  assert.equal(result({ code: 3, ...both }, 'text').text, 'broke', 'any exit code but 0 and 1 is a failure');
+  assert.equal(result({ code: 0, ...both }, 'text').text, 'partial');
+  assert.equal(result({ code: 1, ...both }, 'text').text, 'partial\n(exit code 1: the command found something)');
+  assert.equal(result({ code: 0, out: '', err: 'a note\n' }, 'text').text, 'a note', 'an answer with nothing on standard output has what was said on the other');
+  assert.equal(result({ code: 2, out: 'only out\n', err: '' }, 'text').text, 'only out');
+  assert.equal(result({ code: 0, out: '', err: '' }, 'text').text, '(nothing was printed)');
+  assert.deepEqual([0, 1, 2, 3].map((code) => result({ code, out: 'x', err: 'y' }, 'text').isError), [false, false, true, true]);
+});
+
+test('json comes back as structured content only for an answer that is JSON, and only when json was asked for', () => {
+  const ok = result({ code: 0, out: '{"a":1}\n', err: '' }, 'json');
+  assert.deepEqual(ok.structured, { a: 1 });
+  assert.equal(ok.text, '{"a":1}');
+  assert.deepEqual(result({ code: 1, out: '{"findings":[]}\n', err: '' }, 'json').structured, { findings: [] }, 'exit code 1 is an answer too');
+  const failed = result({ code: 2, out: '{"a":1}', err: 'no\n' }, 'json');
+  assert.equal(failed.structured, undefined);
+  assert.equal(failed.isError, true);
+  assert.equal(failed.text, 'no');
+  const plain = result({ code: 0, out: 'plain words\n', err: '' }, 'json');
+  assert.equal(plain.structured, undefined);
+  assert.equal(plain.text, 'plain words');
+  assert.equal(result({ code: 0, out: '{"a":1}', err: '' }, 'text').structured, undefined, 'text was asked for');
+});
+
+test('a blank line in the input is not a request, and does not hold up the ones after it', async () => {
+  const replies = await talk(['', request(1, 'ping'), '', request(2, 'ping'), '']);
+  assert.deepEqual(replies.map((r) => r.id), [1, 2]);
+  assert.ok(replies.every((r) => !r.error));
 });
 
 test('mcp --list names the tools without starting a server', async () => {

@@ -51,8 +51,8 @@ const FOR_TOOLS = [
 const inToolWords = (text) => FOR_TOOLS.reduce((t, [pattern, words]) => t.replace(pattern, words), text);
 
 /** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. */
-function result(done, format) {
-  const failed = done.code === 2 || (done.code !== 0 && done.code !== 1);
+export function result(done, format) {
+  const failed = done.code !== 0 && done.code !== 1;
   const text = inToolWords((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'));
   if (format === 'json' && !failed) {
     try {
