@@ -2,7 +2,7 @@
 # command: node verify/engine.check.mjs
 # defect: skills/unslop-godot/scripts/lib/engine/oracle.mjs:254 edit: a process that ignores the polite stop is never killed
 # exit: 1
-# digest: 0ad4417bbd212ed8
+# digest: 37d3c7aa2a6a44e5
 FAIL  engine-ends. a planted defect made the check fail at skills/unslop-godot/scripts/lib/engine/oracle.mjs:254: edit: a process that ignores the polite stop is never killed (exit 1)
 Model the engine runner, 20 stand-in engines. 21 states, 20 transitions, deepest path 1.
 Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
@@ -10,10 +10,11 @@ Exhaustive. Every reachable state was visited, so a pass is a proof for this mod
   assumes the operating system delivers a kill to a process group. Nothing in the tool can stop a kill of the tool itself, so a test stops it with SIGTERM, SIGINT and SIGHUP instead (tests/engine-safety.test.mjs)
   assumes a stand-in ends on its own within 12 seconds, so a runner that fails to stop it cannot leave it running for good. The model ends any that is left once it has looked
   assumes a busy machine slows a run by less than the slack measured from one run of a stand-in that finishes (8 times that run, between 2.5 and 8 seconds), and a process that has been killed is gone within 5 seconds
+  assumes a stand-in that the runner stopped before it had written its marks is played again with twice the timeout, up to four plays, because a hang can only be judged on a run that began
   assumes the real engine is not started here. What it prints and whether the project loads is asked in the engine-agree run, and the runner is asked here only about its own behaviour
   assumes play is not asked which fields it pins: the cases are judged one by one, and the invariants judge everything each case left on the machine
   assumes play is not checked for refusing what pre forbids
-FAIL  inv:every-run-ends-in-time. ignores-the-polite-stop: the run took 12939 ms and the limit is 4000 ms. Steps: play("ignores-the-polite-stop").
+FAIL  inv:every-run-ends-in-time. ignores-the-polite-stop: the run took 13478 ms and the limit is 4000 ms. Steps: play("ignores-the-polite-stop").
 pass  inv:no-process-is-left-running. 21 states checked, exhaustive
 pass  inv:a-timeout-is-told-from-the-end-of-a-run. 21 states checked, exhaustive
 pass  inv:a-crash-is-told-from-a-failure. 21 states checked, exhaustive

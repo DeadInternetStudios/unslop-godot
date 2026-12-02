@@ -2,10 +2,10 @@ $ node verify/engine.check.mjs
 mutate engine-ends
 files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 213 to 262)
 planted 110 edits, every one this command can make here.
-killed    98 (9 by a timeout). The check failed on a planted defect.
+killed    98 (7 by a timeout). The check failed on a planted defect.
 survived  12. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     98 of 110 caught of the defects that ran, 89.1%. Without the 9 that only ran out of time: 89 of 110, 80.9%.
+score     98 of 110 caught of the defects that ran, 89.1%. Without the 7 that only ran out of time: 91 of 110, 82.7%.
 
 survivors. Each is a defect the check did not notice.
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:217  number: 3000 becomes 3001
@@ -62,7 +62,7 @@ every defect
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'pipe' becomes 'utf8'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'pipe' becomes 'data'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'pipe' becomes 'SIGKILL'. exit 1
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  compare: !== becomes ===. timed out after 30 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  compare: !== becomes ===. timed out after 35 s
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'win32' becomes 'unslop-home-'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'win32' becomes 'ignore'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:226  word: 'win32' becomes 'pipe'
@@ -88,8 +88,8 @@ every defect
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:231  word: 'data' becomes 'utf8'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:231  word: 'data' becomes 'SIGKILL'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:232  boolean: false becomes true. exit 1
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:233  boolean: false becomes true. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:237  condition: settled becomes true. timed out after 30 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:233  boolean: false becomes true. exit 13
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:237  condition: settled becomes true. exit 13
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:237  condition: settled becomes false
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:238  boolean: true becomes false
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:242  word: 'SIGKILL' becomes 'unslop-home-'. exit 1
@@ -126,12 +126,12 @@ every defect
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:256  word: 'exit' becomes 'utf8'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:256  word: 'exit' becomes 'data'. exit 1
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:258  number: 1000 becomes 1001
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'unslop-home-'. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'ignore'. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'pipe'. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'win32'. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'utf8'. timed out after 30 s
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'data'. timed out after 30 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'unslop-home-'. timed out after 35 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'ignore'. timed out after 35 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'pipe'. timed out after 35 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'win32'. timed out after 35 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'utf8'. timed out after 35 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:260  word: 'close' becomes 'data'. timed out after 35 s
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:261  word: 'error' becomes 'unslop-home-'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:261  word: 'error' becomes 'ignore'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:261  word: 'error' becomes 'pipe'. exit 1

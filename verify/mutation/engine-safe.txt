@@ -2,10 +2,10 @@ $ node verify/engine.check.mjs
 mutate engine-safe
 files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 138 to 180)
 planted 72 edits, every one this command can make here.
-killed    44. The check failed on a planted defect.
-survived  28. The check passed with the defect in place.
+killed    42. The check failed on a planted defect.
+survived  30. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     44 of 72 caught of the defects that ran, 61.1%.
+score     42 of 72 caught of the defects that ran, 58.3%.
 
 survivors. Each is a defect the check did not notice.
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--headless'
@@ -15,6 +15,7 @@ survivors. Each is a defect the check did not notice.
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'off'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'win32'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
@@ -35,6 +36,7 @@ survivors. Each is a defect the check did not notice.
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--audio-driver'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'Dummy'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'off'
   skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'share'
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
@@ -91,7 +93,7 @@ every defect
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes 'off'. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes 'share'. exit 1
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
@@ -112,7 +114,7 @@ every defect
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--audio-driver'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'Dummy'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--xr-mode'
-  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'off'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'off'
   survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'share'
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:173  number: 1 becomes 0. exit 1
   killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:174  number: 0 becomes 1. exit 1

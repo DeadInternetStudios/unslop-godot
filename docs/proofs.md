@@ -190,16 +190,16 @@ A passing check says little until a broken program fails it. `100x verify mutate
 | `apply.mjs` | 186 | 177 | 95.2% | the run model, the second-run check, the git tests |
 | `backup.mjs` | 105 | 81 | 77.1% | the run model |
 | `git.mjs`, lines 15 to 38 | 101 | 75 | 74.3% | the git tests, the run model |
-| `oracle.mjs`, five stretches: the safe flags, the reaper, `runGodot` and the copy | 289 | 241 | 83.4% | the engine model, the kill tests |
+| `oracle.mjs`, five stretches: the safe flags, the reaper, `runGodot` and the copy | 289 | 239 | 82.7% | the engine model, the kill tests |
 | The scan: 100 of 29,480 possible defects, drawn with seed 1 | 100 | 40 | 40% | the control corpus |
 
-One defect in `apply.mjs` and 13 in `oracle.mjs` were caught only because the check ran out of time. Without them `apply.mjs` scores 94.6% and `oracle.mjs` 78.9%. The machine was busy (load average 20 to 130), so a quiet one would show fewer timeouts. The reports are in `verify/mutation/`.
+One defect in `apply.mjs` and 11 in `oracle.mjs` were caught only because the check ran out of time. Without them `apply.mjs` scores 94.6% and `oracle.mjs` 78.9%. The machine was busy (load average 20 to 130), so a quiet one would show fewer timeouts. The reports are in `verify/mutation/`.
 
-I read every one of the 113 survivors in the first five rows.
+I read every one of the 115 survivors in the first five rows.
 
 | What the survivor was | Count | Example |
 |---|---|---|
-| A change nobody can see | 96 | a word of the `git status` command line that git ignores, a folder name inside a backup, which the code writes and reads the same way, the Windows branch on a Mac, a second scan that returns the same findings |
+| A change nobody can see | 98 | a word of the `git status` command line that git ignores, a folder name inside a backup, which the code writes and reads the same way, the Windows branch on a Mac, a second scan that returns the same findings |
 | Code no input reaches | 6 | an empty list of edits, which the planner drops before it asks |
 | A choice the code does not promise | 3 | which of two fixes that start at the same place goes first, and whether a finding that only touches the new text is still there |
 | A gap, left open | 8 | listed under "What this does not show" |
@@ -212,6 +212,7 @@ The scan sample left 60 survivors. 42 changed a word in a table or a message, an
 - **The tests for that fix passed without it.** The first mutation run on the reaper left 12 of 39 defects alive. The stand-in engine ended on the polite signals, so a reaper that sent only those passed. The stand-in now ignores them, as an engine busy in native code does. I added two tests: a stop by an exit, and one reaper however many runs came before. 7 survive now, 6 of them in the Windows branch.
 - **Three things the git rail did not test.** A first sample on `git.mjs` caught 20 of 60. No test covered a new script that git does not know, a renamed script, a deleted script, or a project inside a bigger repository. Each has a test now, and the whole stretch scores 74.3%.
 - **Three cases the run model never played.** Three planted defects survived. They were a file deleted between the scan and the write, a finding wider than its fix that still fires, and a restore with no backup. The model now plays each of them. On its own it catches 3 more defects in `apply.mjs` (160 of 186) and 3 more in `backup.mjs` (81 of 105).
+- **The engine check failed on a busy machine, and its first scores counted that as a catch.** A reviewing model ran `verify/engine.check.mjs` and it failed on the first run. Twelve runs at once failed twice. The stand-in that ignores the polite stop has 300 ms to write its marks before the runner stops it. A shell can need longer at a load average of 100. The check read the missing marks as an engine that kept its folders outside its home. Now the stand-in writes a `ready` mark first. The check plays a stand-in again, with twice the timeout and up to four plays, when the runner stopped it before that mark. 60 runs at once pass. I measured the three engine rows again. `oracle.mjs` lost 2 catches, 241 to 239 of 289. Two words in the Windows branch, which no run on a Mac reaches, had failed the old check by chance.
 - **Dead code.** `listFiles` had a parameter that nothing set, `validGroup` had a line that could not run, and `checkSafety` had defaults for options its only caller always passes. All three are gone.
 - **Rows that covered the wrong code.** The three engine rows covered `override.mjs`, which builds the text of an `override.cfg`. Planted defects there were caught 9 times in 130. The rows say where files go and how a run ends, and `tests/check.test.mjs` holds what the override says, so they no longer cover it. The eight run rows did not cover `git.mjs`, which decides whether a folder is under git. They do now.
 

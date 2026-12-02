@@ -2,7 +2,7 @@
 # command: node verify/engine.check.mjs
 # defect: skills/unslop-godot/scripts/lib/engine/oracle.mjs:145 edit: the engine is started with a window
 # exit: 1
-# digest: b92ce3e44a7a4079
+# digest: 5d6043077ecd5f69
 FAIL  engine-safe. a planted defect made the check fail at skills/unslop-godot/scripts/lib/engine/oracle.mjs:145: edit: the engine is started with a window (exit 1)
 Model the engine runner, 20 stand-in engines. 21 states, 20 transitions, deepest path 1.
 Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
@@ -10,6 +10,7 @@ Exhaustive. Every reachable state was visited, so a pass is a proof for this mod
   assumes the operating system delivers a kill to a process group. Nothing in the tool can stop a kill of the tool itself, so a test stops it with SIGTERM, SIGINT and SIGHUP instead (tests/engine-safety.test.mjs)
   assumes a stand-in ends on its own within 12 seconds, so a runner that fails to stop it cannot leave it running for good. The model ends any that is left once it has looked
   assumes a busy machine slows a run by less than the slack measured from one run of a stand-in that finishes (8 times that run, between 2.5 and 8 seconds), and a process that has been killed is gone within 5 seconds
+  assumes a stand-in that the runner stopped before it had written its marks is played again with twice the timeout, up to four plays, because a hang can only be judged on a run that began
   assumes the real engine is not started here. What it prints and whether the project loads is asked in the engine-agree run, and the runner is asked here only about its own behaviour
   assumes play is not asked which fields it pins: the cases are judged one by one, and the invariants judge everything each case left on the machine
   assumes play is not checked for refusing what pre forbids
@@ -23,7 +24,7 @@ pass  inv:a-run-has-a-home-of-its-own-and-it-is-removed. 21 states checked, exha
 pass  inv:nothing-is-left-in-the-temp-folder. 21 states checked, exhaustive
 pass  inv:the-project-is-never-touched. 21 states checked, exhaustive
 pass  inv:the-check-runs-on-a-copy-that-has-the-override. 21 states checked, exhaustive
-FAIL  inv:a-check-asks-the-engine-to-import-and-then-to-run-the-checker. checks-a-project: the engine was asked ["/folders/9c/r4br37hn6pqc6vl_bb88mnt00000gn/T/unslop-verify-engine-MA8iyh/tmp/unslop-godot-ZWaZAJ/project --import","/folders/9c/r4br37hn6pqc6vl_bb88mnt00000gn/T/unslop-verify-engine-MA8iyh/tmp/unslop-godot-ZWaZAJ/project --script CHECKER -- MANIFEST"], and it must be asked ["--path COPY --import","--path COPY --script CHECKER -- MANIFEST"] (and 9 more). Steps: play("checks-a-project").
+FAIL  inv:a-check-asks-the-engine-to-import-and-then-to-run-the-checker. checks-a-project: the engine was asked ["/folders/9c/r4br37hn6pqc6vl_bb88mnt00000gn/T/unslop-verify-engine-iYYSnS/tmp/unslop-godot-65mQtD/project --import","/folders/9c/r4br37hn6pqc6vl_bb88mnt00000gn/T/unslop-verify-engine-iYYSnS/tmp/unslop-godot-65mQtD/project --script CHECKER -- MANIFEST"], and it must be asked ["--path COPY --import","--path COPY --script CHECKER -- MANIFEST"] (and 9 more). Steps: play("checks-a-project").
 pass  inv:a-check-says-how-long-it-took. 21 states checked, exhaustive
 pass  inv:a-fresh-process-may-start-the-engine. 21 states checked, exhaustive
 pass  inv:a-run-keeps-the-engines-folders-in-its-home. 21 states checked, exhaustive

@@ -259,3 +259,10 @@ ts	id	event	commit	hash	note	result
 2026-12-02T18:46:18Z	scan-control	run	7714021	c05a4af95eb489ce	exit 0, 9 s	holds
 2026-12-02T19:59:49Z	scan-control	run	2481149	2075ad5caf0035f1	exit 0, 32.1 s	holds
 2026-12-02T20:00:27Z	scan-control	sync	2481149	2075ad5caf0035f1	Read the one changed line of engine/scan.mjs: the stats object gains the csharp and gdextension counts from project.foreignFiles. It touches no finding, so the control corpus is unaffected, and the row's check passes on the changed code.	holds
+2026-12-02T20:13:19Z	engine-ends	mutate	2a8dcbb	7da15e5b4f22dd52	killed 98 (7 by a timeout), survived 12, invalid 0. 110 planted. Report in verify/mutation/engine-ends.txt	killed 98 of 110
+2026-12-02T20:20:19Z	engine-safe	mutate	2a8dcbb	7da15e5b4f22dd52	killed 42, survived 30, invalid 0. 72 planted. Report in verify/mutation/engine-safe.txt	killed 42 of 72
+2026-12-02T20:21:26Z	engine-copy	mutate	2a8dcbb	7da15e5b4f22dd52	killed 8, survived 1, invalid 0. 9 planted. Report in verify/mutation/engine-copy.txt	killed 8 of 9
+2026-12-02T20:27:59Z	engine-copy	mutate	2a8dcbb	7da15e5b4f22dd52	killed 59, survived 0, invalid 0. 59 planted. Report in verify/mutation/engine-copy.txt	killed 59 of 59
+2026-12-02T20:28:46Z	engine-ends	mutate	2a8dcbb	7da15e5b4f22dd52	killed 1, survived 0, invalid 0. 1 planted. Report in verify/mutation/engine-ends.txt	killed 1 of 1
+2026-12-02T20:29:25Z	engine-safe	mutate	2a8dcbb	7da15e5b4f22dd52	killed 1, survived 0, invalid 0. 1 planted. Report in verify/mutation/engine-safe.txt	killed 1 of 1
+2026-12-02T20:30:04Z	engine-copy	mutate	2a8dcbb	7da15e5b4f22dd52	killed 1, survived 0, invalid 0. 1 planted. Report in verify/mutation/engine-copy.txt	killed 1 of 1
