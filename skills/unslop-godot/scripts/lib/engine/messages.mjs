@@ -20,6 +20,7 @@ const PATTERNS = [
   { re: /^Cannot infer the type of "[^"]+" (?:variable|constant)/, rule: 'T001' },
   { re: /^The (?:variable|constant|parameter) type is being inferred from a Variant value/, rule: 'T001' },
   { re: /^Mixed use of tabs and spaces for indentation/, rule: 'T013' },
+  { re: /^Used (?:space|tab) character for indentation instead of (?:tab|space) as used before in the file/, rule: 'T013' },
   { re: /^The function signature doesn't match the parent/, rule: 'T012' },
   { re: /^Too (?:many|few) arguments for "move_and_slide\(\)"/, rule: 'V005' },
   { re: /^Too (?:many|few) arguments for "[^"]+\(\)" call/, rule: 'A002' },
@@ -42,6 +43,17 @@ const PATTERNS = [
   { re: /^Node not found: /, rule: 'R003' },
   { re: /^The InputMap action ".*" doesn't exist/, rule: 'R002' },
 ];
+
+/**
+ * How many lines after the one the engine names the fault can be on. Godot 4.4.1 and 4.6.3 tell a line
+ * indented with spaces in a file that uses tabs at the end of the line before it; 4.2.2, 4.7.2 and
+ * 4.8-rc1 tell it on the line itself.
+ */
+const LINES_AFTER = [{ re: /^Used (?:space|tab) character for indentation instead of (?:tab|space) as used before in the file/, after: 1 }];
+
+export function linesAfter(message) {
+  return LINES_AFTER.find((row) => row.re.test(message))?.after ?? 0;
+}
 
 /** The rule for a name the engine did not know, judged by the facts for the project's version. */
 export function ruleForName(name, facts, { type = false } = {}) {

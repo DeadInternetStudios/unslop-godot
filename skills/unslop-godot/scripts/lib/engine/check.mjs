@@ -12,7 +12,7 @@ import { Resolver } from '../analysis/resolver.mjs';
 import { Facts } from '../facts.mjs';
 import { strictEntries } from './override.mjs';
 import { askEngine } from './oracle.mjs';
-import { classifyMessage, knownAt } from './messages.mjs';
+import { classifyMessage, knownAt, linesAfter } from './messages.mjs';
 
 /** The project's own scripts, scenes and resources, as paths relative to the project. */
 export function filesToCheck(project, { only = null } = {}) {
@@ -31,7 +31,7 @@ function explainers(scan) {
     const key = `${f.file}:${f.line}`;
     (byLine.get(key) ?? byLine.set(key, []).get(key)).push(f.id);
   }
-  return (file, line) => [...new Set(byLine.get(`${file}:${line}`) ?? [])];
+  return (file, line, after = 0) => [...new Set(Array.from({ length: after + 1 }, (_, i) => byLine.get(`${file}:${line + i}`) ?? []).flat())];
 }
 
 /**
@@ -111,7 +111,7 @@ export async function checkProject(project, options) {
       result.suppressed.push({ file: e.file, line: e.line ?? null, message: e.message, reason: `${name} exists in Godot ${target} but not in the older binary (${binary.version})` });
       return;
     }
-    const explainedBy = e.line ? linked(e.file, e.line) : linkedWithoutLine(e.file, e.message);
+    const explainedBy = e.line ? linked(e.file, e.line, linesAfter(e.message)) : linkedWithoutLine(e.file, e.message);
     result.findings.push({ source: 'engine', level, file: e.file, line: e.line ?? null, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
   };
   for (const e of asked.errors ?? []) keep('error', e);

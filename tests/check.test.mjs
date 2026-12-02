@@ -58,6 +58,8 @@ test('an engine message maps to the rule that explains it', () => {
   const rule = (m) => classifyMessage(m, { facts }).rule;
   assert.equal(rule('Cannot infer the type of "x" variable because the value doesn\'t have a set type.'), 'T001');
   assert.equal(rule('Mixed use of tabs and spaces for indentation.'), 'T013');
+  assert.equal(rule('Used space character for indentation instead of tab as used before in the file.'), 'T013');
+  assert.equal(rule('Used tab character for indentation instead of space as used before in the file.'), 'T013');
   assert.equal(rule('The function signature doesn\'t match the parent. Parent signature is "_process(delta: float) -> void".'), 'T012');
   assert.equal(rule('Identifier "KinematicBody2D" not declared in the current scope.'), 'V001');
   const inBody = (m) => classifyMessage(m, { facts, resolveBase: () => 'CharacterBody2D' }).rule;
@@ -188,6 +190,24 @@ test('an engine error on a line the scan also reports is tied to the scan\'s rul
   assert.equal(check.findings[0].rule, 'T001');
   assert.equal(check.complete, true);
   assert.deepEqual(summarize(check), { errors: 1, warnings: 0, onlyEngine: 0 });
+});
+
+test('an indentation error the engine puts on the line before is still tied to the scan\'s T013, and no other message gets that slack', async () => {
+  const root = project({ 'a.gd': 'extends Node\n\n\nfunc _ready() -> void:\n\tvar x := 1\n    var y := 2\n' });
+  const p = openProject(root);
+  const scan = scanProject(p);
+  assert.deepEqual(scan.findings.map((f) => `${f.id}:${f.line}`), ['T013:6']);
+  const say = (message, line) => `@@UNSLOP_FILE@@ res://a.gd\nSCRIPT ERROR: Parse Error: ${message}\n          at: GDScript::reload (res://a.gd:${line})\n@@UNSLOP_UNLOADED@@ res://a.gd\n@@UNSLOP_DONE@@\n`;
+  const indent = 'Used space character for indentation instead of tab as used before in the file.';
+  for (const line of [5, 6]) {
+    const check = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say(indent, line)) });
+    assert.deepEqual(check.findings[0].explainedBy, ['T013'], `engine line ${line}`);
+    assert.equal(summarize(check).onlyEngine, 0);
+  }
+  const far = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say(indent, 4)) });
+  assert.deepEqual(far.findings[0].explainedBy, [], 'two lines early is not the scan\'s line');
+  const other = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say('Expected end of statement after expression, found "Identifier" instead.', 5)) });
+  assert.deepEqual(other.findings[0].explainedBy, [], 'another message on the line before is a different fault');
 });
 
 test('an error only the engine saw is kept, and the scan\'s errors the engine did not mention are listed apart', async () => {
