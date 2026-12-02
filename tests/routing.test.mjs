@@ -2,14 +2,14 @@
 // the scoring counts what a model answered. No model runs here.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ROOT } from './helpers.mjs';
 
 const routing = await import(join(ROOT, 'tools', 'lib', 'routing.mjs'));
-const { NONE, descriptionHash, frontmatter, installedSkills, loadTriggers, recordLook, scoreRouting, selectPrompts, skillList, stage } = routing;
+const { NONE, descriptionHash, frontmatter, installedSkills, loadTriggers, recordLook, retiredReason, scoreRouting, selectPrompts, skillList, skillsIn, stage } = routing;
 
 const dirs = [];
 const temp = () => { const d = mkdtempSync(join(tmpdir(), 'unslop-routing-test-')); dirs.push(d); return d; };
@@ -45,7 +45,7 @@ test('the prompts of the repository are well formed and cover the cases the prot
   assert.equal(triggers.distractors.length, 8);
   assert.ok(triggers.distractors.some((d) => d.name === 'godot-builder'), 'a skill that builds, the nearest neighbour');
   assert.equal(new Set(triggers.prompts.map((p) => p.id)).size, triggers.prompts.length);
-  for (const p of triggers.prompts.filter((x) => x.set === 'holdout')) assert.ok(p.writer, `${p.id} says who wrote it`);
+  for (const p of triggers.prompts.filter((x) => x.set.startsWith('holdout'))) assert.ok(p.writer, `${p.id} says who wrote it`);
 });
 
 test('a prompts file that would make the list say two things, or score nothing, is refused', () => {
@@ -58,6 +58,21 @@ test('a prompts file that would make the list say two things, or score nothing, 
   assert.throws(() => loadTriggers(write(base([{ id: 'a', set: 'tune', text: ' ', expect: null }])), { skills }), /message is empty/);
   assert.doesNotThrow(() => loadTriggers(write(base([prompt('a', 'real'), prompt('b', 'other'), prompt('c', null)])), { skills }));
   assert.throws(() => selectPrompts({ prompts: [prompt('a', 'real')] }, 'holdout'), /holdout set holds no messages/);
+});
+
+test('a later holdout set has its own name, and a set that was read to change the description is marked retired', () => {
+  const triggers = { ...base([prompt('a', 'real', 'holdout'), prompt('b', null, 'holdout-2'), prompt('c', 'other', 'tune')]), sets: { holdout: { retired: 'Its misses were read.' } } };
+  assert.deepEqual(selectPrompts(triggers, 'holdout-2').map((p) => p.id), ['b']);
+  assert.deepEqual(selectPrompts(triggers, 'all').map((p) => p.id), ['a', 'b', 'c']);
+  assert.throws(() => selectPrompts(triggers, 'dev'), /--set is a set of the prompts file/);
+  assert.equal(retiredReason(triggers, 'holdout'), 'Its misses were read.');
+  assert.equal(retiredReason(triggers, 'holdout-2'), null);
+  const answers = { 'p-1': 'real' };
+  assert.equal(scoreRouting(triggers, answers, { set: 'holdout', skills, ids: { 'p-1': 'a' } }).retired, 'Its misses were read.');
+  assert.equal(scoreRouting(triggers, { 'p-1': 'none' }, { set: 'holdout-2', skills, ids: { 'p-1': 'b' } }).retired, null);
+  assert.doesNotThrow(() => loadTriggers(write(base([prompt('a', 'real', 'holdout-2')])), { skills }));
+  assert.throws(() => loadTriggers(write(base([prompt('a', 'real', 'holdout 2')])), { skills }), /set is/);
+  assert.equal(stage(temp(), { set: 'holdout', file: write({ ...triggers }), skills }).retired, 'Its misses were read.');
 });
 
 test('the list a model chooses from is alphabetical and nothing marks which skill is real', () => {
@@ -82,6 +97,32 @@ test('staging writes the messages without their answers, shuffled and renumbered
   assert.notDeepEqual(prompts.map((p) => p.text), Array.from({ length: 12 }, (_, i) => `message t${i}`), 'the order is not the order of the file');
   for (const name of readdirSync(dest).filter((n) => n !== 'ids.json')) assert.ok(!/real|expect|near/.test(readFileSync(join(dest, name), 'utf8').replace(/Use it for real things\./, '').replace(/"name": "real"/, '')), `${name} carries no answer`);
   assert.ok(existsSync(join(dest, 'ask.md')));
+});
+
+test('other skills can be put in the list: a link to a folder counts, a folder without a SKILL.md does not, and a name already listed keeps its description', () => {
+  const root = temp();
+  const real = join(temp(), 'linked');
+  mkdirSync(real);
+  writeFileSync(join(real, 'SKILL.md'), '---\nname: linked\ndescription: Reached through a link.\n---\n');
+  mkdirSync(join(root, 'plain'));
+  writeFileSync(join(root, 'plain', 'SKILL.md'), '---\nname: plain\ndescription: >-\n  A plain one.\n---\n');
+  mkdirSync(join(root, 'real'));
+  writeFileSync(join(root, 'real', 'SKILL.md'), '---\nname: real\ndescription: A copy that must lose.\n---\n');
+  mkdirSync(join(root, 'empty'));
+  symlinkSync(real, join(root, 'linked'));
+  const extras = skillsIn(root);
+  assert.deepEqual(extras.map((s) => s.name), ['linked', 'plain', 'real']);
+  assert.equal(extras[1].description, 'A plain one.');
+  const list = skillList(base([]), skills, extras);
+  assert.deepEqual(list.map((s) => s.name), ['linked', 'other', 'plain', 'real']);
+  assert.equal(list.find((s) => s.name === 'real').description, 'Use it for real things.');
+  assert.throws(() => skillsIn(join(root, 'nowhere')), /does not exist/);
+  const file = write(base([prompt('a', 'real'), prompt('b', null)]));
+  const dest = temp();
+  assert.equal(stage(dest, { file, skills, extras }).skills, 4);
+  const result = scoreRouting(JSON.parse(readFileSync(file, 'utf8')), { 'p-1': 'plain', 'p-2': 'none' }, { skills, extras, ids: { 'p-1': 'a', 'p-2': 'b' } });
+  assert.deepEqual(result.unlisted, []);
+  assert.deepEqual(result.wrong.map((w) => [w.id, w.expect, w.got]), [['a', 'real', 'plain']]);
 });
 
 test('scoring counts each answer, a typo is a miss, and precision and recall come from the same counts', () => {

@@ -4,7 +4,7 @@ This file was committed before any helper ran and before any routing message was
 
 ## Status
 
-Written on 2026-12-01. Nothing has run yet. The scale table below is the only measurement in this file: it was taken on the projects as they are committed, with no helper involved.
+Written on 2026-12-02, the date of the commit that holds it. Nothing has run yet. The scale table below is the only measurement in this file: it was taken on the projects as they are committed, with no helper involved.
 
 ## Two questions
 
@@ -66,7 +66,7 @@ Four tasks and one run per cell give no p-value, and one task of difference is w
 
 ### Scale
 
-Measured on 2026-12-01, before any helper ran, by `node tools/bakeoff.mjs baseline`: each project as committed, and with the reference solution laid over it.
+Measured before any helper ran, by `node tools/bakeoff.mjs baseline`: each project as committed, and with the reference solution laid over it.
 
 | Task | Project | Clean | E | P | D | C | S |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -126,4 +126,6 @@ The number is accuracy over all messages, with precision and recall for `unslop-
 
 ## Changes after first results
 
-None yet.
+- 2026-12-02, before anything was scored: "Status" and "Scale" gave the date as 2026-12-01 and the commit is dated 2026-12-02. The dates are fixed. No method, number or rule changed.
+- 2026-12-02, after the first scores. The tune set scored 50 of 50 and the holdout 40 of 40, with the list of 9 skills and the description whose hash is `d4ab9c393336`. Both are at the ceiling, and threat 3 (eight distractors are few) was the weakest part of the design. I added a look the protocol did not plan: all 90 messages, with the skill among 301 skills (this machine's 292 skills and the study's 9), through `tools/routing.mjs --with`. No pass line was set for it. It scored 77 of 90. For `unslop-godot`, precision was 100% and recall was 33 of 45: 24 of 25 on the tune set and 9 of 20 on the holdout. All 12 misses were answered "none". Each is a message that tells what the game does and holds no error and no code ("the player falls through the floor"). The description said "pastes Godot code that errors or misbehaves" and had no place for them. Eleven of the 12 were holdout messages, so the messages I wrote for the tune set had hidden the gap.
+- 2026-12-02, same day. I changed the description to name a game that does something wrong "with or without an error message or pasted code", with four examples, and gave `SKILL.md` a section for a user who only says what they see, with a map from the symptom to the note in `references/domains/`. I read the holdout's misses to do this, so that set is retired (`evals/triggers.json` says so) and its scores are tuned numbers. `holdout-2` is a new set of 40 messages from a new helper with the same instructions as the first. It is scored once with the list of 301 skills and once with the list of 9. The bar, set before either score: on `holdout-2` with 301 skills, recall for `unslop-godot` of 80% or more and precision of 90% or more. The 9-skill look keeps the bar of the first protocol (accuracy 90%, recall 80%).

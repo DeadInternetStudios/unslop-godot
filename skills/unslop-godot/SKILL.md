@@ -1,7 +1,12 @@
 ---
 name: unslop-godot
 description: >-
-  Find and fix the mistakes AI assistants make in Godot code, checked against the project's own Godot version. Use it after an AI writes or edits GDScript, .tscn, .tres or .gdshader files; when someone pastes Godot code that errors or misbehaves; when asked to review, check, clean up or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Function not found in base", "Cannot infer the type of", "Could not find type", "Invalid call. Nonexistent function", "Invalid access to property or key", "Node not found" and "Function blocked during in/out signal". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Explains what a message from Godot means. Applies the fixes that are safe and lists what needs a person. It repairs code. It does not write new features.
+  Find and fix the mistakes AI assistants make in Godot code, checked against the project's own Godot version. Use it when a Godot game does something wrong, with or without an error message
+  or pasted code ("the player falls through the floor", "a button does nothing", "a sound plays twice", "it works in the editor but breaks when exported"); after an AI writes or edits
+  GDScript, .tscn, .tres or .gdshader files; when asked to review, check or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Invalid call. Nonexistent
+  function" and "Node not found". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta
+  bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Explains what a message from Godot means. Applies the fixes that are safe and lists what
+  needs a person. It repairs code. It does not write new features.
 license: MIT
 compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional; with one, the skill checks scripts in the real engine.
 metadata:
@@ -85,6 +90,14 @@ Give it one message or a whole log. It says what the message means, what usually
 
 A message that follows from an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning. It reads what Godot printed and does not run the game.
 
+## When the user only says what they see
+
+"The player falls through the floor." "The button does nothing." There may be no error and no code in the message. Do not guess from memory:
+
+1. Run `unslop scan`, and `unslop check` when the engine check is available. A symptom often has a finding behind it. Run `unslop probe` when the game is too fast, too slow or different on another computer.
+2. Read the note in `references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` and `ui.md` (a key or button does nothing), `signals.md` (happens twice or never), `scene-lifecycle.md` (a menu frozen by a pause, a scene change that does nothing), `audio.md`, `animation.md`, `saving-files.md` (a save does not load back) and `export-platforms.md` (fine in the editor, broken when exported).
+3. Say what you found and which check found it. When the scan is clean and no note fits, say so and ask for the script that owns the node, or the console output. A clean scan does not show that the code is right.
+
 ## 4. Review what a scanner cannot see
 
 The scan does not read C#, nodes the game makes while it runs, or names built in strings. When the code does those things, say that a clean scan covers less.
@@ -127,9 +140,9 @@ Paste it as it is and add at most two sentences. It lists the fixes first, then 
 
 A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in a file you just edited. Fix them before you go on, and run `unslop explain <ID>` if you need the reason.
 
-To make the hooks run on their own, the user runs `unslop init`. It sets up the Claude Code and Cursor hooks, a Cursor rule and, for Codex, a marked block in `AGENTS.md`. `--mcp` also adds the MCP server to each agent's settings. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a file it cannot read, and a second run changes nothing.
+To make the hooks run on their own, the user runs `unslop init`. It sets up hooks for Claude Code and Cursor, a Cursor rule and, for Codex, a block in `AGENTS.md`. `--mcp` adds the MCP server. `--copy` puts the skill inside the project. It never overwrites a file it cannot read, and a second run changes nothing.
 
-When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do about each. `unslop facts` lists the Godot versions the facts cover. `unslop mcp` serves all of this over MCP, for a host that has no shell.
+When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do. `unslop facts` lists the Godot versions covered. `unslop mcp` serves all of this to a host with no shell.
 
 ## Never
 

@@ -1,6 +1,14 @@
 {
   "version": 1,
-  "about": "Routing prompts for the description of skills/unslop-godot. A prompt is a message a person might send and the one skill that should load for it, or null for none. A prompt with a near field looks like that skill and belongs elsewhere. Tune prompts were written by the builder and are used to fix the description. Holdout prompts are written by a model that never saw the description, are scored once, and a second look at the same set is a tuned set. Run node tools/routing.mjs stage <dir> --set tune or --set holdout to get what a model answers from.",
+  "about": "Routing prompts for the description of skills/unslop-godot. A prompt is a message a person might send and the one skill that should load for it, or null for none. A prompt with a near field looks like that skill and belongs elsewhere. Tune prompts were written by the builder and are used to fix the description. Holdout prompts are written by a model that never saw the description and are scored once. A set that has been read to change the description is marked retired under sets, and a score of it is a tuned number. Run node tools/routing.mjs stage <dir> --set <set> to get what a model answers from.",
+  "sets": {
+    "tune": {
+      "about": "Written by the builder. Used to fix the description."
+    },
+    "holdout": {
+      "retired": "Its misses were read on 2026-12-02 and the description was changed because of them, so it cannot say how the new description does."
+    }
+  },
   "distractors": [
     {
       "name": "godot-builder",

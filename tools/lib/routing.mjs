@@ -6,7 +6,7 @@
 // skill and belongs elsewhere, so a description that grabs too much shows up as a wrong answer.
 
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const TRIGGERS_FILE = join(ROOT, 'evals', 'triggers.json');
 export const LOOKS_FILE = join(ROOT, 'evals', 'results', 'routing-looks.tsv');
 export const NONE = 'none';
-export const SETS = ['tune', 'holdout', 'all'];
+export const SET_NAME = /^(tune|holdout(-[a-z0-9]+)?)$/;
 
 const fail = (message) => { throw new Error(message); };
 
@@ -38,16 +38,21 @@ export function frontmatter(text) {
   return data;
 }
 
-export function installedSkills(root = ROOT) {
-  const dir = join(root, 'skills');
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'SKILL.md')))
+/** Every `<dir>/<name>/SKILL.md` (a link to a folder counts), as `{ name, description }`, alphabetical. */
+export function skillsIn(dir) {
+  if (!existsSync(dir)) fail(`${dir} does not exist, so there are no skills to list in it.`);
+  return readdirSync(dir)
+    .filter((entry) => {
+      try { return statSync(join(dir, entry)).isDirectory() && existsSync(join(dir, entry, 'SKILL.md')); } catch { return false; }
+    })
     .map((entry) => {
-      const data = frontmatter(readFileSync(join(dir, entry.name, 'SKILL.md'), 'utf8'));
-      return { name: entry.name, description: String(data.description ?? '') };
+      const data = frontmatter(readFileSync(join(dir, entry, 'SKILL.md'), 'utf8'));
+      return { name: entry, description: String(data.description ?? '') };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export const installedSkills = (root = ROOT) => skillsIn(join(root, 'skills'));
 
 export function loadTriggers(file = TRIGGERS_FILE, { skills = installedSkills() } = {}) {
   let data;
@@ -68,7 +73,7 @@ export function loadTriggers(file = TRIGGERS_FILE, { skills = installedSkills() 
     const where = `${file}, prompt ${p.id}`;
     if (!p.id || ids.has(p.id)) fail(`${where}: the id is missing or used twice.`);
     ids.add(p.id);
-    if (!['tune', 'holdout'].includes(p.set)) fail(`${where}: set is "tune" or "holdout".`);
+    if (!SET_NAME.test(String(p.set))) fail(`${where}: set is "tune", "holdout" or a later one such as "holdout-2".`);
     if (typeof p.text !== 'string' || !p.text.trim()) fail(`${where}: the message is empty.`);
     if (p.expect !== null && !names.has(p.expect)) fail(`${where}: expect "${p.expect}" is not a skill or a distractor. Use null for no skill.`);
     if (p.near !== undefined && !real.has(p.near)) fail(`${where}: near "${p.near}" is not a skill in skills/.`);
@@ -77,14 +82,19 @@ export function loadTriggers(file = TRIGGERS_FILE, { skills = installedSkills() 
 }
 
 /** The list a model chooses from: the real skills and the distractors, alphabetical, with nothing marking which is which. */
-export function skillList(triggers, skills = installedSkills()) {
-  return [...skills, ...(triggers.distractors ?? [])].map(({ name, description }) => ({ name, description })).sort((a, b) => a.name.localeCompare(b.name));
+/** `extras` are other skills to put the repository's among. A name that is already in the list keeps its first description. */
+export function skillList(triggers, skills = installedSkills(), extras = []) {
+  const seen = new Set();
+  return [...skills, ...(triggers.distractors ?? []), ...extras]
+    .map(({ name, description }) => ({ name, description }))
+    .filter(({ name }) => !seen.has(name) && seen.add(name))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export const descriptionHash = (list) => createHash('sha256').update(JSON.stringify(list.map((s) => [s.name, s.description]))).digest('hex').slice(0, 12);
 
 export function selectPrompts(triggers, set) {
-  if (!SETS.includes(set)) fail(`--set is tune, holdout or all. Got "${set}".`);
+  if (set !== 'all' && !SET_NAME.test(set)) fail(`--set is a set of the prompts file (tune, holdout, holdout-2 ...) or all. Got "${set}".`);
   const chosen = triggers.prompts.filter((p) => set === 'all' || p.set === set);
   if (!chosen.length) fail(`The ${set} set holds no messages, so there is nothing to stage or score. An accuracy over 0 messages is no number.`);
   return chosen;
@@ -122,27 +132,30 @@ function shuffled(list, seed) {
 }
 
 /** Writes prompts.json (without the answers), skills.json and ask.md. Messages are shuffled and renumbered, so neither the order nor the id says which set or skill a message is from. */
-export function stage(dest, { set = 'tune', file = TRIGGERS_FILE, skills = installedSkills(), seed = 1 } = {}) {
+export function stage(dest, { set = 'tune', file = TRIGGERS_FILE, skills = installedSkills(), extras = [], seed = 1 } = {}) {
   const triggers = loadTriggers(file, { skills });
   const prompts = shuffled(selectPrompts(triggers, set), seed);
-  const list = skillList(triggers, skills);
+  const list = skillList(triggers, skills, extras);
   mkdirSync(dest, { recursive: true });
   const order = prompts.map((p, i) => ({ id: `p-${String(i + 1).padStart(3, '0')}`, text: p.text }));
   writeFileSync(join(dest, 'prompts.json'), `${JSON.stringify(order, null, 2)}\n`);
   writeFileSync(join(dest, 'skills.json'), `${JSON.stringify(list, null, 2)}\n`);
   writeFileSync(join(dest, 'ask.md'), ask(order.length, list.length));
   writeFileSync(join(dest, 'ids.json'), `${JSON.stringify(Object.fromEntries(order.map((o, i) => [o.id, prompts[i].id])), null, 2)}\n`);
-  return { prompts: order.length, skills: list.length, hash: descriptionHash(list) };
+  return { prompts: order.length, skills: list.length, hash: descriptionHash(list), retired: retiredReason(triggers, set) };
 }
 
 const ratio = (a, b) => (b ? a / b : null);
 
+/** Why a set of messages may no longer be read as a clean test, or null. `sets.<name>.retired` in the prompts file says it. */
+export const retiredReason = (triggers, set) => triggers.sets?.[set]?.retired ?? null;
+
 /**
  * `answers` maps a staged id (p-001 ...) to a skill name or "none". `ids` maps each staged id back to the prompt it was.
  */
-export function scoreRouting(triggers, answers, { set = 'tune', skills = installedSkills(), ids } = {}) {
+export function scoreRouting(triggers, answers, { set = 'tune', skills = installedSkills(), extras = [], ids } = {}) {
   const prompts = selectPrompts(triggers, set);
-  const list = skillList(triggers, skills);
+  const list = skillList(triggers, skills, extras);
   const listed = new Set([...list.map((s) => s.name), NONE]);
   const staged = ids ?? Object.fromEntries(shuffled(prompts, 1).map((p, i) => [`p-${String(i + 1).padStart(3, '0')}`, p.id]));
   const byPrompt = new Map(Object.entries(staged).map(([stagedId, id]) => [id, stagedId]));
@@ -169,7 +182,7 @@ export function scoreRouting(triggers, answers, { set = 'tune', skills = install
   }
   const out = {};
   for (const [name, c] of classes) if (c.tp + c.fp + c.fn) out[name] = { ...c, precision: ratio(c.tp, c.tp + c.fp), recall: ratio(c.tp, c.tp + c.fn) };
-  return { set, prompts: prompts.length, correct, accuracy: ratio(correct, prompts.length), unanswered, unlisted, descriptions: descriptionHash(list), classes: out, wrong };
+  return { set, prompts: prompts.length, correct, accuracy: ratio(correct, prompts.length), unanswered, unlisted, descriptions: descriptionHash(list), retired: retiredReason(triggers, set), classes: out, wrong };
 }
 
 /** Every score of the holdout set is written down: a second look at the same set is a tuned number. */
