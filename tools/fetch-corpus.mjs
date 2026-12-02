@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 // Fetch the official demo projects (godotengine/godot-demo-projects) as a corpus the rules are
 // tested against: the text files only (scripts, scenes, resources, shaders, project files), one
-// folder per branch, about 10 MB each.
+// folder per branch, about 10 MB each. Every other file of the repository is made as an empty file
+// at its own path, so that a scene's `res://art/hero.png` still resolves: the rules that ask whether
+// a file is there get the right answer, and nothing reads the pictures and sounds.
 //
 //   node tools/fetch-corpus.mjs [branch ...]      default: 4.2 4.3 master
 //
 // They land in <cache>/corpus/demos-<branch> (`~/.cache/unslop-godot` unless UNSLOP_GODOT_CACHE
 // says otherwise). `tools/scan-corpus.mjs` and `tools/mutate-agree.mjs` read them.
 
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { cacheRoot, git } from './lib/engine-source.mjs';
 
 const REMOTE = 'https://github.com/godotengine/godot-demo-projects';
@@ -31,6 +33,19 @@ function count(dir) {
   return { projects, scripts };
 }
 
+/** Make an empty file for each file of the checked-out tree that the sparse patterns left out. Returns how many. */
+function placeholders(dir) {
+  let made = 0;
+  for (const name of git(dir, ['ls-tree', '-r', '--name-only', '-z', 'FETCH_HEAD']).split('\0').filter(Boolean)) {
+    const file = join(dir, name);
+    if (existsSync(file)) continue;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, '');
+    made++;
+  }
+  return made;
+}
+
 const branches = process.argv.slice(2);
 for (const branch of branches.length ? branches : ['4.2', '4.3', 'master']) {
   const dir = join(cacheRoot(), 'corpus', `demos-${branch}`);
@@ -47,6 +62,7 @@ for (const branch of branches.length ? branches : ['4.2', '4.3', 'master']) {
   }
   git(dir, ['fetch', '-q', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', branch]);
   git(dir, ['checkout', '-q', '-f', 'FETCH_HEAD']);
+  const empty = placeholders(dir);
   const { projects, scripts } = count(dir);
-  console.log(`${branch.padEnd(7)} ${projects} projects, ${scripts} scripts  ${dir}`);
+  console.log(`${branch.padEnd(7)} ${projects} projects, ${scripts} scripts, ${empty} other files left empty  ${dir}`);
 }
