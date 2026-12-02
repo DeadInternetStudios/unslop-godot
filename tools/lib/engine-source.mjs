@@ -24,6 +24,9 @@ export const SPARSE_PATTERNS = [
   '/main/main.cpp',
 ];
 
+/** What the setter generator reads: the C++ of the engine's own classes, about 50 MB per tag. */
+export const CODE_PATTERNS = ['/scene/', '/servers/', '/core/', '/modules/'];
+
 export function cacheRoot() {
   if (process.env.UNSLOP_GODOT_CACHE) return process.env.UNSLOP_GODOT_CACHE;
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) return join(process.env.LOCALAPPDATA, 'unslop-godot');
@@ -42,8 +45,13 @@ export function listRemoteTags(remote = ENGINE_REMOTE) {
 }
 
 export class EngineSource {
-  constructor(dir = join(cacheRoot(), 'godot-src')) {
+  /**
+   * @param dir the cache folder for this checkout
+   * @param patterns the paths a checkout brings in (sparse-checkout patterns)
+   */
+  constructor(dir = join(cacheRoot(), 'godot-src'), { patterns = SPARSE_PATTERNS } = {}) {
     this.dir = dir;
+    this.patterns = patterns;
   }
 
   ensureRepo() {
@@ -56,7 +64,7 @@ export class EngineSource {
     git(this.dir, ['config', 'remote.origin.partialclonefilter', 'blob:none']);
     git(this.dir, ['config', 'advice.detachedHead', 'false']);
     git(this.dir, ['sparse-checkout', 'init', '--no-cone']);
-    git(this.dir, ['sparse-checkout', 'set', '--no-cone', ...SPARSE_PATTERNS]);
+    git(this.dir, ['sparse-checkout', 'set', '--no-cone', ...this.patterns]);
   }
 
   hasTag(tag) {
@@ -103,6 +111,21 @@ export class EngineSource {
       files.push({ path: entry.path, text: raw.subarray(start, start + Number(size)).toString('utf8') });
       at = start + Number(size) + 1;
     }
+    return files;
+  }
+
+  /** `[{ path, text }]` for every checked-out file whose path (from the root of the engine) matches `pattern`. */
+  readCheckedOut(pattern) {
+    const files = [];
+    const walk = (rel) => {
+      for (const entry of readdirSync(join(this.dir, rel), { withFileTypes: true })) {
+        if (entry.name === '.git') continue;
+        const path = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path);
+        else if (entry.isFile() && pattern.test(path)) files.push({ path, text: readFileSync(join(this.dir, path), 'utf8') });
+      }
+    };
+    walk('');
     return files;
   }
 
