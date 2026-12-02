@@ -23,7 +23,7 @@
     "versions": "node tools/build-versions.mjs",
     "godot3-pages": "node tools/build-godot3-sheet.mjs",
     "catalog": "node tools/build-catalog.mjs",
-    "build:skill": "node scripts/build-skill.mjs"
+    "build:skill": "node tools/build-skill.mjs"
   },
   "engines": {
     "node": ">=20"
