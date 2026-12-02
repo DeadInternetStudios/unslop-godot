@@ -93,7 +93,8 @@ test('every file and folder SKILL.md names exists, and every reference page is n
   assert.deepEqual(pages.filter((n) => !text.includes(`references/${n}`)), [], 'a page nobody is sent to');
   const notes = readdirSync(DOMAINS).filter((n) => n.endsWith('.md'));
   assert.deepEqual(notes.filter((n) => !text.includes(`\`${n}\``)), [], 'a domain note that SKILL.md does not list');
-  const listed = [...text.matchAll(/`([\w-]+\.md)`/g)].map((m) => m[1]).filter((n) => !pages.includes(n));
+  const inTheUsersProject = ['AGENTS.md'];
+  const listed = [...text.matchAll(/`([\w-]+\.md)`/g)].map((m) => m[1]).filter((n) => !pages.includes(n) && !inTheUsersProject.includes(n));
   assert.deepEqual(listed.filter((n) => !notes.includes(n)), [], 'SKILL.md lists a note that is not there');
 });
 

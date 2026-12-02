@@ -55,7 +55,7 @@ test('a project with .claude and .cursor gets the settings file and both hooks, 
   const t = workspace({ claude: true, cursor: true });
   try {
     const actions = initProject({ root: t.root }, { script: SCRIPT });
-    assert.deepEqual(summary(actions), { '.unslop.toml': 'created', '.claude/settings.json': 'created', '.cursor/hooks.json': 'created' });
+    assert.deepEqual(summary(actions), { '.unslop.toml': 'created', '.claude/settings.json': 'created', '.cursor/hooks.json': 'created', '.cursor/rules/unslop-godot.mdc': 'created' });
     assert.equal(readFileSync(join(t.root, '.unslop.toml'), 'utf8'), TOML_TEMPLATE);
 
     const claude = json(join(t.root, '.claude', 'settings.json'));
@@ -81,7 +81,7 @@ test('a second run changes nothing, byte for byte, and every line says unchanged
     initProject({ root: t.root }, { script: SCRIPT });
     const before = tree(t.root);
     const again = initProject({ root: t.root }, { script: SCRIPT });
-    assert.deepEqual(summary(again), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'unchanged', '.cursor/hooks.json': 'unchanged' });
+    assert.deepEqual(summary(again), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'unchanged', '.cursor/hooks.json': 'unchanged', '.cursor/rules/unslop-godot.mdc': 'unchanged' });
     assert.deepEqual(tree(t.root), before);
   } finally {
     t.cleanup();
@@ -95,7 +95,7 @@ test('what was there already is kept: the project\'s settings, the user\'s other
   const t = workspace({ claude: true, cursor: true, files: { '.unslop.toml': own, '.claude/settings.json': JSON.stringify(settings), '.cursor/hooks.json': JSON.stringify(cursor) } });
   try {
     const actions = initProject({ root: t.root }, { script: SCRIPT });
-    assert.deepEqual(summary(actions), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'updated', '.cursor/hooks.json': 'updated' });
+    assert.deepEqual(summary(actions), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'updated', '.cursor/hooks.json': 'updated', '.cursor/rules/unslop-godot.mdc': 'created' });
     assert.equal(readFileSync(join(t.root, '.unslop.toml'), 'utf8'), own, 'the settings file is not even rewritten');
     const claude = json(join(t.root, '.claude', 'settings.json'));
     assert.deepEqual(claude.permissions, settings.permissions);
@@ -108,7 +108,7 @@ test('what was there already is kept: the project\'s settings, the user\'s other
     assert.deepEqual(cur.hooks.beforeShellExecution, [{ command: './audit.sh' }]);
     assert.equal(cur.hooks.postToolUse.length, 1);
     const once = tree(t.root);
-    assert.deepEqual(summary(initProject({ root: t.root }, { script: SCRIPT })), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'unchanged', '.cursor/hooks.json': 'unchanged' });
+    assert.deepEqual(summary(initProject({ root: t.root }, { script: SCRIPT })), { '.unslop.toml': 'unchanged', '.claude/settings.json': 'unchanged', '.cursor/hooks.json': 'unchanged', '.cursor/rules/unslop-godot.mdc': 'unchanged' });
     assert.deepEqual(tree(t.root), once);
   } finally {
     t.cleanup();
@@ -135,7 +135,7 @@ test('a settings file that cannot be read is left alone and reported, and the re
   try {
     const before = tree(t.root);
     const actions = initProject({ root: t.root }, { script: SCRIPT });
-    assert.deepEqual(summary(actions), { '.unslop.toml': 'created', '.claude/settings.json': 'skipped', '.cursor/hooks.json': 'skipped' });
+    assert.deepEqual(summary(actions), { '.unslop.toml': 'created', '.claude/settings.json': 'skipped', '.cursor/hooks.json': 'skipped', '.cursor/rules/unslop-godot.mdc': 'created' });
     assert.match(actions[1].note, /^it is not valid JSON \(.*\), so it was not touched$/);
     assert.match(actions[2].note, /^it has a "hooks" entry that is not an object, so it was not touched$/);
     const after = tree(t.root);
@@ -157,7 +157,7 @@ test('--dry-run writes nothing and says what it would do', () => {
   try {
     const before = tree(t.root);
     const actions = initProject({ root: t.root }, { script: SCRIPT, dryRun: true });
-    assert.deepEqual(summary(actions), { '.unslop.toml': 'would create', '.claude/settings.json': 'would create', '.cursor/hooks.json': 'would create' });
+    assert.deepEqual(summary(actions), { '.unslop.toml': 'would create', '.claude/settings.json': 'would create', '.cursor/hooks.json': 'would create', '.cursor/rules/unslop-godot.mdc': 'would create' });
     assert.deepEqual(tree(t.root), before);
     const copied = initProject({ root: t.root }, { script: SCRIPT, dryRun: true, copy: true });
     assert.equal(summary(copied)['.agents/skills/unslop-godot'], 'would create');
@@ -194,6 +194,7 @@ test('--copy puts the skill in the project, links it for Claude Code and points 
       '.claude/skills/unslop-godot': 'created',
       '.claude/settings.json': 'created',
       '.cursor/hooks.json': 'created',
+      '.cursor/rules/unslop-godot.mdc': 'created',
     });
     const copy = join(t.root, '.agents', 'skills', 'unslop-godot');
     assert.ok(existsSync(join(copy, 'SKILL.md')));
@@ -213,7 +214,7 @@ test('--copy puts the skill in the project, links it for Claude Code and points 
     assert.ok(!actions.some((a) => /this machine/.test(a.note)));
 
     const again = initProject({ root: t.root }, { copy: true });
-    assert.deepEqual(Object.values(summary(again)), ['unchanged', 'unchanged', 'unchanged', 'unchanged', 'unchanged']);
+    assert.deepEqual(Object.values(summary(again)), ['unchanged', 'unchanged', 'unchanged', 'unchanged', 'unchanged', 'unchanged']);
   } finally {
     t.cleanup();
   }
@@ -327,7 +328,7 @@ test('the command: a table of what was done, --json for a program, exit code 1 w
     const plain = workspace();
     try {
       const none = await runCli(['init', plain.root]);
-      assert.match(none.out, /No \.claude or \.cursor folder here, so no agent hook was set up\. Run .* init --claude or --cursor for the agent you use\./);
+      assert.match(none.out, /No \.claude, \.cursor or \.codex folder here, and no AGENTS\.md, so no agent was set up\. Run .* init --claude, --cursor or --codex for the agent you use\./);
     } finally {
       plain.cleanup();
     }
@@ -349,7 +350,7 @@ test('nothing in init touches a .gitignore, an addons folder or the engine\'s ow
     initProject({ root: t.root }, { script: SCRIPT });
     const after = tree(t.root);
     for (const key of ['/.gitignore', '/addons/plug/plugin.cfg', '/.godot/x', '/project.godot']) assert.equal(after[key], before[key], key);
-    assert.deepEqual(Object.keys(after).filter((k) => !(k in before)).sort(), ['/.claude/settings.json', '/.cursor/hooks.json', '/.unslop.toml']);
+    assert.deepEqual(Object.keys(after).filter((k) => !(k in before)).sort(), ['/.claude/settings.json', '/.cursor/hooks.json', '/.cursor/rules/unslop-godot.mdc', '/.unslop.toml']);
   } finally {
     t.cleanup();
   }
@@ -424,11 +425,11 @@ test('the command passes --claude, --copy and --update on, and speaks of a dry r
   const t = workspace();
   try {
     const plain = await runCli(['init', t.root]);
-    assert.match(plain.out, /No \.claude or \.cursor folder here, so no agent hook was set up\./);
+    assert.match(plain.out, /No \.claude, \.cursor or \.codex folder here, and no AGENTS\.md, so no agent was set up\./);
     assert.ok(!/Nothing was written/.test(plain.out));
     const claude = await runCli(['init', t.root, '--claude']);
     assert.equal(existsSync(join(t.root, '.claude', 'settings.json')), true, '--claude makes the folder');
-    assert.ok(!/No \.claude or \.cursor folder here/.test(claude.out), 'a hook was set up, so it does not say that none was');
+    assert.ok(!/so no agent was set up/.test(claude.out), 'a hook was set up, so it does not say that none was');
     assert.ok(!/Nothing was written/.test(claude.out));
     await runCli(['init', t.root, '--copy']);
     const copy = join(t.root, '.agents', 'skills', 'unslop-godot');

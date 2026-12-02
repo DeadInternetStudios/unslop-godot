@@ -106,7 +106,7 @@ Paste it as it is and add at most two sentences. It lists what was fixed first, 
 
 A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in a file you just edited. Fix them before you go on, and run `unslop explain <ID>` if you need the reason.
 
-To make the hooks run on their own, the user runs `unslop init`. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a settings file it cannot read.
+To make the hooks run on their own, the user runs `unslop init`. It sets up the Claude Code and Cursor hooks, a Cursor rule and, for Codex, a marked block in `AGENTS.md`; `--mcp` also adds the MCP server to each agent's settings. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a file it cannot read, and a second run changes nothing.
 
 When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do about each. `unslop facts` lists the Godot versions the facts cover. `unslop mcp` serves all of this over MCP, for a host that has no shell.
 

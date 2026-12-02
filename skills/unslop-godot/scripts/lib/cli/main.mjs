@@ -78,7 +78,8 @@ Options for scan and fix:
   --keep            report: do not end the session
   --copy            init: copy the skill into the project (.agents/skills) and point the hooks at the copy
   --update          init --copy: replace an older copy
-  --claude, --cursor  init: set up this agent's hook even when its folder is not there yet
+  --claude, --cursor, --codex  init: set up this agent even when its folder is not there yet
+  --mcp             init: also add the MCP server to each agent's settings
   --workspace <dir> init: where the agent files go (default: the git repository, else the project)
   --host <name>     hook: claude or cursor (default: told apart from the JSON)
   --list            mcp: print the tools and exit

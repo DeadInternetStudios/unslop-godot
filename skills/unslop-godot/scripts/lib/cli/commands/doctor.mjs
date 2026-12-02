@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR } from '../../facts.mjs';
-import { gitState } from '../../fix/git.mjs';
+import { gitState, repoRoot } from '../../fix/git.mjs';
 import { readUnslopConfig } from '../../project/unslop-config.mjs';
 import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { findGodotBinaries } from '../../engine/oracle.mjs';
@@ -31,6 +31,24 @@ export function wiredHosts(root) {
   if (['.claude/settings.json', '.claude/settings.local.json'].some(mentions)) hosts.push('Claude Code');
   if (mentions('.cursor/hooks.json')) hosts.push('Cursor');
   return hosts;
+}
+
+/** The agent files that name this tool besides the hooks: a Cursor rule, a block in AGENTS.md, and the MCP entries. */
+export function agentFiles(root) {
+  const has = (rel, pattern) => {
+    try {
+      return pattern.test(readFileSync(join(root, rel), 'utf8'));
+    } catch {
+      return false;
+    }
+  };
+  const found = [];
+  if (existsSync(join(root, '.cursor', 'rules', 'unslop-godot.mdc'))) found.push('a Cursor rule');
+  if (has('AGENTS.md', /<!-- unslop-godot:start -->/)) found.push('a block in AGENTS.md');
+  const mcp = [['Claude Code', '.mcp.json', /"unslop-godot"/], ['Cursor', '.cursor/mcp.json', /"unslop-godot"/], ['Codex', '.codex/config.toml', /^\s*\[mcp_servers\.("?)unslop-godot\1\]/m]]
+    .filter(([, rel, pattern]) => has(rel, pattern)).map(([name]) => name);
+  if (mcp.length) found.push(`the MCP server for ${mcp.join(' and ')}`);
+  return found;
 }
 
 const present = (...parts) => existsSync(join(SKILL, ...parts));
@@ -84,8 +102,12 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
     else add('config', 'ok', config ? `.unslop.toml read: ${pluralize(config.ignore.length, 'ignored rule')}, hook ${config.hook}` : 'no .unslop.toml (the defaults apply)');
     const git = gitState(root);
     add('git', git.repo ? 'ok' : 'info', git.repo ? `the project is in a git repository${git.dirty ? ` with ${pluralize(git.files.length, 'changed file')}, so fix asks for a backup first` : ', clean: fix can write and git is the undo'}` : 'not in a git repository, or git is not installed: fix makes a backup first; scan --changed is not available');
-    const hosts = wiredHosts(root);
+    // init puts the agent files where the agent was started: the git repository, which can be above the project
+    const places = [...new Set([root, repoRoot(root)].filter(Boolean))];
+    const hosts = [...new Set(places.flatMap(wiredHosts))];
     add('agent hooks', 'info', hosts.length ? `${hosts.join(' and ')} run unslop-godot hooks in this project` : 'no agent hook in this project (init sets one up)');
+    const extra = [...new Set(places.flatMap(agentFiles))];
+    add('agent files', 'info', extra.length ? extra.join(', ') : 'none (init writes a Cursor rule and an AGENTS.md block, and with --mcp the MCP server entry)');
   }
 
   const named = args.opts.binary ?? project?.userConfig?.godotPath;

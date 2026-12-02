@@ -6,14 +6,18 @@
 //   .claude/skills/unslop-godot        a link to that copy, for Claude Code
 //   .claude/settings.json              the two hooks, merged into what is already there
 //   .cursor/hooks.json                 the same two hooks for Cursor, merged the same way
+//   .cursor/rules/unslop-godot.mdc     a rule for Cursor, read when a Godot file is in play
+//   AGENTS.md                          a marked block for Codex, added after what is there
+//   .mcp.json, .cursor/mcp.json, .codex/config.toml   with --mcp: the entry that starts the MCP server
 //
 // A hook that points at this tool's own folder works on this machine only. With --copy the hooks
 // point at the copy in the project, which is what a team commits.
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_NAME } from '../project/unslop-config.mjs';
+import { agentsBlock, cursorRule, mcpEntry, mergeBlock, mergeCodexToml, mergeMcpJson } from './agent-files.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL_DIR = resolve(HERE, '..', '..', '..');
@@ -47,6 +51,21 @@ const writeJson = (file, data) => {
   mkdirSync(dirname(file), { recursive: true });
   const temp = `${file}.unslop-${process.pid}`;
   writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`);
+  renameSync(temp, file);
+};
+
+const readText = (file) => {
+  try {
+    return { text: readFileSync(file, 'utf8') };
+  } catch (err) {
+    return err.code === 'ENOENT' ? { text: null } : { problem: `cannot be read (${err.code ?? err.message})` };
+  }
+};
+
+const writeText = (file, text) => {
+  mkdirSync(dirname(file), { recursive: true });
+  const temp = `${file}.unslop-${process.pid}`;
+  writeFileSync(temp, text);
   renameSync(temp, file);
 };
 
@@ -102,13 +121,13 @@ function version(skill) {
 
 /**
  * @param project   { root }: the folder with project.godot
- * @param options   workspace (where .claude, .cursor and .agents go; default the project folder), claude, cursor, copy,
+ * @param options   workspace (where .claude, .cursor, .codex and .agents go; default the project folder), claude, cursor, codex, mcp, copy,
  *                  update (replace an older copy), dryRun, script (the absolute path of unslop.mjs, to point the hooks at when there is no copy),
  *                  symlink (what makes the link for Claude Code; a copy is made when it throws, as it does on Windows without the right)
  * @returns an array of { path, action: 'created' | 'updated' | 'unchanged' | 'skipped' | 'would create' | 'would update', note }
  */
 export function initProject(project, options = {}) {
-  const { workspace = project.root, copy = false, update = false, dryRun = false, script = join(SKILL_DIR, 'scripts', 'unslop.mjs'), symlink = symlinkSync } = options;
+  const { workspace = project.root, copy = false, update = false, dryRun = false, mcp = false, script = join(SKILL_DIR, 'scripts', 'unslop.mjs'), symlink = symlinkSync } = options;
   const root = project.root;
   const actions = [];
   const log = (path, action, note = '') => actions.push({ path: relative(workspace, path) || path, action, note });
@@ -125,6 +144,7 @@ export function initProject(project, options = {}) {
   // 2. the skill, copied into the project
   const hasClaude = options.claude ?? existsSync(join(workspace, '.claude'));
   const hasCursor = options.cursor ?? existsSync(join(workspace, '.cursor'));
+  const hasCodex = options.codex ?? (existsSync(join(workspace, '.codex')) || existsSync(join(workspace, 'AGENTS.md')));
   const copyPath = join(workspace, COPY_DIR);
   const inside = !relative(SKILL_DIR, resolve(copyPath)).startsWith('..') && !isAbsolute(relative(SKILL_DIR, resolve(copyPath)));
   let scriptWord;
@@ -210,6 +230,60 @@ export function initProject(project, options = {}) {
       else {
         if (!dryRun) writeJson(file, { version: 1, ...(data ?? {}), hooks });
         log(file, data ? done('update') : done('create'), `sessionStart and postToolUse hooks${copy ? '' : '; the path points at this machine, add --copy to commit the setup'}`);
+      }
+    }
+  }
+
+  // 4. what the agent is told, and when
+  const command = copy ? `node ${scriptWord}` : `node "${scriptWord}"`;
+  const told = { skillPath: copy ? `${COPY_DIR.split(sep).join('/')}/SKILL.md` : null };
+  if (hasCursor) {
+    const file = join(workspace, '.cursor', 'rules', `${SKILL_NAME}.mdc`);
+    if (existsSync(file)) log(file, 'unchanged', 'already there; it was left alone');
+    else {
+      if (!dryRun) writeText(file, cursorRule(command, told));
+      log(file, done('create'), 'a rule for Cursor, read when a Godot file is in play');
+    }
+  }
+  if (hasCodex) {
+    const file = join(workspace, 'AGENTS.md');
+    const read = readText(file);
+    if (read.problem) log(file, 'skipped', `it ${read.problem}, so it was not touched`);
+    else {
+      const { text, changed } = mergeBlock(read.text, agentsBlock(command, told));
+      if (!changed) log(file, 'unchanged', 'the unslop-godot block is there already');
+      else {
+        if (!dryRun) writeText(file, text);
+        log(file, read.text === null ? done('create') : done('update'), read.text === null ? 'what Codex is told about Godot code' : 'a block was added at the end; the rest of the file was not touched');
+      }
+    }
+  }
+
+  // 5. the MCP server, when asked for
+  if (mcp) {
+    const jsonFile = (file, entry) => {
+      const read = readJson(file);
+      const merged = read.problem ? { problem: `it ${read.problem}` } : mergeMcpJson(read.data, entry);
+      if (merged.problem) log(file, 'skipped', `${merged.problem}, so it was not touched`);
+      else if (!merged.changed) log(file, 'unchanged', 'the unslop-godot server is there already');
+      else {
+        if (!dryRun) writeJson(file, merged.data);
+        log(file, read.data ? done('update') : done('create'), 'the server that starts with "mcp"');
+      }
+    };
+    if (hasClaude) jsonFile(join(workspace, '.mcp.json'), mcpEntry(scriptWord));
+    if (hasCursor) jsonFile(join(workspace, '.cursor', 'mcp.json'), mcpEntry(copy ? `\${workspaceFolder}/${scriptWord}` : scriptWord));
+    if (hasCodex) {
+      const file = join(workspace, '.codex', 'config.toml');
+      const read = readText(file);
+      if (read.problem) log(file, 'skipped', `it ${read.problem}, so it was not touched`);
+      else {
+        const { text, changed } = mergeCodexToml(read.text, mcpEntry(scriptWord));
+        if (!changed) log(file, 'unchanged', 'the unslop-godot server is there already');
+        else {
+          if (!dryRun) writeText(file, text);
+          log(file, read.text === null ? done('create') : done('update'), 'the server that starts with "mcp"');
+        }
       }
     }
   }

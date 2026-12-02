@@ -20,7 +20,7 @@ const real = (path) => {
 };
 
 export function init(argv) {
-  const args = parseArgs(argv, { flags: ['copy', 'update', 'claude', 'cursor', 'dry_run', 'json'], known: ['copy', 'update', 'claude', 'cursor', 'dry_run', 'json', 'workspace', 'project'] });
+  const args = parseArgs(argv, { flags: ['copy', 'update', 'claude', 'cursor', 'codex', 'mcp', 'dry_run', 'json'], known: ['copy', 'update', 'claude', 'cursor', 'codex', 'mcp', 'dry_run', 'json', 'workspace', 'project'] });
   const start = args._[0] ?? args.opts.project ?? process.cwd();
   const found = findProjectRoot(start);
   if (!found) {
@@ -33,6 +33,8 @@ export function init(argv) {
     workspace,
     claude: args.opts.claude ? true : undefined,
     cursor: args.opts.cursor ? true : undefined,
+    codex: args.opts.codex ? true : undefined,
+    mcp: !!args.opts.mcp,
     copy: !!args.opts.copy,
     update: !!args.opts.update,
     dryRun: !!args.opts.dry_run,
@@ -45,8 +47,8 @@ export function init(argv) {
   const width = Math.max(...actions.map((a) => a.action.length));
   const lines = [`unslop-godot init: ${root}${workspace === root ? '' : ` (agent files go in ${workspace})`}`, ''];
   for (const a of actions) lines.push(`${a.action.padEnd(width)}  ${a.path}${a.note ? `  ${a.note}` : ''}`);
-  const wired = actions.some((a) => /settings\.json$|hooks\.json$/.test(a.path));
-  if (!wired) lines.push('', `No .claude or .cursor folder here, so no agent hook was set up. Run ${invocation()} init --claude or --cursor for the agent you use.`);
+  const wired = actions.some((a) => /settings\.json$|hooks\.json$|\.mdc$|AGENTS\.md$|mcp\.json$|config\.toml$/.test(a.path));
+  if (!wired) lines.push('', `No .claude, .cursor or .codex folder here, and no AGENTS.md, so no agent was set up. Run ${invocation()} init --claude, --cursor or --codex for the agent you use.`);
   if (args.opts.dry_run) lines.push('', 'Nothing was written (--dry-run).');
   io.out(`${lines.join('\n')}\n`);
   return actions.some((a) => a.action === 'skipped') ? 1 : 0;

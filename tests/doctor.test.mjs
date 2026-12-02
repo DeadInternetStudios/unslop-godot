@@ -11,7 +11,7 @@ import { projectGodot } from './harness.mjs';
 import { fakeGodot, lib, runCli } from './helpers.mjs';
 
 const posix = process.platform !== 'win32';
-const { wiredHosts, doctorChecks } = await lib('cli/commands/doctor.mjs');
+const { wiredHosts, agentFiles, doctorChecks } = await lib('cli/commands/doctor.mjs');
 
 function project(files = {}) {
   const root = mkdtempSync(join(tmpdir(), 'unslop-doctor-'));
@@ -67,7 +67,7 @@ test('in a project it checks node, the tool, the facts, the probe script, the pr
     assert.equal(doc.tool, 'unslop-godot');
     assert.match(doc.version, /^\d+\.\d+\.\d+/);
     assert.equal(doc.ok, true);
-    assert.deepEqual(doc.checks.map((c) => c.name).filter((n) => n !== 'engine cache'), ['node', 'tool', 'facts', 'probe script', 'project', 'config', 'git', 'agent hooks', 'engine']); // the engine cache is listed when the machine has one
+    assert.deepEqual(doc.checks.map((c) => c.name).filter((n) => n !== 'engine cache'), ['node', 'tool', 'facts', 'probe script', 'project', 'config', 'git', 'agent hooks', 'agent files', 'engine']); // the engine cache is listed when the machine has one
     const by = named(doc);
     assert.equal(by.node.status, 'ok');
     assert.match(by.tool.detail, /^unslop-godot \d+\.\d+\.\d+, run as: /);
@@ -211,5 +211,48 @@ test('the engine cache is listed when there is one: names in order, hidden entri
     else process.env.HOME = kept;
     rmSync(home, { recursive: true, force: true });
     t.cleanup();
+  }
+});
+
+test('agentFiles names the rule, the block and the MCP entries that mention this tool, and only those', () => {
+  const none = project({ '.cursor/rules/other.mdc': 'x', 'AGENTS.md': '# mine\n', '.mcp.json': '{"mcpServers":{"github":{}}}', '.codex/config.toml': '[mcp_servers.github]\n' });
+  const all = project({
+    '.cursor/rules/unslop-godot.mdc': '---\n---\n',
+    'AGENTS.md': '# mine\n\n<!-- unslop-godot:start -->\nx\n<!-- unslop-godot:end -->\n',
+    '.mcp.json': '{"mcpServers":{"unslop-godot":{"command":"node"}}}',
+    '.cursor/mcp.json': '{"mcpServers":{"unslop-godot":{"command":"node"}}}',
+    '.codex/config.toml': '[mcp_servers.unslop-godot]\ncommand = "node"\n',
+  });
+  const quoted = project({ '.codex/config.toml': '[mcp_servers."unslop-godot"]\ncommand = "node"\n' });
+  const longer = project({ '.codex/config.toml': '[mcp_servers.unslop-godot-extra]\n' });
+  try {
+    assert.deepEqual(agentFiles(none.root), []);
+    assert.deepEqual(agentFiles(all.root), ['a Cursor rule', 'a block in AGENTS.md', 'the MCP server for Claude Code and Cursor and Codex']);
+    assert.deepEqual(agentFiles(quoted.root), ['the MCP server for Codex']);
+    assert.deepEqual(agentFiles(longer.root), [], 'another server whose name starts the same is not ours');
+    assert.deepEqual(agentFiles(join(tmpdir(), 'unslop-nowhere-at-all')), []);
+  } finally {
+    for (const t of [none, all, quoted, longer]) t.cleanup();
+  }
+});
+
+test('doctor looks for the agent files where init put them: in the git repository above the project', { skip: !posix }, async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'unslop-doctor-repo-'));
+  try {
+    mkdirSync(join(repo, 'game'));
+    writeFileSync(join(repo, 'game', 'project.godot'), projectGodot('4.2'));
+    git(repo, ['init', '-q']);
+    const run = async () => named(JSON.parse((await runCli(['doctor', join(repo, 'game'), '--json', '--binary', missingEngine()])).out));
+    const bare = await run();
+    assert.equal(bare['agent hooks'].detail, 'no agent hook in this project (init sets one up)');
+    assert.match(bare['agent files'].detail, /^none \(init writes /);
+    mkdirSync(join(repo, '.claude'));
+    writeFileSync(join(repo, '.claude', 'settings.json'), '{"hooks":{"PostToolUse":[{"hooks":[{"command":"node /x/unslop.mjs hook post-edit"}]}]}}');
+    writeFileSync(join(repo, 'AGENTS.md'), '<!-- unslop-godot:start -->\n<!-- unslop-godot:end -->\n');
+    const wired = await run();
+    assert.equal(wired['agent hooks'].detail, 'Claude Code run unslop-godot hooks in this project');
+    assert.equal(wired['agent files'].detail, 'a block in AGENTS.md');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
   }
 });
