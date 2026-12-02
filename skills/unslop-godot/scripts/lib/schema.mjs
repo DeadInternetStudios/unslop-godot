@@ -86,6 +86,21 @@ export function targetJson(project) {
 }
 
 /**
+ * Two findings that read the same (`OS.window_fullscreen = !OS.window_fullscreen` is found twice on
+ * one line) hash to the same id. The first keeps it; each later one gets its place in the hash, so
+ * every id in a document names one finding and the ids stay the same from one run to the next.
+ */
+export function uniqueIds(findings) {
+  const seen = new Map();
+  for (const f of findings) {
+    const n = (seen.get(f.id) ?? 0) + 1;
+    seen.set(f.id, n);
+    if (n > 1) f.id = `f-${createHash('sha1').update(`${f.id}\0${n}`).digest('hex').slice(0, 8)}`;
+  }
+  return findings;
+}
+
+/**
  * Engine-verified means a check ran on the files as they are now and the engine printed no error,
  * with a binary that is not older than the project. Anything less is statically-verified.
  */
@@ -101,7 +116,7 @@ export function verificationLevel(check, { fresh = true } = {}) {
 export function documentJson({ tool, project, scan, check = null, binary = null, verification = 'statically-verified', timingMs = null, extra = {} }) {
   const findings = scan.findings.map(findingJson);
   const engine = (check?.findings ?? []).filter((e) => !e.explainedBy?.length).map(engineFindingJson);
-  const all = [...findings, ...engine];
+  const all = uniqueIds([...findings, ...engine]);
   return {
     tool: 'unslop-godot',
     version: tool,

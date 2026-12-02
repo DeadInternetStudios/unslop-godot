@@ -13,7 +13,7 @@ const { openProject } = await lib('project/project.mjs');
 const { scanProject } = await lib('engine/scan.mjs');
 const { compareWithBaseline, currentSession, fingerprint, readState, recordScan, SESSION_IDLE_MS, STATE_FILE } = await lib('state.mjs');
 const { buildReport, lineOf, renderMarkdown } = await lib('report.mjs');
-const { findingJson, stableId, verificationLevel } = await lib('schema.mjs');
+const { documentJson, findingJson, stableId, verificationLevel } = await lib('schema.mjs');
 
 const posix = process.platform !== 'win32';
 const dirs = [];
@@ -295,6 +295,18 @@ test('a finding keeps its id when its line moves, and loses it when its text cha
   assert.equal(stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'), stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'));
   assert.notEqual(stableId('V001', 'a.gd', 'extends KinematicBody2D', 'm'), stableId('V001', 'a.gd', 'extends Sprite', 'm'));
   assert.match(stableId('V001', 'a.gd', 'x', 'm'), /^f-[0-9a-f]{8}$/);
+});
+
+test('two findings that read the same still get two ids, the same two on every run', () => {
+  const root = project({ 'a.gd': 'extends Node\nfunc _ready():\n\tOS.window_fullscreen = !OS.window_fullscreen\n' });
+  const ids = () => {
+    const p = openProject(root);
+    return documentJson({ tool: '9.9.9', project: p, scan: scanProject(p) }).findings.filter((f) => f.rule === 'V013').map((f) => f.id);
+  };
+  const first = ids();
+  assert.equal(first.length, 2, 'the property is named twice on the line');
+  assert.notEqual(first[0], first[1]);
+  assert.deepEqual(ids(), first);
 });
 
 test('a finding in JSON says where, what, why and the fix, in both path styles', async () => {
