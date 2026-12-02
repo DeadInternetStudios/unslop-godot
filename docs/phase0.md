@@ -2,7 +2,7 @@
 
 The spec had a list of things marked [VERIFY]. This file settles each one against the real thing: the class reference at every stable tag, and a real Godot binary. Where the spec was wrong or too coarse, it says so.
 
-You can run everything here again. The facts rows are `npm test`. The engine rows come from three kinds of run. The probes in `tools/probes/` are one (`node tools/run-probe.mjs <probe> --godot 4.2`). `tools/engine-agree.mjs`, `tools/engine-messages.mjs` and `tools/engine-classes.mjs` are another. The third is the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs`).
+You can run everything here again. The facts rows are `npm test`. The engine rows come from three kinds of run. The probes in `tools/probes/` are one (`node tools/run-probe.mjs <probe> --godot 4.2`). `tools/engine-agree.mjs`, `tools/engine-messages.mjs`, `tools/engine-classes.mjs` and `tools/runtime-messages.mjs` are another. The third is the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`).
 
 Engine: Godot 4.7.2 official macOS build unless a row names another. Section 6 lists the other four builds and what ran on each.
 
@@ -281,6 +281,10 @@ The last two rows, F001 and V008, show only when `--deep` builds the scene. Two 
 
 **Messages used to land on the wrong file.** The check script printed its file markers on standard output, and the engine prints its errors on standard error. The reader gets the two pipes in any order. On a busy machine a message about one scene landed on the file after it. Scene messages carry no line, so the file is all that ties them to a finding. The markers now go to standard error with the messages.
 
+## 3h. What the running game prints
+
+`explain` reads what a game prints while it runs and says what each message means. [`docs/runtime-messages.md`](runtime-messages.md) holds the evidence. It has 116 small scripts that each do one wrong thing, run on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. One table shows the messages of each kind, and another shows where the engines word one differently. `node tools/runtime-messages.mjs` runs them again.
+
 ## 4. The scanner against the engine
 
 **T001 on mutated demos.** A finding is only as good as its answer to "would the engine refuse this line?". I turned every untyped `var x = expr` in the 108 projects of the 4.2 demo branch into `var x := expr` in a throw-away copy. The 4.2.2 engine then said which copies it refuses (`node tools/mutate-agree.mjs <corpus> 4.2`, with the corpus from `node tools/fetch-corpus.mjs`). 1509 lines changed and the engine refused 341. T001 reported 309 of those 341 and nothing else: 0 false positives.
@@ -358,7 +362,7 @@ The facts and the engines agree. Every class the reference documents is in the e
 
 Every class the engine has and the reference lacks is an internal one. They are 16 to 18 servers, importers and movie writers that no script needs (`UNDOCUMENTED` in `tools/lib/class-compare.mjs`). The 4.8-rc1 engine has 34 more classes that the 4.7.2 facts lack, among them `FuzzySearch`, `Trail3D`, `ShaderGraph` and the `Physics...Result2D` and `3D` classes. The test `tests/engine-classes.test.mjs` fails when an engine and the facts disagree about anything else.
 
-**The tests.** One command runs the four engine test files: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, the message table and the class comparison. Without the variable, six of their tests skip.
+**The tests.** One command runs the engine tests: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, and the message table. They also compare the classes and the messages of a running game. Without the variable, seven of their tests skip.
 
 The last full run used the tree of commit `c8176c5`, one engine at a time. The wall times depend on the machine: the load average was 57 to 90 because other jobs ran on it.
 

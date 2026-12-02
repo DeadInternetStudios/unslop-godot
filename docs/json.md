@@ -10,7 +10,7 @@
 - A line or a column starts at 1. A field that does not apply is `null`, never left out.
 - `file` is how Godot names the file (`res://scripts/player.gd`). `path` is the same file relative to the project folder, for a tool that opens it.
 - `schema` is `1`. A new field does not change it. Renaming a field, dropping it or giving it another meaning raises it.
-- Exit codes: `scan` returns 1 when a finding reaches `--fail-on` (default `error`). `check` returns 1 when the engine printed an error, and `probe` returns 1 when a node ran differently. All three return 2 when the run did not happen or did not finish. `fix` returns 2 when it refused to write. `lookup` returns 1 when it does not know a name. A command that could not start (a bad option, no project) returns 2 and prints one line on standard error, with no document.
+- Exit codes: `scan` returns 1 when a finding reaches `--fail-on` (default `error`). `check` returns 1 when the engine printed an error, and `probe` returns 1 when a node ran differently. All three return 2 when the run did not happen or did not finish. `fix` returns 2 when it refused to write. `lookup` returns 1 when it does not know a name, and `explain` returns 1 when a text of Godot's holds no message it knows. A command that could not start (a bad option, no project) returns 2 and prints one line on standard error, with no document.
 
 ## The envelope
 
@@ -515,6 +515,8 @@ One document for one name, and an array of them for several names. Which fields 
 
 ## explain
 
+`explain <ID>` prints one rule, which this section and the two after it describe. `explain "<message>"`, `explain --log <file>` and `explain -` read text from Godot and print the document under [explain message](#explain-message).
+
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | The rule. |
@@ -547,6 +549,73 @@ One document for one name, and an array of them for several names. Which fields 
 | `before` | array | The lines before. |
 | `after` | array | The lines after. |
 | `note` | string | The repair in words. |
+
+### explain message
+
+What a message from Godot means. The text can be one message or a whole log. Lines that are not messages, such as the banner with the version, do not count as messages.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `godot` | string | The version the answers are for. |
+| `godot_from` | string | Where it came from: `flag` for `--godot`, `project.godot`, `default` for a project that names no version, `godot3` for a Godot 3 project, or `none` when there is no project. |
+| `entries` | number | How many items the reader found in the text: messages, repeats and other lines. |
+| `ignored` | number | How many of those were not messages and were left out. |
+| `messages` | array | The messages the tool knows, in the order of the log, one for each message that differs. |
+| `unmatched` | array | The messages it does not know. |
+
+### explain message entry
+
+A message that Godot printed again from the same place is one entry with a `count`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | string | The kind of message, such as `node-missing` or `no-such-method`. |
+| `title` | string | The kind in a few words. |
+| `evidence` | string | `run` when an engine printed this kind in the runs that `docs/runtime-messages.md` records. `source` when the wording comes from the engine's source and no run has shown it. |
+| `level` | string | How Godot printed it: `error`, `warning`, `script-error`, `script-warning` or `text` for a line with no prefix. |
+| `message` | string | The text, without the prefix. |
+| `count` | number | How many times it appeared. |
+| `line` | number | The line of the text where it first appeared. |
+| `where` | object or null | The place in the project that Godot named. |
+| `code` | string or null | The line of that file, when the project has it and it lies inside the project. |
+| `means` | string | What the message says, in plain words. |
+| `cause` | array | What usually causes it. |
+| `fix` | array | What to change. |
+| `notes` | array | What the facts and the project add: a Godot 3 name, a version, a function the script declares. |
+| `rules` | array | The rules whose scan finds the same mistake in code. |
+| `follows` | object or null | An earlier message that this one is a result of. |
+
+### explain message where
+
+| Field | Type | Meaning |
+|---|---|---|
+| `file` | string | The file as Godot named it, or only its name when the editor printed it so. |
+| `line` | number | The line. |
+| `function` | string or null | The function that was running. |
+
+### explain message rule
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | The rule. |
+| `title` | string | A short name. |
+
+### explain message follows
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | string | The kind of the earlier message. |
+| `message` | number | Its place in `messages`, counting from 1. |
+
+### explain message unmatched
+
+| Field | Type | Meaning |
+|---|---|---|
+| `message` | string | The text, without the prefix. |
+| `level` | string | As in an entry. |
+| `count` | number | How many times it appeared. |
+| `line` | number | The line of the text where it first appeared. |
+| `where` | object or null | As in an entry. |
 
 ## rules
 

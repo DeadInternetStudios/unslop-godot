@@ -52,6 +52,8 @@ test('the commands that need no engine run, on the demo or in a small project, a
     mkdirSync(join(dir, '.claude'));
     mkdirSync(join(dir, '.cursor'));
     writeFileSync(join(dir, 'project.godot'), 'config_version=5\n\n[application]\n\nconfig/name="readme"\nconfig/features=PackedStringArray("4.3")\n');
+    // The log that `explain --log run.txt` reads.
+    writeFileSync(join(dir, 'run.txt'), "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'.\n          at: spawn (res://spawner.gd:5)\n");
     let ran = 0;
     for (const args of commands.filter((a) => RUNS_FREE.has(a[0]))) {
       if (args[0] === 'fix' || args[0] === 'init') assert.ok(args.includes('--dry-run'), `\`unslop ${args.join(' ')}\` writes: the README must show it with --dry-run`);

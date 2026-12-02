@@ -129,4 +129,4 @@ jobs:
       - name: The tests that need an engine
         env:
           UNSLOP_ENGINE_TESTS: ${{ env.GODOT_BIN }}
-        run: node --test tests/probe.test.mjs tests/demo.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs
+        run: node --test tests/probe.test.mjs tests/demo.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs

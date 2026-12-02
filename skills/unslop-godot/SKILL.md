@@ -1,7 +1,7 @@
 ---
 name: unslop-godot
 description: >-
-  Find and fix the mistakes AI assistants make in Godot code, checked against the project's own Godot version. Use it after an AI writes or edits GDScript, .tscn, .tres or .gdshader files; when someone pastes Godot code that errors or misbehaves; when asked to review, check, clean up or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Function not found in base", "Cannot infer the type of", "Could not find type", "Too many arguments for move_and_slide()" and "Function blocked during in/out signal". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Applies the fixes that are safe and lists what needs a person. It repairs code. It does not write new features.
+  Find and fix the mistakes AI assistants make in Godot code, checked against the project's own Godot version. Use it after an AI writes or edits GDScript, .tscn, .tres or .gdshader files; when someone pastes Godot code that errors or misbehaves; when asked to review, check, clean up or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Function not found in base", "Cannot infer the type of", "Could not find type", "Invalid call. Nonexistent function", "Invalid access to property or key", "Node not found" and "Function blocked during in/out signal". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Explains what a message from Godot means. Applies the fixes that are safe and lists what needs a person. It repairs code. It does not write new features.
 license: MIT
 compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional; with one, the skill checks scripts in the real engine.
 metadata:
@@ -71,6 +71,19 @@ unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 `probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the rule that likely explains it. That is a mover that adds a fixed amount every frame, or `delta` in the wrong place.
 
 Run it when the user says the game is too fast, too slow or different on another computer. Run it after you fix a delta rule too. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
+
+## When Godot printed a message
+
+The user pastes an error, or the log of a run is in a file. Ask what it means before you guess:
+
+```
+unslop explain "Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+unslop explain --log <file>
+```
+
+Give it one message or a whole log. It says what the message means, what usually causes it and what to change. It names the scan rules that find the same mistake in code. `--project` shows the line of code the message names, and the names the script declares.
+
+A message that follows from an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning. It reads what Godot printed and does not run the game.
 
 ## 4. Review what a scanner cannot see
 

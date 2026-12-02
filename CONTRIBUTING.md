@@ -80,6 +80,8 @@ For a rule that Godot itself can confirm, `node tools/engine-agree.mjs <ID> --go
 
 When an engine words a message in a way the check should read, add a case to `tests/fixtures/engine-messages.mjs` with the text and the rule. `node tools/engine-messages.mjs` prints what each engine says for every case, and `docs/phase0.md` section 3g lists the cases as a table that a test holds to the fixture.
 
+A message the running game prints belongs in the decoder. Add a case to `tests/fixtures/runtime-messages.mjs`, an entry to `skills/unslop-godot/scripts/lib/decode/catalog.mjs`, and record what each engine said with `node tools/runtime-messages.mjs --godot 4.7 --write`, one engine at a time. `docs/runtime-messages.md` says how, and `node tools/runtime-messages.mjs --table` prints the tables a test holds that page to. Do not write a case that makes the engine crash.
+
 ### 7. Rebuild and run everything
 
 ```sh

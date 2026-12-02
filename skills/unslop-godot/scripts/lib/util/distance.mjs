@@ -1,10 +1,12 @@
 // How close two names are, and which of a list a mistyped name was probably meant to be.
 
+/** The edits (insert, delete, change a letter, swap two next to each other) that turn `a` into `b`. */
 export function editDistance(a, b) {
   if (a === b) return 0;
   const m = a.length;
   const n = b.length;
   if (!m || !n) return Math.max(m, n);
+  let older = new Array(n + 1);
   let prev = new Array(n + 1);
   let cur = new Array(n + 1);
   for (let j = 0; j <= n; j++) prev[j] = j;
@@ -12,9 +14,11 @@ export function editDistance(a, b) {
     cur[0] = i;
     for (let j = 1; j <= n; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, older[j - 2] + 1);
+      cur[j] = d;
     }
-    [prev, cur] = [cur, prev];
+    [older, prev, cur] = [prev, cur, older];
   }
   return prev[n];
 }

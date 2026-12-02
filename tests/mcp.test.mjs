@@ -80,7 +80,8 @@ test('tools/list names the tools the instructions mention, each with a schema a 
   }
   const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
   assert.deepEqual(byName.unslop_lookup.inputSchema.required, ['name']);
-  assert.deepEqual(byName.unslop_explain.inputSchema.required, ['rule']);
+  assert.equal(byName.unslop_explain.inputSchema.required, undefined, 'a rule or a message: neither is required alone');
+  assert.deepEqual(Object.keys(byName.unslop_explain.inputSchema.properties).sort(), ['format', 'godot', 'message', 'project', 'rule'], 'no file name: a model cannot ask the server to read a file of its choice');
   const hints = (name) => { const { title, ...rest } = byName[name].annotations; assert.equal(title, byName[name].title, `${name} has the title it lists`); return rest; };
   for (const name of ['unslop_version', 'unslop_scan', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain']) {
     assert.deepEqual(hints(name), { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} changes nothing of the code and reaches nothing outside`);
@@ -322,7 +323,55 @@ test('unslop_explain gives the rule\'s page; an unknown rule is an error that sa
   const bad = await one(call(2, 'unslop_explain', { rule: 'Z999' }));
   assert.equal(bad.result.isError, true);
   assert.match(text(bad), /no rule called Z999/);
-  assert.match(text(await one(call(3, 'unslop_explain', {}))), /^rule is needed: a rule id such as V013\.$/);
+  assert.match(text(await one(call(3, 'unslop_explain', {}))), /^rule or message is needed: a rule id such as V013, or the text Godot printed\.$/);
+});
+
+test('unslop_explain reads what Godot printed: one message or a log, with the line of code when it has the project', async () => {
+  const t = project({ 'spawner.gd': 'extends Node\n\nfunc spawn():\n\tvar s = PackedScene.new()\n\treturn s.instance()\n' });
+  const message = "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'.\n          at: spawn (res://spawner.gd:5)\n";
+  try {
+    const found = await one(call(1, 'unslop_explain', { message, project: t.root }));
+    assert.equal(found.result.isError, false);
+    assert.match(text(found), /^Godot 4\.2 \(from project\.godot\)\n\n1\. The object has no such function\n/);
+    assert.match(text(found), /\n {10}return s\.instance\(\)\n/);
+    assert.match(text(found), /scan --only V003/);
+    const json = await one(call(2, 'unslop_explain', { message, project: t.root, format: 'json' }));
+    assert.equal(json.result.structuredContent.messages[0].kind, 'no-such-method');
+    assert.equal(json.result.structuredContent.messages[0].code, 'return s.instance()');
+    const nothing = await one(call(3, 'unslop_explain', { message: 'what does this mean' }));
+    assert.equal(nothing.result.isError, false, 'a text the tool does not know is an answer, not a failure');
+    assert.match(text(nothing), /^Nothing that the tool knows\./);
+    assert.match(text(nothing), /\(exit code 1: nothing in the text is a message the tool knows\)$/);
+    const both = await one(call(4, 'unslop_explain', { rule: 'V001', message }));
+    assert.equal(both.result.isError, true);
+    assert.equal(text(both), 'Give a rule or a message, not both.');
+    const huge = await one(call(5, 'unslop_explain', { message: `ERROR: ${'x'.repeat(2_000_001)}` }));
+    assert.equal(huge.result.isError, true);
+    assert.match(text(huge), /^The message is longer than 2000000 characters\./);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('unslop_explain never reads a file or standard input because of what the message says', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-mcp-explain-'));
+  try {
+    const secret = join(dir, 'secret.log');
+    writeFileSync(secret, 'ERROR: Can\'t take value from empty array.\n');
+    // Texts that the command line would take as options: a file to read, standard input (which is the protocol), another project.
+    const sneaky = [`--log=${secret}`, `--log ${secret}`, `  --log=${secret}`, '-', '--', `--project=${dir}`, '-- Debugger --'];
+    for (const [i, message] of sneaky.entries()) {
+      const reply = await one(call(i + 1, 'unslop_explain', { message }));
+      assert.equal(reply.result.isError, false, message);
+      assert.doesNotMatch(text(reply), /empty array/, `${message} read the file`);
+      assert.match(text(reply), /^Nothing that the tool knows\./, message);
+    }
+    const ignored = await one(call(20, 'unslop_explain', { log: secret }));
+    assert.equal(ignored.result.isError, true, 'a file name is not an argument');
+    assert.match(text(ignored), /^rule or message is needed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('unslop_version names the target from project.godot and the binaries found', async () => {

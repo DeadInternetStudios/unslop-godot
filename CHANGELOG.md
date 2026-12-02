@@ -29,6 +29,14 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A table of 26 engine messages says which rule each belongs to and where the five engines word it differently. Godot 4.4 and 4.6 name an indentation fault on an earlier line, and `check` still ties it to the finding.
 - Opt-in tests run the demo, the probe lab and the message table on Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. All 74 tests pass on each.
 
+### What Godot printed
+
+- `explain "<message>"`, `explain --log <file>` and `explain -` read text from Godot and say what each message means, what usually causes it and what to change. The text can be one message or a whole log, from the terminal, the editor's debugger or the Output panel.
+- It knows 61 kinds of message. It groups repeats and says which message follows from another. It names the scan rules that find the same mistake in code. With a project, it shows the line of code a message names. It reads the scripts too: it offers the closest name a script declares, finds a class by its `class_name`, and says where a missing file may be.
+- It checks a function or property a message names against the facts of the project's version. It says when the name is a Godot 3 name, newer than the project, or in no version.
+- Five engines (4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1) printed what 116 small scripts do wrong. [`docs/runtime-messages.md`](docs/runtime-messages.md) lists the messages and where the engines word them differently, and a test decodes all of them. One kind comes from the engine's source and no run has shown it.
+- `unslop_explain` takes `message` as well as `rule`. It takes no file name, so a model cannot ask the server to read a file.
+
 ### Agents
 
 - `SKILL.md` and the scripts in `skills/unslop-godot/` form a skill for any agent that reads skills. The repository is also a Claude Code and Cursor plugin.

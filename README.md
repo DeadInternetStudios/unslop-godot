@@ -71,7 +71,7 @@ Take off `--dry-run` to write them. `--claude`, `--cursor` and `--codex` set up 
 | `probe` | Plays a scene at two frame rates and two physics rates, on a copy, and says what moves differently. |
 | `report` | The fixes it made, what needs a person, and how it checked. |
 | `lookup` | Does this class, method, property or annotation exist, and since which version? |
-| `explain` | Why a rule exists, with an example and its fix. |
+| `explain` | Why a rule exists, with an example and its fix. Given text from Godot, what a message means and what to change. |
 | `rules`, `facts`, `version`, `doctor` | The rule list, the Godot versions the facts cover, the project's version and the engines found, and a check that the tool is ready. |
 | `backup`, `restore` | Copy the files a fix may change, and put them back. |
 | `init`, `hook`, `mcp` | Set a project up for an agent, answer an agent hook, and serve all of this over MCP. |
@@ -115,6 +115,22 @@ With a Godot binary on the machine, `unslop check` has the real engine load ever
 
 `unslop probe` plays the main scene four times for three seconds of game time. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second. It lists every node that ended up somewhere else, and the rule that likely explains it.
 
+## When the game prints an error
+
+Give `explain` what Godot printed: one message or a whole log. It says what each message means, what usually causes it and what to change:
+
+```sh
+unslop explain "Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+unslop explain --log run.txt
+godot --headless --path . 2>&1 | unslop explain -
+```
+
+It reads the lines of the terminal, the editor's debugger and the Output panel. Repeats become one entry with a count. A message that follows from an earlier one says so, because the later one often goes away with the first. It does not run the game.
+
+Run in a project folder, it shows the line of code a message names and reads the scripts around it. For a name that Godot cannot find, it offers the closest name the script declares. For a function, it says which Godot class has it. For a file that is missing, it says where one of that name is. It also says which scan rules find the same mistake.
+
+It knows 61 kinds of message. Five engines printed 116 small scripts' worth of them, and [`docs/runtime-messages.md`](docs/runtime-messages.md) shows what each said. Text it does not know comes back as "not recognised", with exit code 1. The MCP tool `unslop_explain` takes the same text as `message`.
+
 ## In CI
 
 ```yaml
@@ -139,6 +155,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 - **Missed mistakes.** Against a 4.7.2 engine on the 132 projects of the official demo repository, the engine printed 133 errors and the scanner reported 12 of them. Every other one came from the sparse copy the comparison used (missing pictures and sounds, autoloads that script mode does not start, a plugin class). It does not say how many mistakes neither side sees.
 - **What it cannot read.** It does not read C#. It cannot see nodes made while the game runs, or names built in strings. A class that comes from a plugin whose folder is not in the project gets advice that names the plugin, not an error.
 - **Godot 3 projects.** It lists the Godot 3 names and does not port the project. There is no engine check for Godot 3.
+- **Messages.** `explain` can only read what Godot printed. Eight of the 116 cases print nothing on any of the five engines. The decoder reads the lines of the editor's debugger and Output panel by their format, and none came from a running editor.
 - **Platforms.** macOS is the only platform it has run on. The workflows cover Linux and macOS, and Windows is an experimental row that has not run.
 - **Engines.** The 82 engine tests pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
 - **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.

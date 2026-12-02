@@ -102,6 +102,19 @@ const init = await json(['init', demo, '--dry-run', '--json']);
 const lookups = [];
 for (const name of ['Node2D', 'move_and_slide', 'Node2D.position', 'OS.window_size', 'KinematicBody2D', '@export', 'PI', 'nothing_by_this_name', 'yield']) lookups.push(await json(['lookup', name, '--json'], demo));
 const explain = await json(['explain', 'V013', '--json']);
+const SAID = [
+  'ERROR: Node not found: "Label" (relative to "/root/Main").',
+  '   at: get_node (scene/main/node.cpp:1625)',
+  '   GDScript backtrace (most recent call first):',
+  '       [0] _ready (res://player.gd:6)',
+  '',
+  "SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'null instance'.",
+  '          at: _ready (res://player.gd:7)',
+  '',
+  'WARNING: something nothing explains',
+  '   at: _ready (res://player.gd:9)',
+].join('\n');
+const explainMessage = await json(['explain', SAID, '--godot', '4.3', '--json'], project({ 'player.gd': 'extends Node\n\nvar a\nvar b\nvar c\nvar label = $Label\nfunc _ready():\n\tlabel.text = "x"\n' }));
 const rules = await json(['rules', '--json', '--all']);
 const facts = await json(['facts', '--json'], demo);
 
@@ -214,6 +227,13 @@ test('explain, rules and facts', () => {
   matches('explain', [explain]);
   matches('explain example', [explain.example]);
   matches('explain fix', [explain.example.fix]);
+  matches('explain message', [explainMessage]);
+  matches('explain message entry', explainMessage.messages);
+  matches('explain message where', [...explainMessage.messages.map((m) => m.where), ...explainMessage.unmatched.map((u) => u.where)]);
+  matches('explain message rule', explainMessage.messages.flatMap((m) => m.rules));
+  matches('explain message follows', explainMessage.messages.map((m) => m.follows));
+  matches('explain message unmatched', explainMessage.unmatched);
+  assert.ok(explainMessage.messages.some((m) => m.code), 'a message with the line of code the project has');
   matches('rules', [rules]);
   matches('rules counts', [rules.counts]);
   matches('rules entry', rules.rules);
@@ -249,7 +269,7 @@ function misspelt(value, path, out = []) {
 }
 
 test('every field of every document is snake_case', () => {
-  const docs = { scan, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, rules, facts, lookups, check, probe, version };
+  const docs = { scan, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, explainMessage, rules, facts, lookups, check, probe, version };
   const bad = Object.entries(docs).flatMap(([name, doc]) => (doc ? misspelt(doc, name) : []));
   assert.deepEqual(bad, []);
 });

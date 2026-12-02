@@ -42,6 +42,7 @@ const PROJECT = { type: 'string', description: 'The Godot project folder (the on
 const GODOT = { type: 'string', description: 'Answer for this Godot version, for example "4.3". Default: the version in project.godot.' };
 const FORMAT = { type: 'string', enum: ['text', 'json'], description: 'text (default) is written to be read; json is the machine-readable document.' };
 const TIMEOUT = { type: 'number', description: 'Seconds to wait for each engine run. Default: 120 for check, 60 for probe.' };
+const MESSAGE_LIMIT = 2_000_000;
 const BINARY = { type: 'string', description: 'The Godot executable to use. Default: the one that matches the project.' };
 
 // The command line's advice names flags; a model calling a tool has arguments.
@@ -50,8 +51,8 @@ const FOR_TOOLS = [
 ];
 const inToolWords = (text) => FOR_TOOLS.reduce((t, [pattern, words]) => t.replace(pattern, words), text);
 
-/** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. */
-export function result(done, format) {
+/** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. `meaning` says what 1 means for this command. */
+export function result(done, format, meaning = 'the command found something') {
   const failed = done.code !== 0 && done.code !== 1;
   const text = inToolWords((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'));
   if (format === 'json' && !failed) {
@@ -62,7 +63,7 @@ export function result(done, format) {
       // not JSON after all: fall through to the text
     }
   }
-  return { text: failed ? text : `${text}${done.code === 1 ? '\n(exit code 1: the command found something)' : ''}`, isError: failed, code: done.code };
+  return { text: failed ? text : `${text}${done.code === 1 ? `\n(exit code 1: ${meaning})` : ''}`, isError: failed, code: done.code };
 }
 
 function tool(spec, build, command) {
@@ -74,7 +75,7 @@ function tool(spec, build, command) {
       const argv = build(args);
       if (argv.error) return { text: argv.error, isError: true };
       const done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
-      return result(done, format);
+      return result(done, format, spec.exitOne);
     },
   };
 }
@@ -198,16 +199,38 @@ export function buildTools() {
         required: ['name'],
         additionalProperties: false,
       },
+      exitOne: 'the facts have no such name',
       annotations: READ_ONLY,
     }, (a) => (str(a.name) ? [str(a.name), ...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))] : { error: 'name is needed: the Godot class, member or annotation to look up.' }), lookup),
 
     tool({
       name: 'unslop_explain',
-      title: 'Explain a rule',
-      description: 'Why a rule exists, what it finds, an example of the mistake and its fix. Pass the id a scan printed, for example "V013".',
-      inputSchema: { type: 'object', properties: { rule: { type: 'string', description: 'A rule id such as V013 or D002.' }, format: FORMAT }, required: ['rule'], additionalProperties: false },
+      title: 'Explain a rule or a message from Godot',
+      description: 'Two questions. With `rule`: why a rule exists, what it finds, an example of the mistake and its fix; pass the id a scan printed, for example "V013". With `message`: what text from Godot means, what usually causes it and what to change. Paste what the game printed when it ran or when a script failed to load, one message or the whole log (ERROR, SCRIPT ERROR and WARNING lines, Parse Error text, the editor\'s debugger lines). Lines that are not messages are ignored. A message that follows from another says so, and the answer names the rules whose scan finds the same mistake in code. Give `project` to see the line of code a message names.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          rule: { type: 'string', description: 'A rule id such as V013 or D002.' },
+          message: { type: 'string', maxLength: MESSAGE_LIMIT, description: 'What Godot printed: one message or a whole log, as it came out. For example: SCRIPT ERROR: Invalid call. Nonexistent function \'instance\' in base \'PackedScene\'.' },
+          project: PROJECT,
+          godot: GODOT,
+          format: FORMAT,
+        },
+        additionalProperties: false,
+      },
+      exitOne: 'nothing in the text is a message the tool knows',
       annotations: READ_ONLY,
-    }, (a) => (str(a.rule) ? [str(a.rule)] : { error: 'rule is needed: a rule id such as V013.' }), explain),
+    }, (a) => {
+      const message = typeof a.message === 'string' && a.message.trim() ? a.message : null;
+      if (message && str(a.rule)) return { error: 'Give a rule or a message, not both.' };
+      if (message) {
+        if (message.length > MESSAGE_LIMIT) return { error: `The message is longer than ${MESSAGE_LIMIT} characters. Send the lines around the first error.` };
+        // A text that begins with a dash would be read as an option.
+        return [/^\s*-/.test(message) ? `\n${message}` : message, ...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))];
+      }
+      if (str(a.rule)) return [str(a.rule)];
+      return { error: 'rule or message is needed: a rule id such as V013, or the text Godot printed.' };
+    }, explain),
 
     tool({
       name: 'unslop_report',

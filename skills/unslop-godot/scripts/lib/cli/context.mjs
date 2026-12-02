@@ -87,11 +87,11 @@ export function projectFiles(root, list) {
 /**
  * The Godot version a command should answer for, without opening the whole project:
  * `--godot`, else the project that `--project` or the current folder sits in, else nothing
- * (the newest facts). `source` says which.
+ * (the newest facts). `source` says which, and `root` is the project either way, or null.
  */
 export function quickTarget(args, start = process.cwd()) {
-  if (args.opts.godot) return { version: String(args.opts.godot), source: 'flag' };
-  const root = findProjectRoot(args.opts.project ?? start);
+  const root = findProjectRoot(args.opts.project ?? start) ?? null;
+  if (args.opts.godot) return { version: String(args.opts.godot), source: 'flag', root };
   if (!root) return { version: null, source: 'none', root: null };
   try {
     const config = readProject(readFileSync(join(root, 'project.godot'), 'utf8'));

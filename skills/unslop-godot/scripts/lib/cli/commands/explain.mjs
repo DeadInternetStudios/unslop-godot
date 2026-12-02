@@ -7,6 +7,7 @@ import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
 import { wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
+import { decode, decodeRequest } from './decode.mjs';
 
 const TIER_WORD = {
   auto: 'automatic: `fix` applies it and the code keeps doing the same thing',
@@ -65,10 +66,16 @@ function unscannedText(r) {
   return out.join('\n');
 }
 
-export function explain(argv) {
-  const args = parseArgs(argv, { flags: ['json'], known: ['json'] });
+const USAGE = `Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)
+       unslop-godot explain "<a message Godot printed>"   or   --log <file>   or   - (standard input)
+`;
+
+export async function explain(argv) {
+  const args = parseArgs(argv, { flags: ['json'], known: ['json', 'log', 'project', 'godot'] });
+  const request = decodeRequest(args);
+  if (request) return decode(args, request);
   if (!args._.length) {
-    io.err('Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)\n');
+    io.err(USAGE);
     return 2;
   }
   const all = ruleList();

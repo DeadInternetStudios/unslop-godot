@@ -1,0 +1,2228 @@
+{
+  "engines": {
+    "4.2": "4.2.2",
+    "4.4": "4.4.1",
+    "4.6": "4.6.3",
+    "4.7": "4.7.2",
+    "4.8": "4.8-rc1"
+  },
+  "said": {
+    "null-call-untyped": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'."
+      ]
+    },
+    "null-call-typed": {
+      "4.2": [
+        "SCRIPT ERROR: Cannot call method 'queue_free' on a null value."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Cannot call method 'queue_free' on a null value."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Cannot call method 'queue_free' on a null value."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Cannot call method 'queue_free' on a null value."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Cannot call method 'queue_free' on a null value."
+      ]
+    },
+    "null-call-from-get-node": {
+      "4.2": [
+        "SCRIPT ERROR: Attempt to call function 'hide' in base 'null instance' on a null instance."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Attempt to call function 'hide' in base 'null instance' on a null instance."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Attempt to call function 'hide' in base 'null instance' on a null instance."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Attempt to call function 'hide' in base 'null instance' on a null instance."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Attempt to call function 'hide' in base 'null instance' on a null instance."
+      ]
+    },
+    "null-get-untyped": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'position' (on base: 'Nil')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ]
+    },
+    "null-get-typed": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'position' (on base: 'Nil')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'position' on a base object of type 'Nil'."
+      ]
+    },
+    "null-set-untyped": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid set index 'position' (on base: 'Nil') with value of type 'Vector2'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector2' on a base object of type 'Nil'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector2' on a base object of type 'Nil'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector2' on a base object of type 'Nil'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'position' with value of type 'Vector2' on a base object of type 'Nil'."
+      ]
+    },
+    "null-from-cast": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'texture' (on base: 'Nil')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'texture' on a base object of type 'Nil'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'texture' on a base object of type 'Nil'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'texture' on a base object of type 'Nil'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'texture' on a base object of type 'Nil'."
+      ]
+    },
+    "null-file": {
+      "4.2": [
+        "SCRIPT ERROR: Attempt to call function 'get_as_text' in base 'null instance' on a null instance."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Attempt to call function 'get_as_text' in base 'null instance' on a null instance."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Attempt to call function 'get_as_text' in base 'null instance' on a null instance."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Attempt to call function 'get_as_text' in base 'null instance' on a null instance."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Attempt to call function 'get_as_text' in base 'null instance' on a null instance."
+      ]
+    },
+    "null-onready": {
+      "4.2": [
+        "ERROR: Node not found: \"Label\" (relative to \"/root/Main\").",
+        "SCRIPT ERROR: Invalid set index 'text' (on base: 'null instance') with value of type 'String'."
+      ],
+      "4.4": [
+        "ERROR: Node not found: \"Label\" (relative to \"/root/Main\").",
+        "SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'null instance'."
+      ],
+      "4.6": [
+        "ERROR: Node not found: \"Label\" (relative to \"/root/Main\").",
+        "SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'null instance'."
+      ],
+      "4.7": [
+        "ERROR: Node not found: \"Label\" (relative to \"/root/Main\").",
+        "SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'null instance'."
+      ],
+      "4.8": [
+        "ERROR: Node not found: \"Label\" (relative to \"/root/Main\").",
+        "SCRIPT ERROR: Invalid assignment of property or key 'text' with value of type 'String' on a base object of type 'null instance'."
+      ]
+    },
+    "operands-null": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid operands 'Nil' and 'int' in operator '+'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid operands 'Nil' and 'int' in operator '+'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid operands 'Nil' and 'int' in operator '+'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid operands 'Nil' and 'int' in operator '+'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid operands 'Nil' and 'int' in operator '+'."
+      ]
+    },
+    "dir-missing": {
+      "4.2": [
+        "SCRIPT ERROR: Attempt to call function 'get_files' in base 'null instance' on a null instance."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Attempt to call function 'get_files' in base 'null instance' on a null instance."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Attempt to call function 'get_files' in base 'null instance' on a null instance."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Attempt to call function 'get_files' in base 'null instance' on a null instance."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Attempt to call function 'get_files' in base 'null instance' on a null instance."
+      ]
+    },
+    "get-tree-null": {
+      "4.2": [
+        "ERROR: Parameter \"data.tree\" is null.",
+        "SCRIPT ERROR: Cannot call method 'quit' on a null value."
+      ],
+      "4.4": [
+        "ERROR: Parameter \"data.tree\" is null.",
+        "SCRIPT ERROR: Cannot call method 'quit' on a null value."
+      ],
+      "4.6": [
+        "ERROR: Parameter \"data.tree\" is null.",
+        "SCRIPT ERROR: Cannot call method 'quit' on a null value."
+      ],
+      "4.7": [
+        "ERROR: Parameter \"data.tree\" is null.",
+        "SCRIPT ERROR: Cannot call method 'quit' on a null value."
+      ],
+      "4.8": [
+        "ERROR: Parameter \"data.tree\" is null.",
+        "SCRIPT ERROR: Cannot call method 'quit' on a null value."
+      ]
+    },
+    "instantiate-null": {
+      "4.2": [
+        "ERROR: Cannot open file 'res://nope.tscn'.",
+        "ERROR: Failed loading resource: res://nope.tscn. Make sure resources have been imported by opening the project in the editor at least once.",
+        "SCRIPT ERROR: Attempt to call function 'instantiate' in base 'null instance' on a null instance."
+      ],
+      "4.4": [
+        "ERROR: Cannot open file 'res://nope.tscn'.",
+        "ERROR: Failed loading resource: res://nope.tscn. Make sure resources have been imported by opening the project in the editor at least once.",
+        "SCRIPT ERROR: Attempt to call function 'instantiate' in base 'null instance' on a null instance."
+      ],
+      "4.6": [
+        "ERROR: Cannot open file 'res://nope.tscn'.",
+        "ERROR: Failed loading resource: res://nope.tscn.",
+        "SCRIPT ERROR: Attempt to call function 'instantiate' in base 'null instance' on a null instance."
+      ],
+      "4.7": [
+        "ERROR: Cannot open file 'res://nope.tscn'.",
+        "ERROR: Failed loading resource: res://nope.tscn.",
+        "SCRIPT ERROR: Attempt to call function 'instantiate' in base 'null instance' on a null instance."
+      ],
+      "4.8": [
+        "ERROR: Cannot open file 'res://nope.tscn'.",
+        "ERROR: Failed loading resource: res://nope.tscn.",
+        "SCRIPT ERROR: Attempt to call function 'instantiate' in base 'null instance' on a null instance."
+      ]
+    },
+    "texture-null-use": {
+      "4.2": [
+        "ERROR: Resource file not found: res://nope.png (expected type: )",
+        "SCRIPT ERROR: Attempt to call function 'get_size' in base 'null instance' on a null instance."
+      ],
+      "4.4": [
+        "ERROR: Resource file not found: res://nope.png (expected type: )",
+        "SCRIPT ERROR: Attempt to call function 'get_size' in base 'null instance' on a null instance."
+      ],
+      "4.6": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)",
+        "SCRIPT ERROR: Attempt to call function 'get_size' in base 'null instance' on a null instance."
+      ],
+      "4.7": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)",
+        "SCRIPT ERROR: Attempt to call function 'get_size' in base 'null instance' on a null instance."
+      ],
+      "4.8": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)",
+        "SCRIPT ERROR: Attempt to call function 'get_size' in base 'null instance' on a null instance."
+      ]
+    },
+    "no-method": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'nope' in base 'Node2D'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'nope' in base 'Node2D'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'nope' in base 'Node2D'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'nope' in base 'Node2D'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'nope' in base 'Node2D'."
+      ]
+    },
+    "godot3-method": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'."
+      ]
+    },
+    "no-method-script": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'missing_func' in base 'Node (helper.gd)'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'missing_func' in base 'Node (helper.gd)'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'missing_func' in base 'Node (helper.gd)'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'missing_func' in base 'Node (helper.gd)'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'missing_func' in base 'Node (helper.gd)'."
+      ]
+    },
+    "no-property": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'nope' (on base: 'Node2D')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Node2D'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Node2D'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Node2D'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Node2D'."
+      ]
+    },
+    "no-property-set": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid set index 'nope' (on base: 'Node2D') with value of type 'int'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'nope' with value of type 'int' on a base object of type 'Node2D'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'nope' with value of type 'int' on a base object of type 'Node2D'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'nope' with value of type 'int' on a base object of type 'Node2D'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid assignment of property or key 'nope' with value of type 'int' on a base object of type 'Node2D'."
+      ]
+    },
+    "godot3-property": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'rect_position' (on base: 'Control')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'rect_position' on a base object of type 'Control'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'rect_position' on a base object of type 'Control'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'rect_position' on a base object of type 'Control'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'rect_position' on a base object of type 'Control'."
+      ]
+    },
+    "no-property-script": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'speed' (on base: 'Node (helper.gd)')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'speed' on a base object of type 'Node (helper.gd)'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'speed' on a base object of type 'Node (helper.gd)'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'speed' on a base object of type 'Node (helper.gd)'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'speed' on a base object of type 'Node (helper.gd)'."
+      ]
+    },
+    "dictionary-key": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'nope' (on base: 'Dictionary')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ]
+    },
+    "dictionary-key-dot": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index 'nope' (on base: 'Dictionary')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access to property or key 'nope' on a base object of type 'Dictionary'."
+      ]
+    },
+    "array-index": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index '5' (on base: 'Array')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'Array'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'Array'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'Array'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'Array'."
+      ]
+    },
+    "array-negative": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index '-5' (on base: 'Array')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access of index '-5' on a base object of type: 'Array'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access of index '-5' on a base object of type: 'Array'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access of index '-5' on a base object of type: 'Array'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access of index '-5' on a base object of type: 'Array'."
+      ]
+    },
+    "packed-index": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index '5' (on base: 'PackedInt32Array')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'PackedInt32Array'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'PackedInt32Array'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'PackedInt32Array'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'PackedInt32Array'."
+      ]
+    },
+    "string-index": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid get index '5' (on base: 'String')."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'String'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'String'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'String'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid access of index '5' on a base object of type: 'String'."
+      ]
+    },
+    "array-front-empty": {
+      "4.2": [
+        "ERROR: Can't take value from empty array."
+      ],
+      "4.4": [
+        "ERROR: Can't take value from empty array."
+      ],
+      "4.6": [
+        "ERROR: Can't take value from empty array."
+      ],
+      "4.7": [
+        "ERROR: Can't take value from empty array."
+      ],
+      "4.8": [
+        "ERROR: Can't take value from empty array."
+      ]
+    },
+    "array-pop-empty": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "operands-string-int": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '+'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '+'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '+'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '+'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '+'."
+      ]
+    },
+    "operands-vector-int": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid operands 'Vector2' and 'int' in operator '+'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid operands 'Vector2' and 'int' in operator '+'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid operands 'Vector2' and 'int' in operator '+'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid operands 'Vector2' and 'int' in operator '+'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid operands 'Vector2' and 'int' in operator '+'."
+      ]
+    },
+    "operands-compare": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '<'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '<'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '<'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '<'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid operands 'String' and 'int' in operator '<'."
+      ]
+    },
+    "divide-by-zero": {
+      "4.2": [
+        "SCRIPT ERROR: Division by zero error in operator '/'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Division by zero error in operator '/'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Division by zero error in operator '/'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Division by zero error in operator '/'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Division by zero error in operator '/'."
+      ]
+    },
+    "modulo-zero": {
+      "4.2": [
+        "SCRIPT ERROR: Modulo by zero error in operator '%'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Modulo by zero error in operator '%'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Modulo by zero error in operator '%'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Modulo by zero error in operator '%'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Modulo by zero error in operator '%'."
+      ]
+    },
+    "format-count": {
+      "4.2": [
+        "ERROR: not enough arguments for format string"
+      ],
+      "4.4": [
+        "ERROR: String formatting error: not enough arguments for format string."
+      ],
+      "4.6": [
+        "ERROR: String formatting error: not enough arguments for format string."
+      ],
+      "4.7": [
+        "ERROR: String formatting error: not enough arguments for format string."
+      ],
+      "4.8": [
+        "ERROR: String formatting error: not enough arguments for format string."
+      ]
+    },
+    "format-type": {
+      "4.2": [
+        "SCRIPT ERROR: a number is required in operator '%'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: a number is required in operator '%'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: a number is required in operator '%'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: a number is required in operator '%'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: a number is required in operator '%'."
+      ]
+    },
+    "format-extra": {
+      "4.2": [
+        "ERROR: not all arguments converted during string formatting"
+      ],
+      "4.4": [
+        "ERROR: String formatting error: not all arguments converted during string formatting."
+      ],
+      "4.6": [
+        "ERROR: String formatting error: not all arguments converted during string formatting."
+      ],
+      "4.7": [
+        "ERROR: String formatting error: not all arguments converted during string formatting."
+      ],
+      "4.8": [
+        "ERROR: String formatting error: not all arguments converted during string formatting."
+      ]
+    },
+    "json-parse": {
+      "4.2": [
+        "ERROR: Parse JSON failed. Error at line 0: Expected key"
+      ],
+      "4.4": [
+        "ERROR: Parse JSON failed. Error at line 0: Expected key"
+      ],
+      "4.6": [
+        "ERROR: Parse JSON failed. Error at line 0: Expected key"
+      ],
+      "4.7": [
+        "ERROR: Parse JSON failed. Error at line 0: Expected key"
+      ],
+      "4.8": [
+        "ERROR: Parse JSON failed. Error at line 0: Expected key"
+      ]
+    },
+    "assign-type": {
+      "4.2": [
+        "SCRIPT ERROR: Trying to assign value of type 'String' to a variable of type 'int'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Trying to assign value of type 'String' to a variable of type 'int'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Trying to assign value of type 'String' to a variable of type 'int'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Trying to assign value of type 'String' to a variable of type 'int'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Trying to assign value of type 'String' to a variable of type 'int'."
+      ]
+    },
+    "return-type": {
+      "4.2": [
+        "SCRIPT ERROR: Trying to return value of type \"String\" from a function which the return type is \"int\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Trying to return value of type \"String\" from a function whose return type is \"int\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Trying to return value of type \"String\" from a function whose return type is \"int\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Trying to return a value of type \"String\" from a function whose return type is \"int\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Trying to return a value of type \"String\" from a function whose return type is \"int\"."
+      ]
+    },
+    "typed-array": {
+      "4.2": [
+        "ERROR: Attempted to push_back a variable of type 'String' into a TypedArray of type 'int'.",
+        "ERROR: Condition \"!_p->typed.validate(value, \"push_back\")\" is true."
+      ],
+      "4.4": [
+        "ERROR: Attempted to push_back a variable of type 'String' into a TypedArray of type 'int'.",
+        "ERROR: Condition \"!_p->typed.validate(value, \"push_back\")\" is true."
+      ],
+      "4.6": [
+        "ERROR: Attempted to push_back a variable of type 'String' into a TypedArray of type 'int'.",
+        "ERROR: Condition \"!_p->typed.validate(value, \"push_back\")\" is true."
+      ],
+      "4.7": [
+        "ERROR: Attempted to push_back a variable of type 'String' into a TypedArray of type 'int'.",
+        "ERROR: Condition \"!_p->typed.validate(value, \"push_back\")\" is true."
+      ],
+      "4.8": [
+        "ERROR: Attempted to push_back a variable of type 'String' into a TypedArray of incompatible type 'int'.",
+        "ERROR: Parameter \"value\" is null."
+      ]
+    },
+    "argument-count-dynamic": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 arguments."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 arguments."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 argument(s)."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 argument(s)."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 argument(s)."
+      ]
+    },
+    "node-not-found": {
+      "4.2": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.4": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.6": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.7": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.8": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ]
+    },
+    "dollar-path": {
+      "4.2": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.4": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.6": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.7": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.8": [
+        "ERROR: Node not found: \"Missing\" (relative to \"/root/Main\")."
+      ]
+    },
+    "unique-name-missing": {
+      "4.2": [
+        "ERROR: Node not found: \"%Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.4": [
+        "ERROR: Node not found: \"%Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.6": [
+        "ERROR: Node not found: \"%Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.7": [
+        "ERROR: Node not found: \"%Missing\" (relative to \"/root/Main\")."
+      ],
+      "4.8": [
+        "ERROR: Node not found: \"%Missing\" (relative to \"/root/Main\")."
+      ]
+    },
+    "node-not-found-init": {
+      "4.2": [
+        "ERROR: Node not found: \"Label\" (relative to \"Main\")."
+      ],
+      "4.4": [
+        "ERROR: Node not found: \"Label\" (relative to \"Main\")."
+      ],
+      "4.6": [
+        "ERROR: Node not found: \"Label\" (relative to \"Main\")."
+      ],
+      "4.7": [
+        "ERROR: Node not found: \"Label\" (relative to \"Main\")."
+      ],
+      "4.8": [
+        "ERROR: Node not found: \"Label\" (relative to \"Main\")."
+      ]
+    },
+    "add-child-twice": {
+      "4.2": [
+        "ERROR: Can't add child '@X@N' to '', already has a parent ''."
+      ],
+      "4.4": [
+        "ERROR: Can't add child '@X@N' to '', already has a parent ''."
+      ],
+      "4.6": [
+        "ERROR: Can't add child '@X@N' to '', already has a parent ''."
+      ],
+      "4.7": [
+        "ERROR: Can't add child '@X@N' to '', already has a parent ''."
+      ],
+      "4.8": [
+        "ERROR: Can't add child '@X@N' to '', already has a parent ''."
+      ]
+    },
+    "add-child-self": {
+      "4.2": [
+        "ERROR: Can't add child 'Main' to itself."
+      ],
+      "4.4": [
+        "ERROR: Can't add child 'Main' to itself."
+      ],
+      "4.6": [
+        "ERROR: Can't add child 'Main' to itself."
+      ],
+      "4.7": [
+        "ERROR: Can't add child 'Main' to itself."
+      ],
+      "4.8": [
+        "ERROR: Can't add child 'Main' to itself."
+      ]
+    },
+    "remove-child-stranger": {
+      "4.2": [
+        "ERROR: Condition \"p_child->data.parent != this\" is true."
+      ],
+      "4.4": [
+        "ERROR: Condition \"p_child->data.parent != this\" is true."
+      ],
+      "4.6": [
+        "ERROR: Condition \"p_child->data.parent != this\" is true."
+      ],
+      "4.7": [
+        "ERROR: Condition \"p_child->data.parent != this\" is true."
+      ],
+      "4.8": [
+        "ERROR: Condition \"child->data.parent != this\" is true."
+      ]
+    },
+    "timer-not-in-tree": {
+      "4.2": [
+        "ERROR: Timer was not added to the SceneTree. Either add it or set autostart to true."
+      ],
+      "4.4": [
+        "ERROR: Timer was not added to the SceneTree. Either add it or set autostart to true."
+      ],
+      "4.6": [
+        "ERROR: Unable to start the timer because it's not inside the scene tree. Either add it or set autostart to true."
+      ],
+      "4.7": [
+        "ERROR: Unable to start the timer because it's not inside the scene tree. Either add it or set autostart to true."
+      ],
+      "4.8": [
+        "ERROR: Unable to start the timer because it's not inside the scene tree. Either add it or set autostart to true."
+      ]
+    },
+    "set-script-wrong-base": {
+      "4.2": [
+        "ERROR: Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'."
+      ],
+      "4.4": [
+        "ERROR: Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'."
+      ],
+      "4.6": [
+        "ERROR: Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'."
+      ],
+      "4.7": [
+        "ERROR: Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'."
+      ],
+      "4.8": [
+        "ERROR: Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'."
+      ]
+    },
+    "change-scene-null": {
+      "4.2": [
+        "ERROR: Can't change to a null scene. Use unload_current_scene() if you wish to unload it."
+      ],
+      "4.4": [
+        "ERROR: Can't change to a null scene. Use unload_current_scene() if you wish to unload it."
+      ],
+      "4.6": [
+        "ERROR: Can't change to a null scene. Use unload_current_scene() if you wish to unload it."
+      ],
+      "4.7": [
+        "ERROR: Can't change to a null scene. Use unload_current_scene() if you wish to unload it."
+      ],
+      "4.8": [
+        "ERROR: Can't change to a null scene. Use unload_current_scene() if you wish to unload it."
+      ]
+    },
+    "input-action-missing": {
+      "4.2": [
+        "ERROR: The InputMap action \"nope\" doesn't exist."
+      ],
+      "4.4": [
+        "ERROR: The InputMap action \"nope\" doesn't exist."
+      ],
+      "4.6": [
+        "ERROR: The InputMap action \"nope\" doesn't exist."
+      ],
+      "4.7": [
+        "ERROR: The InputMap action \"nope\" doesn't exist."
+      ],
+      "4.8": [
+        "ERROR: The InputMap action \"nope\" doesn't exist."
+      ]
+    },
+    "animation-missing": {
+      "4.2": [
+        "ERROR: Animation not found: nope."
+      ],
+      "4.4": [
+        "ERROR: Animation not found: \"nope\".",
+        "ERROR: Animation not found: nope."
+      ],
+      "4.6": [
+        "ERROR: Animation not found: \"nope\".",
+        "ERROR: Animation not found: nope."
+      ],
+      "4.7": [
+        "ERROR: Animation not found: \"nope\".",
+        "ERROR: Animation not found: nope."
+      ],
+      "4.8": [
+        "ERROR: Animation not found: \"nope\".",
+        "ERROR: Animation not found: nope."
+      ]
+    },
+    "tween-bad-property": {
+      "4.2": [
+        "ERROR: The tweened property \"nope\" does not exist in object \"@X@N:<Node2D#N>\".",
+        "ERROR: Tween (bound to /root/Main): started with no Tweeners."
+      ],
+      "4.4": [
+        "ERROR: The tweened property \"nope\" does not exist in object \"@X@N:<Node2D#N>\".",
+        "ERROR: Tween (bound to /root/Main): started with no Tweeners."
+      ],
+      "4.6": [
+        "ERROR: The tweened property \"nope\" does not exist in object \"@X@N:<Node2D#N>\".",
+        "ERROR: Tween (bound to /root/Main): started with no Tweeners."
+      ],
+      "4.7": [
+        "ERROR: The tweened property \"nope\" does not exist in object \"@X@N:<Node2D#N>\".",
+        "ERROR: Tween (bound to /root/Main): started with no Tweeners."
+      ],
+      "4.8": [
+        "ERROR: The tweened property \"nope\" does not exist in object \"@X@N:<Node2D#N>\".",
+        "ERROR: Tween (bound to /root/Main): started with no Tweeners."
+      ]
+    },
+    "connect-missing-signal": {
+      "4.2": [
+        "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'."
+      ],
+      "4.4": [
+        "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'."
+      ],
+      "4.6": [
+        "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'."
+      ],
+      "4.7": [
+        "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'."
+      ],
+      "4.8": [
+        "ERROR: In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'."
+      ]
+    },
+    "connect-twice": {
+      "4.2": [
+        "ERROR: Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object."
+      ],
+      "4.4": [
+        "ERROR: Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object."
+      ],
+      "4.6": [
+        "ERROR: Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object."
+      ],
+      "4.7": [
+        "ERROR: Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object."
+      ],
+      "4.8": [
+        "ERROR: Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object."
+      ]
+    },
+    "signal-arity-fewer": {
+      "4.2": [
+        "ERROR: Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 arguments, but called with 1."
+      ],
+      "4.4": [
+        "ERROR: Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 arguments, but called with 1."
+      ],
+      "4.6": [
+        "ERROR: Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ],
+      "4.7": [
+        "ERROR: Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ],
+      "4.8": [
+        "ERROR: Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ]
+    },
+    "signal-arity-more": {
+      "4.2": [
+        "ERROR: Error calling from signal 'timeout' to callable: 'Node(case.gd)::_h': Method expected 2 arguments, but called with 0."
+      ],
+      "4.4": [
+        "ERROR: Error calling from signal 'timeout' to callable: 'Node(case.gd)::_h': Method expected 2 arguments, but called with 0."
+      ],
+      "4.6": [
+        "ERROR: Error calling from signal 'timeout' to callable: 'Node(case.gd)::_h': Method expected 2 argument(s), but called with 0."
+      ],
+      "4.7": [
+        "ERROR: Error calling from signal 'timeout' to callable: 'Node(case.gd)::_h': Method expected 2 argument(s), but called with 0."
+      ],
+      "4.8": [
+        "ERROR: Error calling from signal 'timeout' to callable: 'Node(case.gd)::_h': Method expected 2 argument(s), but called with 0."
+      ]
+    },
+    "custom-signal-arity": {
+      "4.2": [
+        "ERROR: Error calling from signal 'hit' to callable: 'Node(case.gd)::_h': Method expected 0 arguments, but called with 1."
+      ],
+      "4.4": [
+        "ERROR: Error calling from signal 'hit' to callable: 'Node(case.gd)::_h': Method expected 0 arguments, but called with 1."
+      ],
+      "4.6": [
+        "ERROR: Error calling from signal 'hit' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ],
+      "4.7": [
+        "ERROR: Error calling from signal 'hit' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ],
+      "4.8": [
+        "ERROR: Error calling from signal 'hit' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1."
+      ]
+    },
+    "emit-too-few": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "emit-missing-signal": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "flush-monitoring": {
+      "4.2": [
+        "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false).",
+        "ERROR: Can't change this state while flushing queries. Use call_deferred() or set_deferred() to change monitoring state instead."
+      ],
+      "4.4": [
+        "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false).",
+        "ERROR: Can't change this state while flushing queries. Use call_deferred() or set_deferred() to change monitoring state instead."
+      ],
+      "4.6": [
+        "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false).",
+        "ERROR: Can't change this state while flushing queries. Use call_deferred() or set_deferred() to change monitoring state instead."
+      ],
+      "4.7": [
+        "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false).",
+        "ERROR: Can't change this state while flushing queries. Use call_deferred() or set_deferred() to change monitoring state instead."
+      ],
+      "4.8": [
+        "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false).",
+        "ERROR: Can't change this state while flushing queries. Use call_deferred() or set_deferred() to change monitoring state instead."
+      ]
+    },
+    "godot3-scene-change": {
+      "4.2": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'change_scene' in base 'SceneTree (probe.gd)'."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'change_scene' in base 'SceneTree (probe.gd)'."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'change_scene' in base 'SceneTree (probe.gd)'."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'change_scene' in base 'SceneTree (probe.gd)'."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'change_scene' in base 'SceneTree (probe.gd)'."
+      ]
+    },
+    "load-missing": {
+      "4.2": [
+        "ERROR: Resource file not found: res://nope.png (expected type: )"
+      ],
+      "4.4": [
+        "ERROR: Resource file not found: res://nope.png (expected type: )"
+      ],
+      "4.6": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)"
+      ],
+      "4.7": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)"
+      ],
+      "4.8": [
+        "ERROR: Resource file not found: res://nope.png (expected type: unknown)"
+      ]
+    },
+    "load-not-imported": {
+      "4.2": [
+        "ERROR: No loader found for resource: res://pic.png (expected type: )"
+      ],
+      "4.4": [
+        "ERROR: No loader found for resource: res://pic.png (expected type: )"
+      ],
+      "4.6": [
+        "ERROR: No loader found for resource: res://pic.png (expected type: unknown)"
+      ],
+      "4.7": [
+        "ERROR: No loader found for resource: res://pic.png (expected type: unknown)"
+      ],
+      "4.8": [
+        "ERROR: No loader found for resource: res://pic.png (expected type: unknown)"
+      ]
+    },
+    "godot3-static": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Static function \"get_ticks_msec()\" not found in base \"GDScriptNativeClass\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Static function \"get_ticks_msec()\" not found in base \"GDScriptNativeClass\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Static function \"get_ticks_msec()\" not found in base \"GDScriptNativeClass\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Static function \"get_ticks_msec()\" not found in base \"GDScriptNativeClass\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Static function \"get_ticks_msec()\" not found in base \"GDScriptNativeClass\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "convert-argument": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"distance_to()\" function: argument 1 should be \"Vector2\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"distance_to()\" function: argument 1 should be \"Vector2\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"distance_to()\" function: argument 1 should be \"Vector2\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"distance_to()\" function: argument 1 should be \"Vector2\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"distance_to()\" function: argument 1 should be \"Vector2\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "argument-count-static": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Too few arguments for \"g()\" call. Expected at least 1 but received 0.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Too few arguments for \"g()\" call. Expected at least 1 but received 0.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Too few arguments for \"g()\" call. Expected at least 1 but received 0.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Too few arguments for \"g()\" call. Expected at least 1 but received 0.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Too few arguments for \"g()\" call. Expected at least 1 but received 0.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "preload-missing": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Preload file \"res://nope.png\" does not exist.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Preload file \"res://nope.png\" does not exist.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Preload file \"res://nope.png\" does not exist.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Preload file \"res://nope.png\" does not exist.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Preload file \"res://nope.png\" does not exist.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-indent-mixed": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-unindent": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unindent doesn't match the previous indentation level.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unindent doesn't match the previous indentation level.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Unindent doesn't match the previous indentation level.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Unindent doesn't match the previous indentation level.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Unindent doesn't match the previous indentation level.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-no-block": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected indented block after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected indented block after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Expected indented block after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Expected indented block after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Expected indented block after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-no-colon": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after function declaration.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Indent\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Indent\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Indent\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-if-no-colon": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after \"if\" condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after \"if\" condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after \"if\" condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after \"if\" condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Expected \":\" after \"if\" condition, found \"Newline\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-class-body": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Identifier\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"print\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"print\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"print\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"print\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-statement-top": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Identifier\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"x\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"x\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"x\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"x\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-export-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Identifier\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"export\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The \"export\" keyword was removed in Godot 4. Use an export annotation (\"@export\", \"@export_range\", etc.) instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The \"export\" keyword was removed in Godot 4. Use an export annotation (\"@export\", \"@export_range\", etc.) instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The \"export\" keyword was removed in Godot 4. Use an export annotation (\"@export\", \"@export_range\", etc.) instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-onready-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Identifier\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"onready\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The \"onready\" keyword was removed in Godot 4. Use the \"@onready\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The \"onready\" keyword was removed in Godot 4. Use the \"@onready\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The \"onready\" keyword was removed in Godot 4. Use the \"@onready\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-tool-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Unexpected \"Identifier\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Unexpected identifier \"tool\" in class body.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The \"tool\" keyword was removed in Godot 4. Use the \"@tool\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The \"tool\" keyword was removed in Godot 4. Use the \"@tool\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The \"tool\" keyword was removed in Godot 4. Use the \"@tool\" annotation instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-yield": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: \"yield\" was removed in Godot 4. Use \"await\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: \"yield\" was removed in Godot 4. Use \"await\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: \"yield\" was removed in Godot 4. Use \"await\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: \"yield\" was removed in Godot 4. Use \"await\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: \"yield\" was removed in Godot 4. Use \"await\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-setget-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected end of statement after variable declaration, found \"Identifier\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected end of statement after variable declaration, found \"Identifier\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Expected end of statement after variable declaration, found \"Identifier\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Expected end of statement after variable declaration, found \"Identifier\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Expected end of statement after variable declaration, found \"Identifier\" instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-connect-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 2 should be \"Callable\" but is \"res://case.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 3 should be \"int\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 2 should be \"Callable\" but is \"res://case.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 3 should be \"int\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 2 should be \"Callable\" but is \"res://case.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 3 should be \"int\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 2 should be \"Callable\" but is \"res://case.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 3 should be \"int\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 2 should be \"Callable\" but is \"res://case.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot pass a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Invalid argument for \"connect()\" function: argument 3 should be \"int\" but is \"String\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-const-assign": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a new value to a constant.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a new value to a constant.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a new value to a constant.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a new value to a constant.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a new value to a constant.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-undeclared": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Identifier \"nope\" not declared in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Identifier \"nope\" not declared in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Identifier \"nope\" not declared in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Identifier \"nope\" not declared in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Identifier \"nope\" not declared in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-unknown-type": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Could not find type \"Nope\" in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Could not find type \"Nope\" in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Could not find type \"Nope\" in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Could not find type \"Nope\" in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Could not find type \"Nope\" in the current scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-type-assign": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type String to variable \"x\" with specified type int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type String to variable \"x\" with specified type int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type String to variable \"x\" with specified type int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type String to variable \"x\" with specified type int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type \"String\" as \"int\".",
+        "SCRIPT ERROR: Parse Error: Cannot assign a value of type String to variable \"x\" with specified type int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-return-void": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: A void function cannot return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: A void function cannot return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: A void function cannot return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: A void function cannot return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: A void function cannot return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-return-missing": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Not all code paths return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Not all code paths return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Not all code paths return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Not all code paths return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Not all code paths return a value.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-duplicate-var": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: There is already a variable named \"a\" declared in this scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: There is already a variable named \"a\" declared in this scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: There is already a variable named \"a\" declared in this scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: There is already a variable named \"a\" declared in this scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: There is already a variable named \"a\" declared in this scope.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-duplicate-func": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Function \"f\" has the same name as a previously declared function.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Function \"f\" has the same name as a previously declared function.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Function \"f\" has the same name as a previously declared function.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Function \"f\" has the same name as a previously declared function.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Function \"f\" has the same name as a previously declared function.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-non-static": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"g()\" from static function \"f()\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"g()\" from the static function \"f()\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"g()\" from the static function \"f()\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"g()\" from the static function \"f()\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"g()\" from the static function \"f()\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-class-instance": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"get_name()\" on the class \"Node\" directly. Make an instance instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"get_name()\" on the class \"Node\" directly. Make an instance instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"get_name()\" on the class \"Node\" directly. Make an instance instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"get_name()\" on the class \"Node\" directly. Make an instance instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot call non-static function \"get_name()\" on the class \"Node\" directly. Make an instance instead.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-unclosed": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected closing \")\" after call arguments.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected closing \")\" after call arguments.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Expected closing \")\" after call arguments.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Expected closing \")\" after call arguments.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Expected closing \")\" after call arguments.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-ternary-old": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Expected \"else\" after ternary operator condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Expected \"else\" after ternary operator condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Expected \"else\" after ternary operator condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Expected \"else\" after ternary operator condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Expected \"else\" after ternary operator condition.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-str-int": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Invalid operands to operator +, String and int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Invalid operands to operator +, String and int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Invalid operands to operator +, String and int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Invalid operands to operator +, String and int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Invalid operands to operator +, String and int.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-base-class": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Could not find base class \"KinematicBody2D\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Could not find base class \"KinematicBody2D\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Could not find base class \"KinematicBody2D\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Could not find base class \"KinematicBody2D\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Could not find base class \"KinematicBody2D\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-function-self": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Function \"nope_function()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Function \"nope_function()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Function \"nope_function()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Function \"nope_function()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Function \"nope_function()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-function-wrong-class": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Function \"move_and_slide()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Function \"move_and_slide()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Function \"move_and_slide()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Function \"move_and_slide()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Function \"move_and_slide()\" not found in base self.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-function-builtin": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot find constant \"nope_static\" on base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Function \"nope_static()\" not found in base Vector2.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_static\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Function \"nope_static()\" not found in base Vector2.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_static\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Function \"nope_static()\" not found in base Vector2.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_static\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Function \"nope_static()\" not found in base Vector2.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_static\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Function \"nope_static()\" not found in base Vector2.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-function-script": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Static function \"nope()\" not found in base \"res://case.gd\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Static function \"nope()\" not found in base \"res://case.gd\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Static function \"nope()\" not found in base \"res://case.gd\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Static function \"nope()\" not found in base \"res://case.gd\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Static function \"nope()\" not found in base \"res://case.gd\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-member": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot find property \"nope_member\" on base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "SCRIPT ERROR: Parse Error: Cannot find member \"nope_member\" in base \"Vector2\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-infer": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"x\" variable because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"x\" variable because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"x\" variable because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"x\" variable because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"x\" variable because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-signature": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"_ready() -> void\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"_ready() -> void\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"_ready() -> void\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"_ready() -> void\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The function signature doesn't match the parent. Parent signature is \"_ready() -> void\".",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-node-default": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: The default value is using \"$\" which won't return nodes in the scene tree before \"_ready()\" is called. Use the \"@onready\" annotation to solve this. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: The default value is using \"$\" which won't return nodes in the scene tree before \"_ready()\" is called. Use the \"@onready\" annotation to solve this. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The default value uses \"$\" which won't return nodes in the scene tree before \"_ready()\" is called. Use the \"@onready\" annotation to solve this. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The default value uses \"$\" which won't return nodes in the scene tree before \"_ready()\" is called. Use the \"@onready\" annotation to solve this. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The default value uses \"$\" which won't return nodes in the scene tree before \"_ready()\" is called. Use the \"@onready\" annotation to solve this. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-onready-export": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: \"@onready\" will set the default value after \"@export\" takes effect and will override it. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: \"@onready\" will set the default value after \"@export\" takes effect and will override it. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: \"@onready\" will set the default value after \"@export\" takes effect and will override it. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: \"@onready\" will set the default value after \"@export\" takes effect and will override it. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: \"@onready\" will set the default value after \"@export\" takes effect and will override it. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-member-redefined": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: Member \"position\" redefined (original in native class 'Node2D')",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: Member \"position\" redefined (original in native class 'Node2D')",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: Member \"position\" redefined (original in native class 'Node2D')",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: Member \"position\" redefined (original in native class 'Node2D')",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: Member \"position\" redefined (original in native class 'Node2D')",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-member-inherited": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: The member \"speed\" already exists in parent class res://case.gd.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: The member \"speed\" already exists in parent class res://case.gd.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The member \"speed\" already exists in parent class res://case.gd.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The member \"speed\" already exists in parent class res://case.gd.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The member \"speed\" already exists in parent class res://case.gd.",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "parse-native-override": {
+      "4.2": [
+        "SCRIPT ERROR: Parse Error: The method \"get_name()\" overrides a method from native class \"Node\". This won't be called by the engine and may not work as expected. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.4": [
+        "SCRIPT ERROR: Parse Error: The method \"get_name()\" overrides a method from native class \"Node\". This won't be called by the engine and may not work as expected. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.6": [
+        "SCRIPT ERROR: Parse Error: The method \"get_name()\" overrides a method from native class \"Node\". This won't be called by the engine and may not work as expected. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.7": [
+        "SCRIPT ERROR: Parse Error: The method \"get_name()\" overrides a method from native class \"Node\". This won't be called by the engine and may not work as expected. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ],
+      "4.8": [
+        "SCRIPT ERROR: Parse Error: The method \"get_name()\" overrides a method from native class \"Node\". This won't be called by the engine and may not work as expected. (Warning treated as error.)",
+        "ERROR: Failed to load script \"res://case.gd\" with error \"Parse error\"."
+      ]
+    },
+    "scene-parent-missing": {
+      "4.2": [
+        "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'."
+      ],
+      "4.4": [
+        "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'."
+      ],
+      "4.6": [
+        "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'."
+      ],
+      "4.7": [
+        "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'."
+      ],
+      "4.8": [
+        "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'."
+      ]
+    },
+    "scene-class-missing": {
+      "4.2": [
+        "ERROR: Cannot get class 'NoSuchClass'.",
+        "WARNING: Node Root of type NoSuchClass cannot be created. A placeholder will be created instead."
+      ],
+      "4.4": [
+        "ERROR: Cannot get class 'NoSuchClass'.",
+        "WARNING: Node Root of type NoSuchClass cannot be created. A placeholder will be created instead."
+      ],
+      "4.6": [
+        "ERROR: Cannot get class 'NoSuchClass'.",
+        "WARNING: Node Root of type NoSuchClass cannot be created. A placeholder will be created instead."
+      ],
+      "4.7": [
+        "ERROR: Cannot get class 'NoSuchClass'.",
+        "WARNING: Node Root of type NoSuchClass cannot be created. A placeholder will be created instead."
+      ],
+      "4.8": [
+        "ERROR: Cannot get class 'NoSuchClass'.",
+        "WARNING: Node Root of type NoSuchClass cannot be created. A placeholder will be created instead."
+      ]
+    },
+    "warn-unused-var": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "warn-shadow": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "warn-int-div": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "warn-unreachable": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "warn-standalone": {
+      "4.2": [],
+      "4.4": [],
+      "4.6": [],
+      "4.7": [],
+      "4.8": []
+    },
+    "exit": {
+      "4.2": [
+        "ERROR: 1 RID allocations of type 'P11GodotArea2D' were leaked at exit.",
+        "WARNING: 9 RIDs of type \"CanvasItem\" were leaked.",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "ERROR: Resources still in use at exit (run with --verbose for details)."
+      ],
+      "4.4": [
+        "ERROR: 1 RID allocations of type 'P11GodotArea2D' were leaked at exit.",
+        "WARNING: 9 RIDs of type \"CanvasItem\" were leaked.",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "ERROR: 2 resources still in use at exit (run with --verbose for details)."
+      ],
+      "4.6": [
+        "WARNING: 9 RIDs of type \"CanvasItem\" were leaked.",
+        "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
+        "ERROR: 1 resources still in use at exit (run with --verbose for details).",
+        "ERROR: 1 RID allocations of type 'P11GodotArea2D' were leaked at exit."
+      ],
+      "4.7": [
+        "WARNING: 9 RIDs of type \"CanvasItem\" were leaked.",
+        "WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "ERROR: 1 resources still in use at exit (run with --verbose for details).",
+        "ERROR: 1 RID allocations of type 'P11GodotArea2D' were leaked at exit."
+      ],
+      "4.8": [
+        "WARNING: 9 RIDs of type \"CanvasItem\" were leaked.",
+        "WARNING: 25 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+        "ERROR: 1 RID allocations of type 'P11GodotArea2D' were leaked at exit."
+      ]
+    }
+  }
+}

@@ -42,6 +42,7 @@ Commands:
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
   explain <ID>      Why a rule exists, with an example and its fix
+  explain "<text>"  What a message from Godot means, and what to change (or --log <file>, or - for standard input)
   lookup <name>     Does this class, member, annotation or function exist? Since when?
   facts             Which Godot versions the facts cover
   version [path]    The project's Godot version, the Godot binaries found, and how they match
@@ -83,6 +84,7 @@ Options for scan and fix:
   --workspace <dir> init: where the agent files go (default: the git repository, else the project)
   --host <name>     hook: claude or cursor (default: told apart from the JSON)
   --list            mcp: print the tools and exit
+  --log <file>      explain: read a log, or messages saved from Godot's output (- reads standard input)
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
   --preview         scan: also show the diff of the safe fixes
@@ -92,7 +94,7 @@ Options for scan and fix:
 Exit codes:
   0  It ran. For scan, nothing reached --fail-on.
   1  scan: a finding at --fail-on or worse. check: an engine error. probe: a node that runs differently.
-     lookup: a name it does not know.
+     lookup: a name it does not know. explain: a text with no message of Godot's that it knows.
   2  It could not run, or it refused: a bad option, no project, a fix that would overwrite uncommitted
      work, an engine that crashed or ran out of time.
 
