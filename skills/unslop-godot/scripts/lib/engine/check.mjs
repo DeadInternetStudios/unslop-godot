@@ -12,7 +12,7 @@ import { Resolver } from '../analysis/resolver.mjs';
 import { Facts } from '../facts.mjs';
 import { strictEntries } from './override.mjs';
 import { askEngine } from './oracle.mjs';
-import { classifyMessage, knownAt, linesAfter } from './messages.mjs';
+import { classifyMessage, knownAt, mayNameLineEarly } from './messages.mjs';
 
 /** The project's own scripts, scenes and resources, as paths relative to the project. */
 export function filesToCheck(project, { only = null } = {}) {
@@ -24,14 +24,22 @@ export function filesToCheck(project, { only = null } = {}) {
   return { files: chosen, scripts: chosen.filter((f) => f.endsWith('.gd')).length, scenes: chosen.filter((f) => !f.endsWith('.gd')).length, unknown: keep ? [...keep].filter((f) => !all.includes(f)) : [] };
 }
 
-/** Scan findings on a file and line, to say that the engine and the scan agree. */
-function explainers(scan) {
+/**
+ * Scan findings on a file and line, to say that the engine and the scan agree. A message that
+ * `early` names the line before the fault (indentation, on Godot 4.4 and 4.6) also takes the rule's
+ * findings on the lines down to the next one with code, which `nextCode(file, line)` gives.
+ */
+function explainers(scan, nextCode) {
   const byLine = new Map();
   for (const f of scan?.findings ?? []) {
     const key = `${f.file}:${f.line}`;
     (byLine.get(key) ?? byLine.set(key, []).get(key)).push(f.id);
   }
-  return (file, line, after = 0) => [...new Set(Array.from({ length: after + 1 }, (_, i) => byLine.get(`${file}:${line + i}`) ?? []).flat())];
+  return (file, line, { early = false, rule = null } = {}) => {
+    const ids = [...(byLine.get(`${file}:${line}`) ?? [])];
+    if (early && rule) for (let at = line + 1; at <= nextCode(file, line); at++) ids.push(...(byLine.get(`${file}:${at}`) ?? []).filter((id) => id === rule));
+    return [...new Set(ids)];
+  };
 }
 
 /**
@@ -93,7 +101,16 @@ export async function checkProject(project, options) {
   else if (asked.timedOut) result.notes.push(`The engine did not finish in ${Math.round(timeoutMs / 1000)} seconds (${result.checked} of ${want.files.length} files were loaded). Raise it with --timeout.`);
   else if (!asked.finished && !asked.refused) result.notes.push(`The engine stopped before it loaded every file (${result.checked} of ${want.files.length}).`);
 
-  const linked = explainers(scan);
+  // the next line below `line` that has code in it: the engine counts a blank line or a comment as part of the line before
+  const nextCode = (file, line) => {
+    const script = project.scripts.get(`res://${file}`);
+    if (!script) return line + 1;
+    const last = script.lineStarts.length;
+    let at = line + 1;
+    while (at < last && /^\s*(?:#.*)?$/.test(script.lineText(at))) at++;
+    return Math.min(at, Math.max(last, line + 1));
+  };
+  const linked = explainers(scan, nextCode);
   const linkedWithoutLine = linelessExplainers(scan);
   const binaryIdx = relation === 'older' ? Facts.load({ target: binary.version }).index : null;
   const facts = project.facts;
@@ -111,7 +128,7 @@ export async function checkProject(project, options) {
       result.suppressed.push({ file: e.file, line: e.line ?? null, message: e.message, reason: `${name} exists in Godot ${target} but not in the older binary (${binary.version})` });
       return;
     }
-    const explainedBy = e.line ? linked(e.file, e.line, linesAfter(e.message)) : linkedWithoutLine(e.file, e.message);
+    const explainedBy = e.line ? linked(e.file, e.line, { early: mayNameLineEarly(e.message), rule }) : linkedWithoutLine(e.file, e.message);
     result.findings.push({ source: 'engine', level, file: e.file, line: e.line ?? null, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
   };
   for (const e of asked.errors ?? []) keep('error', e);

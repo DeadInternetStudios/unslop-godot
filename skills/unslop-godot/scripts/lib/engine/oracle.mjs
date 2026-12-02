@@ -22,24 +22,26 @@ import { mergeOverride } from './override.mjs';
 
 // Loads every file listed in the manifest so the engine parses and analyzes it. With `--deep`
 // a scene is also built (its scripts' `_init` run) and freed at once, never added to the tree,
-// so no `_ready` runs.
+// so no `_ready` runs. The markers go to the error stream, where the engine's own messages go,
+// so a message is read in the order it was printed. The two streams of a pipe arrive in any
+// order, and a message was once credited to the file after the one it was about.
 const CHECK_SCRIPT = `extends SceneTree
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var paths := FileAccess.get_file_as_string(args[0]).split("\\n", false)
 	var deep := args.has("--deep")
 	for p in paths:
-		print("@@UNSLOP_FILE@@ ", p)
+		printerr("@@UNSLOP_FILE@@ ", p)
 		var res = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE)
 		if res == null:
-			print("@@UNSLOP_UNLOADED@@ ", p)
+			printerr("@@UNSLOP_UNLOADED@@ ", p)
 		elif deep and res is PackedScene:
 			var node = res.instantiate()
 			if node == null:
-				print("@@UNSLOP_UNBUILT@@ ", p)
+				printerr("@@UNSLOP_UNBUILT@@ ", p)
 			else:
 				node.free()
-	print("@@UNSLOP_DONE@@")
+	printerr("@@UNSLOP_DONE@@")
 	quit()
 `;
 

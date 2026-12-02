@@ -68,6 +68,10 @@ test('an engine message maps to the rule that explains it', () => {
   assert.equal(inBody('Function "get_global_position()" not found in base Node2D.'), null, 'the facts have it, so the engine and the facts disagree and no rule is blamed');
   assert.equal(rule('Function "move_and_slide_with_snap()" not found in base self.'), 'V003');
   assert.equal(rule('Resource file not found: res://missing.png (expected type: Texture2D)'), 'F002');
+  assert.equal(rule('The default value is using "$" which won\'t return nodes in the scene tree before "_ready()" is called. Use the "@onready" annotation to solve this.'), 'T003', '4.2 and 4.4 say "is using"');
+  assert.equal(rule('The default value uses "$" which won\'t return nodes in the scene tree before "_ready()" is called. Use the "@onready" annotation to solve this.'), 'T003', '4.6 and later say "uses"');
+  assert.equal(rule('Static function "frobnicate()" not found in base "GDScriptNativeClass".'), 'A001', 'the base class is in quotes');
+  assert.equal(rule('Static function "frobnicate()" not found in base "res://base.gd".'), 'A001');
   assert.equal(rule('something the table has never heard of'), null);
 });
 
@@ -208,6 +212,35 @@ test('an indentation error the engine puts on the line before is still tied to t
   assert.deepEqual(far.findings[0].explainedBy, [], 'two lines early is not the scan\'s line');
   const other = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say('Expected end of statement after expression, found "Identifier" instead.', 5)) });
   assert.deepEqual(other.findings[0].explainedBy, [], 'another message on the line before is a different fault');
+});
+
+test('an indentation error named before a blank line or a comment is tied to the scan\'s T013 on the next line with code', async () => {
+  const root = project({ 'a.gd': 'extends Node\n\n\nfunc _ready() -> void:\n\tvar x := 1\n\n\t# note\n    var y := 2\n\tvar z := 3\n' });
+  const p = openProject(root);
+  const scan = scanProject(p);
+  assert.deepEqual(scan.findings.map((f) => `${f.id}:${f.line}`), ['T013:8']);
+  const say = (message, line) => `@@UNSLOP_FILE@@ res://a.gd\nSCRIPT ERROR: Parse Error: ${message}\n          at: GDScript::reload (res://a.gd:${line})\n@@UNSLOP_UNLOADED@@ res://a.gd\n@@UNSLOP_DONE@@\n`;
+  const mixed = 'Mixed use of tabs and spaces for indentation.';
+  for (const line of [5, 6, 7, 8]) {
+    const check = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say(mixed, line)) });
+    assert.deepEqual(check.findings[0].explainedBy, ['T013'], `engine line ${line}`);
+  }
+  for (const line of [4, 9]) {
+    const check = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(say(mixed, line)) });
+    assert.deepEqual(check.findings[0].explainedBy, [], `engine line ${line} is not on the way to the fault`);
+  }
+});
+
+test('an indentation message that is early takes the indentation finding below it and no other finding', async () => {
+  const root = project({ 'a.gd': 'extends Node2D\n\n\nfunc _process(_delta: float) -> void:\n\tposition.x += 2\n    var k = KinematicBody2D.new()\n' });
+  const p = openProject(root);
+  const scan = scanProject(p);
+  const ids = (line) => scan.findings.filter((f) => f.line === line).map((f) => f.id).sort();
+  assert.deepEqual(ids(5), ['D001'], 'a finding of another rule on the line the engine names');
+  assert.deepEqual(ids(6), ['T013', 'V001'], 'the indentation finding on the next line, with another rule\'s finding beside it');
+  const out = '@@UNSLOP_FILE@@ res://a.gd\nSCRIPT ERROR: Parse Error: Used space character for indentation instead of tab as used before in the file.\n          at: GDScript::reload (res://a.gd:5)\n@@UNSLOP_UNLOADED@@ res://a.gd\n@@UNSLOP_DONE@@\n';
+  const check = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(out) });
+  assert.deepEqual(check.findings[0].explainedBy.sort(), ['D001', 'T013'], 'V001 on the next line is not what the message is about');
 });
 
 test('an error only the engine saw is kept, and the scan\'s errors the engine did not mention are listed apart', async () => {

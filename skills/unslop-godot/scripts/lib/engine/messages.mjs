@@ -16,7 +16,7 @@ import { getRule } from '../rules/registry.mjs';
 const GODOT3_RULE = { class: 'V001', builtin_type: 'V001', function: 'V003', property: 'V004', enum: 'V006', color: 'V006', signal: 'V003' };
 
 // Each row: the message, the rule it points at, or the name it is about.
-const PATTERNS = [
+export const PATTERNS = [
   { re: /^Cannot infer the type of "[^"]+" (?:variable|constant)/, rule: 'T001' },
   { re: /^The (?:variable|constant|parameter) type is being inferred from a Variant value/, rule: 'T001' },
   { re: /^Mixed use of tabs and spaces for indentation/, rule: 'T013' },
@@ -24,15 +24,15 @@ const PATTERNS = [
   { re: /^The function signature doesn't match the parent/, rule: 'T012' },
   { re: /^Too (?:many|few) arguments for "move_and_slide\(\)"/, rule: 'V005' },
   { re: /^Too (?:many|few) arguments for "[^"]+\(\)" call/, rule: 'A002' },
-  { re: /^The default value is using "[^"]*" which won't return nodes in the scene tree before "_ready\(\)" is called/, rule: 'T003' },
+  { re: /^The default value (?:is using|uses) "[^"]*" which won't return nodes in the scene tree before "_ready\(\)" is called/, rule: 'T003' },
   { re: /^"@onready" will set the default value after "@export" takes effect/, rule: 'T004' },
   { re: /^Member "[^"]+" redefined \(original in native class/, rule: 'T009' },
   { re: /^The member "[^"]+" already exists in parent class/, rule: 'T009' },
   { re: /^The method "[^"]+\(\)" overrides a method from native class/, rule: 'T019' },
   { re: /^Identifier "(\w+)" not declared in the current scope/, name: 1 },
-  { re: /^Identifier not found: (\w+)/, name: 1 },
-  { re: /^Function "(\w+)\(\)" not found in base (\w+(?:\.\w+)*)/, name: 1, base: 2 },
-  { re: /^Static function "(\w+)\(\)" not found in base (\w+(?:\.\w+)*)/, name: 1, base: 2 },
+  { re: /^(?:Compile Error: )?Identifier not found: (\w+)/, name: 1 },
+  { re: /^Function "(\w+)\(\)" not found in base "?(\w+(?:\.\w+)*)/, name: 1, base: 2 },
+  { re: /^Static function "(\w+)\(\)" not found in base "?(\w+(?:\.\w+)*)/, name: 1, base: 2 },
   { re: /^Cannot find (?:member|property) "(\w+)" in base "?(\w+(?:\.\w+)*)/, name: 1, base: 2 },
   { re: /^Could not find type "(\w+)" in the current scope/, name: 1, type: true },
   { re: /^Could not find base class "(\w+)"/, name: 1, type: true },
@@ -44,15 +44,17 @@ const PATTERNS = [
   { re: /^The InputMap action ".*" doesn't exist/, rule: 'R002' },
 ];
 
-/**
- * How many lines after the one the engine names the fault can be on. Godot 4.4.1 and 4.6.3 tell a line
- * indented with spaces in a file that uses tabs at the end of the line before it; 4.2.2, 4.7.2 and
- * 4.8-rc1 tell it on the line itself.
- */
-const LINES_AFTER = [{ re: /^Used (?:space|tab) character for indentation instead of (?:tab|space) as used before in the file/, after: 1 }];
+// Godot 4.4 and 4.6 tell an indentation fault at the end of the line before it (the last line with
+// code before the faulty one, so a blank line or a comment between them makes the gap bigger).
+// 4.2, 4.7 and 4.8 tell it on the faulty line (tools/engine-messages.mjs, docs/phase0.md section 3g).
+const NAMED_EARLY = [
+  /^Mixed use of tabs and spaces for indentation/,
+  /^Used (?:space|tab) character for indentation instead of (?:tab|space) as used before in the file/,
+];
 
-export function linesAfter(message) {
-  return LINES_AFTER.find((row) => row.re.test(message))?.after ?? 0;
+/** Can the engine have named a line before the one at fault for this message? */
+export function mayNameLineEarly(message) {
+  return NAMED_EARLY.some((re) => re.test(message));
 }
 
 /** The rule for a name the engine did not know, judged by the facts for the project's version. */
