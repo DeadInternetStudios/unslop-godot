@@ -15,6 +15,7 @@ const compare = await lib('engine/probe-compare.mjs');
 const probe = await lib('engine/probe.mjs');
 const { openProject } = await lib('project/project.mjs');
 const { resetEngineHealth } = await lib('engine/oracle.mjs');
+const { invocation } = await lib('cli/context.mjs');
 for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key];
 
 const LAB = join(FIXTURES, 'probe', 'lab');
@@ -773,7 +774,7 @@ test('the first probe in a project says once that it keeps a note, and not when 
     assert.equal(json.err, '', 'a document on standard output is not followed by a note on standard error');
     rmSync(join(t.project, '.unslop'), { recursive: true, force: true });
     const first = await runCli(['probe', t.project, '--binary', t.engine.path, '--no-color']);
-    assert.match(first.err, /^Kept a note of this run in \.unslop\/state\.json \(git ignores it\), so `.* report` can say what a fix changed\. UNSLOP_NO_STATE=1 stops it\.\n$/);
+    assert.equal(first.err, `Kept a note of this run in .unslop/state.json (git ignores it), so \`${invocation()} report ${t.project}\` can say what a fix changed. UNSLOP_NO_STATE=1 stops it.\n`);
     assert.equal((await runCli(['probe', t.project, '--binary', t.engine.path, '--no-color'])).err, '', 'the file is there now');
   } finally {
     t.cleanup();

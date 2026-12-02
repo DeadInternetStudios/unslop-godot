@@ -118,7 +118,12 @@ export function tokenize(src) {
       if (triple) {
         if (cc === quoteCode && src.startsWith(quote.repeat(3), p)) { p += 3; terminated = true; break; }
       } else if (cc === quoteCode) { p++; terminated = true; break; }
-      else if (cc === LF) break;
+    }
+    // The engine lets a string with one quote run over a line end to its closing quote, so that is one token here.
+    // A string that is never closed ends with its line, so one missing quote does not swallow the rest of the file.
+    if (!terminated && !triple) {
+      const eol = src.indexOf('\n', open);
+      p = eol === -1 ? n : eol;
     }
     if (p > n) p = n;
     return { end: p, terminated, triple, quote };
@@ -239,6 +244,7 @@ export function tokenize(src) {
     }
     if (quoteCode) {
       const { end, terminated, triple, quote } = readQuoted(strOpen, quoteCode);
+      if (!terminated) errors.push({ line, message: 'unterminated string' });
       const tok = push('str', src.slice(pos, end), pos, end, { prefix: strPrefix, quote, triple, ok: terminated });
       tok.content = src.slice(strOpen + (triple ? 3 : 1), terminated ? end - (triple ? 3 : 1) : end);
       hasTokens = true;

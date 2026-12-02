@@ -30,7 +30,7 @@ The report ends with the totals for the whole project:
 
 ```
 unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 749 ms
-18 fixes are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run previews the change.
+18 fixes are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena previews the change.
 32 more need a look first. The fix line under each says what to change.
 14 need you to decide. The fix line has the steps.
 ```
@@ -93,8 +93,8 @@ By default `fix` makes only the 18 fixes that are safe on their own. `--tier rev
 
 ```
 Fixed 37 findings in 17 files.
-Undo: `node skills/unslop-godot/scripts/unslop.mjs restore 2026-12-02T00-54-54-251Z`.
-15 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs to see them.
+Undo: `node skills/unslop-godot/scripts/unslop.mjs restore 2026-12-02T00-54-54-251Z /tmp/slop-arena`.
+15 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs scan /tmp/slop-arena to see them.
 ```
 
 That is 37 findings and the list has 36 to fix. Nobody planted the extra one: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.

@@ -68,12 +68,21 @@
 | `shaders` | number | Shaders read. |
 | `csharp` | number | C# files of the project's own (not in `addons/`, `bin/` or `obj/`). The scan does not read them. |
 | `gdextension` | number | GDExtension files of the project's own. The scan does not read them. |
+| `unreadable` | array | Scripts the parser could not read in full. What it cannot read, no rule sees, so a clean scan of these covers less. A script in Godot 3 syntax is one: Godot 4 cannot read it either. |
 | `rules` | number | Rules that ran. |
 | `ms` | number | The time the scan took. |
 | `excluded` | number | Files left out by `.unslop.toml`. |
 | `hidden` | number | Findings left out by `--min-confidence`. |
 | `min_confidence` | string or null | The level `--min-confidence` set. |
 | `config` | object or null | The `.unslop.toml` the scan read. |
+
+### stats unreadable
+
+| Field | Type | Meaning |
+|---|---|---|
+| `file` | string | The script, relative to the project. |
+| `line` | number | The line of the first thing the parser stopped at. |
+| `message` | string | What it stopped at, for example `unterminated string`. |
 
 ### stats config
 

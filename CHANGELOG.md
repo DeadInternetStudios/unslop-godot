@@ -13,6 +13,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - Names, signatures and the version a name appeared in come from the Godot source at 26 stable versions, 4.0 to 4.7.2. A project that names a newer Godot gets advice that says the facts end at 4.7.2.
 - A `.unslop.toml` file sets the rules to skip, the paths to leave out and the minimum confidence. A comment `# unslop:ignore ID` silences one line, and a scan lists the comments that silence nothing.
 - A scan of 10,176 scripts takes 10 to 19 seconds on a busy 10-core laptop.
+- `D002` also finds `velocity *= delta` and `velocity = Vector2(x * delta, y)` before `move_and_slide()`. A damping factor such as `velocity *= 1.0 - friction * delta` stays quiet.
 
 ### Reading the output
 
@@ -30,6 +31,11 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A scan of a project with C# or GDExtension files of its own says that a clean scan covers less. `--json` counts them in `stats.csharp` and `stats.gdextension`.
 - The first `scan`, `check` or `probe` that writes `.unslop/state.json` into a project says so once on standard error. `UNSLOP_NO_STATE=1` stops the file and the line.
 - `backup` and `restore` take the project from `--project`, as every other command does, and the restore line that `backup` prints names the project.
+- The next-step and undo commands that `scan`, `fix`, `check`, `probe` and `report` print name the folder you gave them and the options that narrow them (`--godot`, `--files`, `--only`, `--rules`, `--skip`). Typed from another folder, they act on the same files. Run inside the project, they stay bare.
+- The closing sentences "need a look first" and "need you to decide" count only the findings that show a fix line. A line of advice has none.
+- A scan names the scripts the parser could not read in full, and the report says so in "How this was checked" (`stats.unreadable` in `--json`). A clean scan over a torn script no longer reads as a clean project. A script in Godot 3 syntax counts, because Godot 4 cannot read it either.
+- A string with one quote runs over a line end to its closing quote, as in the engine. Before, such a valid string read as a syntax error. One that is never closed ends with its line, and the scan names the script.
+- `explain` takes the script's line from a message whose second `at:` line names it, when the first is the engine's own.
 
 ### Fix
 

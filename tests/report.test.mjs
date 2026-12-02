@@ -14,6 +14,7 @@ const { scanProject } = await lib('engine/scan.mjs');
 const { compareWithBaseline, currentSession, fingerprint, readState, recordScan, SESSION_IDLE_MS, STATE_FILE } = await lib('state.mjs');
 const { buildReport, lineOf, renderMarkdown } = await lib('report.mjs');
 const { documentJson, findingJson, stableId, verificationLevel } = await lib('schema.mjs');
+const { invocation } = await lib('cli/context.mjs');
 
 const posix = process.platform !== 'win32';
 const dirs = [];
@@ -51,7 +52,7 @@ const scan = async (root, ...args) => runCli(['scan', root, '--no-color', ...arg
 test('the first scan that keeps a note says so on standard error, once, and not in JSON or with UNSLOP_NO_STATE', async () => {
   const root = project({ 'a.gd': OLD });
   const first = await runCli(['scan', root, '--no-color']);
-  assert.match(first.err, /^Kept a note of this run in \.unslop\/state\.json \(git ignores it\), so `.* report` can say what a fix changed\. UNSLOP_NO_STATE=1 stops it\.\n$/);
+  assert.equal(first.err, `Kept a note of this run in .unslop/state.json (git ignores it), so \`${invocation()} report ${root}\` can say what a fix changed. UNSLOP_NO_STATE=1 stops it.\n`, 'the command names the folder it was given');
   assert.ok(!first.out.includes('Kept a note'), 'the findings on standard output are only the findings');
   assert.equal((await runCli(['scan', root, '--no-color'])).err, '', 'the file is there now, so there is nothing to announce');
   const json = project({ 'a.gd': OLD });
@@ -151,7 +152,8 @@ test('what is gone from the first scan is fixed, whoever fixed it', async () => 
   assert.equal(r.code, 0);
   assert.match(r.out, /^## unslop-godot report: Demo · target Godot 4\.2/);
   assert.match(r.out, /\*\*Fixed \(1\)\*\*\n- a\.gd:1: `KinematicBody2D` is the Godot 3 name.*\. \[V001\]/);
-  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n1 of these is a safe fix: `.* fix` makes it\.\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/, 'a safe fix is named as one, so the list does not read as work for a person');
+  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n1 of these is a safe fix: `.* fix .*` makes it\.\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/, 'a safe fix is named as one, so the list does not read as work for a person');
+  assert.ok(r.out.includes(` fix ${root}\` makes it.`), 'and the command to make it names the folder the report was about');
   assert.ok(!r.out.includes('Worth knowing'));
   assert.match(r.out, /\*\*How this was checked:\*\* statically-verified\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
 });
@@ -290,7 +292,7 @@ test('long lists are cut, with the way to see the rest', async () => {
   const root = project({ 'a.gd': body });
   const r = await runCli(['report', root, '--limit', '3']);
   assert.match(r.out, /\*\*Needs you \(12\)\*\*/);
-  assert.match(r.out, /…and 9 more\. `.*scan` lists them\./);
+  assert.ok(r.out.includes(` scan ${root}\` lists them.`), 'the way to see the rest names the folder the report was about');
   assert.equal((r.out.match(/^- a\.gd/gm) ?? []).length, 3);
   assert.equal((await runCli(['report', root, '--limit', '0'])).code, 2);
 });

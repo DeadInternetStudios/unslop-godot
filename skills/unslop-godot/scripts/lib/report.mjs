@@ -55,6 +55,14 @@ function engineClause(c, target) {
   return `${head}: ${what || 'no files'} loaded${mode ? ` (${mode})` : ''}, ${result}`;
 }
 
+/** What the scan could not read in full, as a clause of "how this was checked": a clean report over a broken script says so. */
+function unreadableClause(scan) {
+  const list = scan.stats?.unreadable ?? [];
+  if (!list.length) return null;
+  const named = list.slice(0, 3).map((u) => `${u.file}:${u.line}`).join(', ');
+  return `${list.length} script${list.length === 1 ? '' : 's'} did not read cleanly (${named}${list.length > 3 ? ` and ${list.length - 3} more` : ''}), so the scan may have missed findings in ${list.length === 1 ? 'it' : 'them'}`;
+}
+
 function probeClause(p, project) {
   if (!p) return null;
   const fresh = p.fingerprint === fingerprint(project);
@@ -101,6 +109,7 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
   const target = project.facts.target.label;
   const clauses = [
     `scan (Godot facts ${project.facts.versions[0].minor} to ${project.facts.versions[project.facts.versions.length - 1].id}, ${rules} rules)`,
+    unreadableClause(scan),
     engineClause(check, target),
     probeClause(live?.probe, project),
   ].filter(Boolean);
@@ -120,20 +129,20 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
 }
 
 /** The report as Markdown, the way a person reads it in a chat. */
-export function renderMarkdown(doc, { limit = LIMIT, command = 'unslop-godot' } = {}) {
+export function renderMarkdown(doc, { limit = LIMIT, command = 'unslop-godot', cmd = (words) => `${command} ${words}` } = {}) {
   const out = [`## unslop-godot report: ${doc.project ?? 'project'} · target Godot ${doc.target}`, ''];
   const section = (title, items, opts, note = null) => {
     if (!items.length) return;
     out.push(`**${title} (${items.length})**`);
     if (note) out.push(note);
     for (const item of items.slice(0, limit)) out.push(`- ${lineOf(item, opts)}`);
-    if (items.length > limit) out.push(`- …and ${items.length - limit} more. \`${command} scan\` lists them.`);
+    if (items.length > limit) out.push(`- …and ${items.length - limit} more. \`${cmd('scan')}\` lists them.`);
     out.push('');
   };
   section('Fixed', doc.fixed, { fixed: true });
   // A safe fix is in this list only because nobody ran `fix` yet: say so, or the list reads as work for a person.
   const safe = doc.needsYou.filter((item) => item.tier === 'auto').length;
-  section('Needs you', doc.needsYou, undefined, safe ? `${safe} of these ${safe === 1 ? 'is a safe fix' : 'are safe fixes'}: \`${command} fix\` makes ${safe === 1 ? 'it' : 'them'}.` : null);
+  section('Needs you', doc.needsYou, undefined, safe ? `${safe} of these ${safe === 1 ? 'is a safe fix' : 'are safe fixes'}: \`${cmd('fix')}\` makes ${safe === 1 ? 'it' : 'them'}.` : null);
   section('Worth knowing', doc.worthKnowing);
   if (!doc.fixed.length && !doc.needsYou.length && !doc.worthKnowing.length) {
     out.push(doc.first ? 'Nothing is left to fix, and nothing was found that this tool looks for.' : 'Nothing found that this tool looks for.', '');

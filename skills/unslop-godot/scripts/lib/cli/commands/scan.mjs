@@ -69,11 +69,11 @@ export async function scan(argv, { preview = false } = {}) {
       const n = entries.reduce((sum, e) => sum + e.labels.length, 0);
       if (n) {
         io.out(`\nThe ${pluralize(n, 'safe fix', 'safe fixes')} would change this (nothing is written):\n\n${renderChanges(entries, { colorize })}\n`);
-        io.out(`\nTo make ${n === 1 ? 'this change' : `these ${n} changes`} and keep a copy of every file first: ${ctx.command} fix --backup\n`);
+        io.out(`\nTo make ${n === 1 ? 'this change' : `these ${n} changes`} and keep a copy of every file first: ${ctx.cmd('fix --backup')}\n`);
       }
     }
   }
   for (const e of result.internalErrors.slice(0, 5)) io.err(`internal error in ${e.rule}${e.file ? ` on ${e.file}` : ''}: ${e.message}\n`);
-  if (kept && first && !args.opts.json) io.err(stateNote());
+  if (kept && first && !args.opts.json) io.err(stateNote(ctx));
   return failOn !== 'never' && result.findings.some((f) => SEVERITY_RANK[f.severity] <= SEVERITY_RANK[failOn]) ? 1 : 0;
 }

@@ -83,7 +83,9 @@ export function parseLog(input) {
     if (cur) {
       let m = AT.exec(raw);
       if (m) {
-        cur.at ??= { func: m[1], file: m[2], line: Number(m[3]) };
+        const place = { func: m[1], file: m[2], line: Number(m[3]) };
+        if (cur.at) cur.frames.push(place); // a second place, after the engine's own: the game's line may be this one
+        else cur.at = place;
         cur.raw.push(raw);
         return;
       }

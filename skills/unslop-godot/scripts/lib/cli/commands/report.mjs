@@ -23,7 +23,7 @@ export async function report(argv) {
   const scan = scanProject(project);
   const session = currentSession(readState(project.root));
   const doc = buildReport({ project, scan, rules: allRules().length, session, tool: packageVersion() });
-  const markdown = renderMarkdown(doc, { limit, command: ctx.command });
+  const markdown = renderMarkdown(doc, { limit, cmd: ctx.cmd });
   if (args.opts.json) {
     io.out(`${JSON.stringify(reportJson(doc, { project, scan, markdown, timingMs: Date.now() - started }), null, 2)}\n`);
   } else {

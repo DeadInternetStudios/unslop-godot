@@ -83,11 +83,11 @@ export async function check(argv) {
   const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named }) });
 
   if (found.project.godot3) {
-    fail(`This is a Godot 3 project. unslop-godot checks Godot 4 projects with a Godot 4 engine, so there is nothing to run. ${ctx.command} scan still works on it.`);
+    fail(`This is a Godot 3 project. unslop-godot checks Godot 4 projects with a Godot 4 engine, so there is nothing to run. ${ctx.cmd('scan')} still works on it.`);
     return 2;
   }
   if (!found.chosen) {
-    fail(`No Godot binary was found, so the engine cannot check anything. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.command} version shows what was looked for. ${ctx.command} scan needs no binary.`);
+    fail(`No Godot binary was found, so the engine cannot check anything. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for. ${ctx.cmd('scan')} needs no binary.`);
     return 2;
   }
 
@@ -143,7 +143,7 @@ export async function check(argv) {
   } else {
     say(renderText(result, scan, paint(useColor(process.stdout, args.opts))));
   }
-  if (kept && first && !args.opts.json) io.err(stateNote());
+  if (kept && first && !args.opts.json) io.err(stateNote(ctx));
   if (result.crashed || result.timedOut || result.refused || (result.ran && !result.complete)) return 2;
   return s.errors ? 1 : 0;
 }

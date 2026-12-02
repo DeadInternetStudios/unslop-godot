@@ -45,6 +45,14 @@ test('an error whose only place is the engine\'s own has no place in the game', 
   assert.equal(entry.where, null);
 });
 
+test('a message with two at: lines takes the place from the first one that is the game\'s: the engine\'s line may come first', () => {
+  const [entry] = parseLog('ERROR: Node not found: "MissingNode" (relative to "/root/Attached").\n   at: get_node (scene/main/node.cpp:1877)\n   at: _ready (res://scripts/attached.gd:6)\n');
+  assert.deepEqual(entry.at, { func: 'get_node', file: 'scene/main/node.cpp', line: 1877 }, 'the first at: line stays what the engine said');
+  assert.deepEqual(entry.where, { file: 'res://scripts/attached.gd', line: 6, function: '_ready' });
+  const [both] = parseLog('ERROR: x\n   at: get_node (scene/main/node.cpp:1877)\n   at: get_tree (scene/main/node.cpp:2197)\n');
+  assert.equal(both.where, null, 'two lines of the engine are still no place in the game');
+});
+
 test('a function of the engine in the at: line (GDScript::reload) is not the game\'s function', () => {
   const [entry] = parseLog('SCRIPT ERROR: Parse Error: Unexpected identifier "print" in class body.\n          at: GDScript::reload (res://a.gd:2)\n');
   assert.deepEqual(entry.where, { file: 'res://a.gd', line: 2, function: null });

@@ -196,11 +196,11 @@ export async function probe(argv) {
   const named = args.opts.binary ?? project.userConfig?.godotPath;
   const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named }) });
   if (found.project.godot3) {
-    fail(`This is a Godot 3 project. probe plays scenes in a Godot 4 engine, so there is nothing to run. ${ctx.command} scan still works on it.`);
+    fail(`This is a Godot 3 project. probe plays scenes in a Godot 4 engine, so there is nothing to run. ${ctx.cmd('scan')} still works on it.`);
     return 2;
   }
   if (!found.chosen) {
-    fail(`No Godot binary was found, so no scene can be played. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.command} version shows what was looked for.`);
+    fail(`No Godot binary was found, so no scene can be played. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for.`);
     return 2;
   }
 
@@ -261,7 +261,7 @@ export async function probe(argv) {
     say(renderText(result, paint(useColor(process.stdout, args.opts))));
   }
 
-  if (kept && first && !args.opts.json) io.err(stateNote());
+  if (kept && first && !args.opts.json) io.err(stateNote(ctx));
   if (!result.ran || result.crashed || result.timedOut || result.refused || !result.complete) return 2;
   const failOn = args.opts.fail_on ?? 'fail';
   const s = result.summary;

@@ -20,38 +20,52 @@ defineRule({
   severity: 'warning',
   confidence: 'high',
   tier: 'review',
-  summary: '`velocity = direction * SPEED * delta` followed by move_and_slide(): the speed is scaled by delta twice.',
-  why: 'move_and_slide() already multiplies velocity by the physics step. A velocity set to `speed * delta` is about 60 times too slow at 60 ticks per second, and changes if physics_ticks_per_second changes.',
+  summary: '`velocity = direction * SPEED * delta`, `velocity *= delta` or `velocity = Vector2(x * delta, y)` followed by move_and_slide(): the speed is scaled by delta twice.',
+  why: 'move_and_slide() already multiplies velocity by the physics step. A velocity set to `speed * delta` is about 60 times too slow at 60 ticks per second, and changes if physics_ticks_per_second changes. `velocity *= delta` does the same to a velocity that was set a line before. On one that was not, it shrinks the velocity to nothing within a few ticks.',
   check(ctx, rule) {
     for (const fn of ctx.nodes('FuncDecl')) {
       if (!PROCESS_FUNCS.has(fn.name)) continue;
       const callsSlide = fn.body.some((s) => some(s, (n) => n.type === 'Call' && !n._lambda && calleeOf(n).name === 'move_and_slide' && (calleeOf(n).recv === null || isSelfRef(calleeOf(n).recv))));
       if (!callsSlide) continue;
+      const isDelta = (f) => f.type === 'Name' && (f.name === 'delta' || f.name === deltaName(fn));
+      const report = (target, deltaNode, fix) => ctx.report(rule, {
+        s: deltaNode.s, e: deltaNode.e,
+        message: `${tick(target)} is scaled by delta, but move_and_slide() already applies the physics step. The speed ends up depending on the tick rate.`,
+        fix: { tier: 'review', ...fix },
+        facts: { velocity: target, function: fn.name },
+      });
+      const removeDelta = 'Remove `* delta` from the velocity assignment. Keep delta on accelerations that add to velocity (gravity, friction).';
+      // The first term of these expressions that has delta as a factor: `speed * delta`, or `direction * speed * delta`.
+      const firstScaled = (parts) => {
+        for (const part of parts) {
+          for (const term of terms(part)) {
+            const delta = flattenProduct(term).find(isDelta);
+            if (delta) return { term, delta };
+          }
+        }
+        return null;
+      };
+      const mentionsVelocity = (e) => some(e, (n) => (n.type === 'Name' || n.type === 'Attr') && n.name === 'velocity');
       const visit = (node) => {
         if (node.type === 'Lambda' || node.type === 'FuncDecl') return;
-        if (node.type === 'Assign' && node.op === '=' && matchesProperty(node.target, ['velocity']) && !isScratch(node.target)) {
+        if (node.type === 'Assign' && matchesProperty(node.target, ['velocity']) && !isScratch(node.target)) {
           const target = chain(node.target).join('.');
-          const rhs = node.value;
-          const list = terms(rhs);
-          const accumulates = list.some((t) => {
-            const c = chain(t);
-            return c && c.join('.') === target;
-          });
-          if (!accumulates && rhs.type !== 'Call') {
-            for (const term of list) {
-              const factors = flattenProduct(term);
-              const isDelta = (f) => f.type === 'Name' && (f.name === 'delta' || f.name === deltaName(fn));
-              if (!factors.some(isDelta)) continue;
-              const operandsOnly = term.type === 'Binary' && term.op === '*' && isDelta(term.right);
-              const edits = operandsOnly ? [{ s: term.left.e, e: term.right.e, text: '' }] : undefined;
-              const deltaNode = factors.find(isDelta);
-              ctx.report(rule, {
-                s: deltaNode.s, e: deltaNode.e,
-                message: `${tick(target)} is scaled by delta, but move_and_slide() already applies the physics step. The speed ends up depending on the tick rate.`,
-                fix: { tier: 'review', note: 'Remove `* delta` from the velocity assignment. Keep delta on accelerations that add to velocity (gravity, friction).', edits },
-                facts: { velocity: target, function: fn.name },
-              });
-              break;
+          if (node.op === '*=') {
+            // `velocity *= delta`. A sum or a call around delta (`velocity *= 1.0 - friction * delta`) is a damping factor and stays quiet.
+            const deltaNode = flattenProduct(node.value).find(isDelta);
+            if (deltaNode) report(target, deltaNode, { note: 'Remove the line that multiplies the velocity by delta. Keep delta on accelerations that add to velocity (gravity, friction).' });
+          } else if (node.op === '=') {
+            const rhs = node.value;
+            const accumulates = terms(rhs).some((t) => {
+              const c = chain(t);
+              return c && c.join('.') === target;
+            });
+            // `Vector2(x * delta, y)` sets velocity from its parts. A part that reads the velocity (`velocity.y + gravity * delta`) is an acceleration; any other call is a step size.
+            const parts = rhs.type !== 'Call' ? [rhs] : ['Vector2', 'Vector3'].includes(calleeOf(rhs).name) && calleeOf(rhs).recv === null ? rhs.args.filter((a) => !mentionsVelocity(a)) : [];
+            const hit = accumulates ? null : firstScaled(parts);
+            if (hit) {
+              const operandsOnly = hit.term.type === 'Binary' && hit.term.op === '*' && isDelta(hit.term.right);
+              report(target, hit.delta, { note: removeDelta, edits: operandsOnly ? [{ s: hit.term.left.e, e: hit.term.right.e, text: '' }] : undefined });
             }
           }
         }

@@ -10,6 +10,7 @@ import '../rules/index.mjs';
 import { STATE_FILE } from '../state.mjs';
 import { editDistance, nearest } from '../util/distance.mjs';
 import { listHint } from './args.mjs';
+import { SPECS } from './specs.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +20,26 @@ export function invocation() {
   if (basename(script).startsWith('unslop-godot')) return 'unslop-godot';
   const rel = relative(process.cwd(), script);
   return `node ${rel && !rel.startsWith('..') ? rel : script}`;
+}
+
+/** A path as it is typed after a command: plain when it can be, in quotes when it has a space or another character the shell reads. */
+export const typedPath = (path) => (/^[\w@%+=:,./~-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, '\\$1')}"`);
+
+// What narrows a command to some files or to one Godot version. The next command needs the same words, or it acts on more than this one looked at.
+const CARRIED = ['godot', 'files', 'only', 'rules', 'skip', 'workspace'];
+
+/**
+ * A command a person types after this one (`fix --backup`), written to act on what this one looked at:
+ * the project or file that was named, and the options above where the next command takes them. Typed
+ * from the folder the person is in with nothing named, the bare words are all it needs.
+ */
+export function nextCommand(args, words) {
+  const spec = SPECS[words.split(' ')[0]];
+  const takes = new Set([...(spec?.flags ?? []), ...(spec?.multi ?? []), ...(spec?.known ?? [])]);
+  const named = args._[0] || (typeof args.opts.project === 'string' ? args.opts.project : '');
+  const kept = CARRIED.filter((key) => takes.has(key) && args.opts[key] !== undefined && args.opts[key] !== true && args.opts[key]?.length !== 0);
+  const options = kept.map((key) => `--${key} ${typedPath([args.opts[key]].flat().join(','))}`);
+  return [invocation(), words, named && typedPath(named), ...options].filter(Boolean).join(' ');
 }
 
 export function packageVersion() {
@@ -47,8 +68,8 @@ export const noStateYet = (project) => !existsSync(join(project.root, STATE_FILE
  * What to tell a person the first time `scan`, `check` or `probe` writes into a project they asked it to read:
  * what file, why, and how to stop it. It goes to standard error, after the command's own output.
  */
-export function stateNote() {
-  return `Kept a note of this run in .unslop/state.json (git ignores it), so \`${invocation()} report\` can say what a fix changed. UNSLOP_NO_STATE=1 stops it.\n`;
+export function stateNote(ctx) {
+  return `Kept a note of this run in .unslop/state.json (git ignores it), so \`${ctx.cmd('report')}\` can say what a fix changed. UNSLOP_NO_STATE=1 stops it.\n`;
 }
 
 /** ` (newer than the facts: answering for 4.7.2)` when the version asked about is outside what the facts cover, else nothing. */
@@ -121,6 +142,7 @@ export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
     scope,
     ctx: {
       command: invocation(),
+      cmd: (words) => nextCommand(args, words),
       targetLabel: project.facts.target.label,
       targetNote: targetNote(project),
       scopeNote: [

@@ -3,7 +3,7 @@
 // projects named instead of scanned as loose files, and a mistyped name matched to the real one.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -13,6 +13,9 @@ import { lib, runCli } from './helpers.mjs';
 const { openProject } = await lib('project/project.mjs');
 const { scanProject } = await lib('engine/scan.mjs');
 const { formatText, terminalWidth } = await lib('cli/format.mjs');
+const { invocation, nextCommand } = await lib('cli/context.mjs');
+const { parseArgs } = await lib('cli/args.mjs');
+const { SPECS } = await lib('cli/specs.mjs');
 const { nearest } = await lib('util/distance.mjs');
 await lib('rules/index.mjs');
 
@@ -45,16 +48,85 @@ async function run(argv, options) {
 
 test('the bare run in a project, and scan --preview, end on the command that makes the safe fixes', async () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
-  for (const [argv, options] of [[['scan', root, '--preview', '--no-color'], {}], [['--no-color'], { cwd: root }]]) {
+  // Named a folder, the line names it: typed where it was printed, it acts on that folder. Run in the folder, it is bare.
+  for (const [argv, options, tail] of [[['scan', root, '--preview', '--no-color'], {}, ` ${root}`], [['--no-color'], { cwd: root }, '']]) {
     const r = await runCli(argv, options);
     const lines = r.out.trimEnd().split('\n');
-    assert.match(lines.at(-1), /^To make these \d+ changes and keep a copy of every file first: .* fix --backup$/, `${argv.join(' ')}: the last line is the next step`);
+    assert.match(lines.at(-1), /^To make these \d+ changes and keep a copy of every file first: /, `${argv.join(' ')}: the last line is the next step`);
+    assert.ok(lines.at(-1).endsWith(` fix --backup${tail}`), `${argv.join(' ')}: ${lines.at(-1)}`);
     assert.match(r.out, /would change this \(nothing is written\):\n\n/, 'the diff comes before it');
   }
   const shortRun = await runCli(['scan', root, '--preview', '--short']);
   assert.doesNotMatch(shortRun.out, /fix --backup/, '--short is the findings and nothing else');
   const nothing = make({ 'project.godot': projectGodot('4.3'), 'player.gd': 'extends Node\n' });
   assert.doesNotMatch((await runCli(['scan', nothing, '--preview', '--no-color'])).out, /fix --backup/, 'no safe fix, no line about making one');
+});
+
+test('the commands it prints name the folder and the narrowing it was given, so they act on the same files from anywhere', async () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
+  const elsewhere = make({ 'README.md': 'nothing here\n' });
+
+  const scan = await runCli(['scan', root, '--no-color']);
+  assert.ok(scan.out.includes(` fix --dry-run ${root} previews the change.\n`), scan.out);
+  const narrow = await runCli(['scan', '--project', root, '--rules', 'V001', '--files', 'player.gd', '--godot', '4.2', '--preview', '--no-color']);
+  assert.ok(narrow.out.trimEnd().endsWith(` fix --backup ${root} --godot 4.2 --files player.gd --rules V001`), `a command that looked at one rule in one file says so:\n${narrow.out}`);
+  const bare = await runCli(['scan', '--no-color'], { cwd: root });
+  assert.ok(bare.out.includes(' fix --dry-run previews the change.\n'), 'run in the folder, nothing is added');
+
+  // Typed where it was printed, the undo line puts the file back. This is the line that used to fail from anywhere else.
+  const fixed = await runCli(['fix', '--backup', root], { cwd: elsewhere });
+  const undo = /Undo: `[^`]* restore (\S+) (\S+)`\./.exec(fixed.out);
+  assert.ok(undo, fixed.out);
+  assert.equal(undo[2], root);
+  assert.notEqual(readFileSync(join(root, 'player.gd'), 'utf8'), SLOP, 'the fix changed the file');
+  const back = await runCli(['restore', undo[1], undo[2]], { cwd: elsewhere });
+  assert.match(back.out, /^Restored 1 file from /);
+  assert.equal(readFileSync(join(root, 'player.gd'), 'utf8'), SLOP, 'the printed line put it back');
+
+  const here = await runCli(['fix', '--backup'], { cwd: root });
+  assert.match(here.out, /Undo: `[^`]* restore \d{4}-[\w-]+`\./, 'run in the folder, the line is bare');
+});
+
+test('every command it writes parses under the options of that command, quotes a path with a space, and leaves out what the next command does not take', () => {
+  const loaded = { _: ['/tmp/my game/$HOME'], opts: { godot: '4.3', files: ['a b.gd', 'c.gd'], only: ['V001'], rules: ['V002'], skip: ['V003'], workspace: '/tmp/ws', limit: '5' } };
+  const words = (line) => [...line.slice(invocation().length + 1).matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((m) => m[1]?.replace(/\\(.)/g, '$1') ?? m[2]);
+  for (const next of ['scan', 'fix', 'fix --dry-run', 'fix --backup', 'restore 2026-12-02T10-00-00-000Z', 'check', 'probe', 'report', 'version', 'init']) {
+    const line = nextCommand(loaded, next);
+    assert.ok(line.startsWith(`${invocation()} ${next} `), line);
+    const [command, ...rest] = words(line);
+    assert.doesNotThrow(() => parseArgs(rest, SPECS[command]), `${line} is refused by ${command}`);
+    assert.ok(words(line).includes('/tmp/my game/$HOME'), `${line} names the folder as one word`);
+  }
+  assert.ok(nextCommand(loaded, 'fix --dry-run').endsWith(' fix --dry-run "/tmp/my game/\\$HOME" --godot 4.3 --files "a b.gd,c.gd" --only V001 --rules V002 --skip V003'));
+  assert.ok(nextCommand(loaded, 'report').endsWith(' report "/tmp/my game/\\$HOME" --godot 4.3'), 'report takes --godot and a path, and no list of files');
+  assert.ok(nextCommand(loaded, 'restore 2026-12-02T10-00-00-000Z').endsWith(' restore 2026-12-02T10-00-00-000Z "/tmp/my game/\\$HOME"'), 'a restore takes the folder only');
+  assert.ok(nextCommand(loaded, 'init').endsWith(' init "/tmp/my game/\\$HOME" --workspace /tmp/ws'));
+  assert.ok(nextCommand({ _: [], opts: {} }, 'scan').endsWith(' scan'), 'nothing named, nothing added');
+  assert.ok(nextCommand({ _: [], opts: { project: '/p' } }, 'scan').endsWith(' scan /p'), '--project names the folder the same way');
+  assert.equal(nextCommand({ _: [], opts: { godot: true, files: [] } }, 'fix'), `${invocation()} fix`, 'an option with no value is not carried');
+});
+
+test('the closing sentences point at a fix line only for the findings that have one: an advisory is one line without it', async () => {
+  const advice = 'extends Node\n\nfunc _ready():\n\tprint(Input.get_joy_num_touchpads(0))\n\tprint(Input.get_joy_num_touchpads(1))\n';
+  const only = await runCli(['scan', make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice }), '--no-color']);
+  assert.match(only.out, /Worth knowing \(2\)/);
+  assert.match(only.out, /\(2 advisories\)/);
+  assert.doesNotMatch(only.out, /need a look first|needs a look first|need you to decide|fix line/, `nothing on screen has a fix line to point at:\n${only.out}`);
+
+  const mixed = make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice, 'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
+  const both = await runCli(['scan', mixed, '--no-color']);
+  assert.match(both.out, /\(1 warning, 2 advisories\)/);
+  assert.ok(both.out.trimEnd().endsWith('\n1 needs a look first. The fix line under each says what to change.'), `the advisories are not counted:\n${both.out}`);
+});
+
+test('a command with a dollar sign in the folder stays whole in the closing sentence', () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
+  const result = scanProject(openProject(root), {});
+  const line = 'tool fix --dry-run "/tmp/a\\$&b $\'c"';
+  for (const width of [null, 60]) {
+    const text = formatText(result, { targetLabel: '4.3', targetNote: '', cmd: (w) => `tool ${w} "/tmp/a\\$&b $'c"` }, { width });
+    assert.ok(text.replace(/\s+/g, ' ').includes(`${line} previews the change.`), `${width}: ${text}`);
+  }
 });
 
 test('a project with C# or a GDExtension says that a clean scan covers less; addons and build folders are not counted', async () => {

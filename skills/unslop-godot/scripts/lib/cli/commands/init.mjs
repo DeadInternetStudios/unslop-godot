@@ -7,7 +7,7 @@ import { initProject } from '../../init/init.mjs';
 import { findProjectRoot } from '../../project/project.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { invocation } from '../context.mjs';
+import { nextCommand } from '../context.mjs';
 import { io } from '../io.mjs';
 
 // git reports real paths; a project reached through a link (the temp folder on a Mac) would otherwise
@@ -49,7 +49,7 @@ export function init(argv) {
   const lines = [`unslop-godot init: ${root}${workspace === root ? '' : ` (agent files go in ${workspace})`}`, ''];
   for (const a of actions) lines.push(`${a.action.padEnd(width)}  ${a.path}${a.note ? `  ${a.note}` : ''}`);
   const wired = actions.some((a) => /settings\.json$|hooks\.json$|\.mdc$|AGENTS\.md$|mcp\.json$|config\.toml$/.test(a.path));
-  if (!wired) lines.push('', `No .claude, .cursor or .codex folder here, and no AGENTS.md, so no agent was set up. Run ${invocation()} init --claude, --cursor or --codex for the agent you use.`);
+  if (!wired) lines.push('', `No .claude, .cursor or .codex folder here, and no AGENTS.md, so no agent was set up. Run ${nextCommand(args, 'init')} again, adding --claude, --cursor or --codex for the agent you use.`);
   if (args.opts.dry_run) lines.push('', 'Nothing was written (--dry-run).');
   io.out(`${lines.join('\n')}\n`);
   return actions.some((a) => a.action === 'skipped') ? 1 : 0;

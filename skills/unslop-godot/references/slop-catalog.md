@@ -260,9 +260,9 @@ The review-tier fix:
 
 Severity warning, confidence high, fix tier review: a fix exists, and it changes what the code does, so read it first.
 
-`velocity = direction * SPEED * delta` followed by move_and_slide(): the speed is scaled by delta twice.
+`velocity = direction * SPEED * delta`, `velocity *= delta` or `velocity = Vector2(x * delta, y)` followed by move_and_slide(): the speed is scaled by delta twice.
 
-**Why it breaks.** move_and_slide() already multiplies velocity by the physics step. A velocity set to `speed * delta` is about 60 times too slow at 60 ticks per second, and changes if physics_ticks_per_second changes.
+**Why it breaks.** move_and_slide() already multiplies velocity by the physics step. A velocity set to `speed * delta` is about 60 times too slow at 60 ticks per second, and changes if physics_ticks_per_second changes. `velocity *= delta` does the same to a velocity that was set a line before. On one that was not, it shrinks the velocity to nothing within a few ticks.
 
 **Example.**
 

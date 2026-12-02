@@ -4,7 +4,7 @@ import { createBackup, listBackups, restoreBackup } from '../../fix/backup.mjs';
 import { findProjectRoot } from '../../project/project.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { invocation } from '../context.mjs';
+import { invocation, typedPath } from '../context.mjs';
 import { pluralize } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -19,14 +19,11 @@ function root(named) {
   return found;
 }
 
-/** A path as it is typed after a command: plain when it can be, in quotes when it has a space or another character the shell reads. */
-const typed = (path) => (/^[\w@%+=:,./~-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, '\\$1')}"`);
-
 export async function backup(argv) {
   const args = parseArgs(argv, SPECS.backup);
   const named = namedPath(args._, args.opts.project);
   const made = createBackup(root(named));
-  const where = named ? ` ${typed(named)}` : '';
+  const where = named ? ` ${typedPath(named)}` : '';
   io.out(`Saved ${pluralize(made.count, 'file')} to .unslop/backups/${made.stamp}/\nPut them back with: ${invocation()} restore ${made.stamp}${where}\n`);
   return 0;
 }

@@ -27,7 +27,7 @@ const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.l
 
 function undoLine(safety, ctx) {
   if (safety?.via === 'clean git tree') return 'Undo: `git checkout -- .` (the tree was clean before).';
-  if (safety?.via === 'backup') return `Undo: \`${ctx.command} restore ${safety.backup}\`.`;
+  if (safety?.via === 'backup') return `Undo: \`${ctx.cmd(`restore ${safety.backup}`)}\`.`;
   return 'No undo was prepared (--allow-dirty).';
 }
 
@@ -97,7 +97,7 @@ export async function fix(argv) {
   if (result.refused && !result.dryRun) {
     io.err(`Nothing was written. ${result.refused.message}\n`);
     for (const f of result.refused.dirtyFiles.slice(0, 5)) io.err(`  uncommitted: ${f}\n`);
-    io.err(`To see the change first: ${ctx.command} fix --dry-run\n`);
+    io.err(`To see the change first: ${ctx.cmd('fix --dry-run')}\n`);
     return 2;
   }
   if (result.files.length) out(renderChanges(entriesFromResult(result), { colorize }));
@@ -114,6 +114,6 @@ export async function fix(argv) {
   for (const r of result.reverted) out(`Put back ${r.file}: ${r.reason}.`);
   for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
   const left = result.findingsAfter.filter((f) => f.severity === 'error').length;
-  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.command} to see them.` : 'No errors left to find without the engine.');
+  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.` : 'No errors left to find without the engine.');
   return 0;
 }

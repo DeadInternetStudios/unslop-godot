@@ -354,7 +354,8 @@ test('the command: a table of what was done, --json for a program, exit code 1 w
     const plain = workspace();
     try {
       const none = await runCli(['init', plain.root]);
-      assert.match(none.out, /No \.claude, \.cursor or \.codex folder here, and no AGENTS\.md, so no agent was set up\. Run .* init --claude, --cursor or --codex for the agent you use\./);
+      assert.match(none.out, /No \.claude, \.cursor or \.codex folder here, and no AGENTS\.md, so no agent was set up\. Run /);
+      assert.ok(none.out.includes(` init ${plain.root} again, adding --claude, --cursor or --codex for the agent you use.`), `the line names the folder it was given:\n${none.out}`);
     } finally {
       plain.cleanup();
     }

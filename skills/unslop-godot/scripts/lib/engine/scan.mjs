@@ -275,9 +275,17 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, ...this.project.foreignFiles, rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
+      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, ...this.project.foreignFiles, unreadable: unreadable(files), rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
     };
   }
+}
+
+/** The scripts the parser could not read in full, each with the first thing it stopped at. What it cannot read, no rule sees. */
+function unreadable(files) {
+  return files.flatMap((file) => {
+    const [first] = [...(file.ast.errors ?? []), ...(file.ast.lexErrors ?? [])].sort((a, b) => a.line - b.line);
+    return first ? [{ file: file.rel, line: first.line, message: first.message }] : [];
+  });
 }
 
 export function scanProject(project, options = {}) {

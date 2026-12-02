@@ -85,7 +85,7 @@ export function summaryParts(findings) {
 
 /**
  * @param result      what scanProject returned
- * @param ctx         { targetLabel, targetNote, command } where `command` is how to call the tool again
+ * @param ctx         { targetLabel, targetNote, command, cmd } where `command` is how to call the tool again and `cmd(words)` writes the next command for what was scanned
  * @param options     { colorize, verbose, short }
  */
 export function formatText(result, ctx, { colorize = false, verbose = false, short = false, width = null } = {}) {
@@ -103,7 +103,7 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   };
   // A sentence of the heading or the footer: wrapped like the rest, and the command in it kept whole and in color.
   const sentence = (text, { command = null, paint = (x) => x } = {}) => {
-    const held = command ? text.replace(command, command.replace(/ /g, '\u0001')) : text;
+    const held = command ? text.replace(command, () => command.replace(/ /g, '\u0001')) : text;
     const rows = width ? rowsOf(held, width) : [held];
     for (const row of rows) {
       const plain = row.replace(/\u0001/g, ' ');
@@ -166,8 +166,12 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   const shaders = result.stats.shaders ? ` ${c.dim('·')} ${pluralize(result.stats.shaders, 'shader')}` : '';
   lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes}${shaders} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
 
-  const call = ctx.command ?? 'unslop-godot';
-  const { hidden, minConfidence, config, excluded } = result.stats;
+  const run = (words) => ctx.cmd?.(words) ?? `${ctx.command ?? 'unslop-godot'} ${words}`;
+  const { hidden, minConfidence, config, excluded, unreadable = [] } = result.stats;
+  if (unreadable.length) {
+    const named = unreadable.slice(0, 3).map((u) => `${u.file}:${u.line} (${u.message})`).join(', ');
+    sentence(`${pluralize(unreadable.length, 'script')} did not read cleanly: ${named}${unreadable.length > 3 ? ` and ${unreadable.length - 3} more` : ''}. The scan cannot see the lines it could not read, so it may have missed findings there. ${run('check')} has Godot load the project and say what is wrong.`, { command: run('check'), paint: c.dim });
+  }
   const foreign = [[result.stats.csharp, 'C# file'], [result.stats.gdextension, 'GDExtension file']].filter(([n]) => n > 0).map(([n, word]) => pluralize(n, word));
   if (foreign.length) {
     const only = foreign.length === 1 && /^1 /.test(foreign[0]);
@@ -181,9 +185,11 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   const fixes = fixCounts(result.findings);
   if (fixes.auto) {
     const one = fixes.auto === 1;
-    sentence(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${call} fix --dry-run previews the change.`, { command: `${call} fix --dry-run` });
+    sentence(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${run('fix --dry-run')} previews the change.`, { command: run('fix --dry-run') });
   }
-  if (fixes.review) sentence(`${fixes.review}${fixes.auto ? ' more' : ''} need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
-  if (fixes.manual) sentence(`${fixes.manual} need${fixes.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  // These two sentences point at the fix line under a finding. An advisory is one line under "Worth knowing", with no fix line, so it is not counted.
+  const withLine = fixCounts(loud);
+  if (withLine.review) sentence(`${withLine.review}${fixes.auto ? ' more' : ''} need${withLine.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
+  if (withLine.manual) sentence(`${withLine.manual} need${withLine.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
   return lines.join('\n');
 }
