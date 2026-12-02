@@ -47,7 +47,7 @@ unslop scan --json
 unslop explain V013
 ```
 
-The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example. Exit code 0 means no errors, 1 means errors, 2 means the tool failed (it prints one line saying why).
+The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example. Exit code 0 means no errors, 1 means errors, 2 means the tool failed (it prints one line saying why).
 
 A finding marked `(likely)` or `(unsure)` is a lead, not a verdict: read the code before you act on it. Do not re-derive what the scanner decided, and do not drop a finding without saying so.
 
@@ -101,6 +101,14 @@ unslop report
 ```
 
 Paste it as it is and add at most two sentences. It lists what was fixed first, then what needs the user, then which check ran: engine-verified, statically-verified or unverified. Do not claim more than that check showed.
+
+## Set up and troubleshoot
+
+A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in a file you just edited. Fix them before you go on, and run `unslop explain <ID>` if you need the reason.
+
+To make the hooks run on their own, the user runs `unslop init`. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a settings file it cannot read.
+
+When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do about each. `unslop facts` lists the Godot versions the facts cover. `unslop mcp` serves all of this over MCP, for a host that has no shell.
 
 ## Never
 

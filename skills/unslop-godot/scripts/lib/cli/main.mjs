@@ -5,6 +5,7 @@ import { backup, restore } from './commands/backup.mjs';
 import { check } from './commands/check.mjs';
 import { doctor } from './commands/doctor.mjs';
 import { explain } from './commands/explain.mjs';
+import { factsCommand } from './commands/facts.mjs';
 import { fix } from './commands/fix.mjs';
 import { hook } from './commands/hook.mjs';
 import { init } from './commands/init.mjs';
@@ -42,6 +43,7 @@ Commands:
   rules             List every rule
   explain <ID>      Why a rule exists, with an example and its fix
   lookup <name>     Does this class, member, annotation or function exist? Since when?
+  facts             Which Godot versions the facts cover
   version [path]    The project's Godot version, the Godot binaries found, and how they match
   init [path]       Set a project up so an agent uses this tool: settings, agent hooks, a copy of the skill
   doctor [path]     Is the tool ready here? Node, facts, Godot binaries, git and the agent setup
@@ -119,6 +121,7 @@ export async function main(argv) {
     case 'rules': return rules(rest);
     case 'lookup': return lookup(rest);
     case 'explain': return explain(rest);
+    case 'facts': return factsCommand(rest);
     case 'version': return version(rest);
     case 'init': return init(rest);
     case 'doctor': return doctor(rest);

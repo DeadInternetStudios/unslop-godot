@@ -1,0 +1,29 @@
+{
+  "description": "unslop-godot: tell the model which Godot version the project is for when a session starts, and scan each script it edits for mistakes that are certain.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/unslop-godot/scripts/unslop.mjs\" hook session-start --host claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/unslop-godot/scripts/unslop.mjs\" hook post-edit --host claude"
+          }
+        ]
+      }
+    ]
+  }
+}

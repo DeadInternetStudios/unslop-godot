@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/unslop-godot/scripts/unslop.mjs\" hook session-start --host cursor",
+        "timeout": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/unslop-godot/scripts/unslop.mjs\" hook post-edit --host cursor",
+        "matcher": "Write|StrReplace|EditNotebook",
+        "timeout": 20
+      }
+    ]
+  }
+}

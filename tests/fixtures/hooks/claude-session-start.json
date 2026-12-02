@@ -1,0 +1,8 @@
+{
+  "session_id": "7f3c1e2a-5b6d-4c8e-9a10-2b3c4d5e6f70",
+  "transcript_path": "/home/user/.claude/projects/-home-user-game/7f3c1e2a-5b6d-4c8e-9a10-2b3c4d5e6f70.jsonl",
+  "cwd": "${PROJECT}",
+  "hook_event_name": "SessionStart",
+  "source": "startup",
+  "model": "claude-sonnet-4-5"
+}

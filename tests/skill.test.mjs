@@ -123,14 +123,14 @@ test('the commands the skill shows run against a project', async () => {
     for (const line of lines) {
       if (line.includes('<')) continue; // a placeholder: `explain <ID>`, `restore <stamp>`
       const argv = line.split(/\s+/).slice(1);
-      if (argv[0] === 'check' || argv[0] === 'probe') continue; // both start a real Godot
+      if (['check', 'probe', 'mcp'].includes(argv[0])) continue; // the first two start a real Godot, the third waits for a client
       if (argv[0] === 'fix' && !argv.includes('--dry-run')) argv.push('--dry-run'); // nothing is written by a test
       const { code, out, err } = await runCli(argv, { cwd: root });
       assert.notEqual(code, 2, `${line} failed: ${(err || out).split('\n')[0]}`);
       assert.doesNotMatch(err, /unknown (option|command)/, line);
       ran.push(argv[0]);
     }
-    for (const needed of ['version', 'scan', 'fix', 'lookup', 'restore', 'report']) assert.ok(ran.includes(needed), `${needed} was not run`);
+    for (const needed of ['version', 'scan', 'fix', 'lookup', 'restore', 'report', 'init', 'doctor', 'facts']) assert.ok(ran.includes(needed), `${needed} was not run`);
     const explained = await runCli(['explain', 'V013'], { cwd: root });
     assert.equal(explained.code, 0, 'the rule that SKILL.md uses as its example exists');
   } finally {

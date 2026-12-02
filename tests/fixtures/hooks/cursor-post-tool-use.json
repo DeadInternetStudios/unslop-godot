@@ -1,0 +1,19 @@
+{
+  "conversation_id": "5e9d4b10-2f7a-4c3e-8d61-0a1b2c3d4e5f",
+  "generation_id": "b7a6c5d4-e3f2-4a1b-9c8d-7e6f5a4b3c2d",
+  "model": "default",
+  "hook_event_name": "postToolUse",
+  "cursor_version": "1.7.0",
+  "workspace_roots": ["${PROJECT}"],
+  "user_email": null,
+  "transcript_path": null,
+  "tool_name": "Write",
+  "tool_input": {
+    "path": "${PROJECT}/player.gd",
+    "contents": "extends KinematicBody2D\n\nvar speed = 200\n\nfunc _physics_process(delta):\n\tvar v = Vector2(speed, 0)\n\tv = move_and_slide(v)\n"
+  },
+  "tool_output": "{\"linesAdded\":7,\"linesRemoved\":0}",
+  "tool_use_id": "call_9fA8bC7dE6",
+  "cwd": "${PROJECT}",
+  "duration": 25
+}

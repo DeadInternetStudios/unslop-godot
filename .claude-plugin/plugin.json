@@ -1,0 +1,19 @@
+{
+  "name": "unslop-godot",
+  "version": "0.1.0",
+  "description": "Finds and fixes the mistakes AI assistants make in Godot 4 projects, checked against the project's own Godot version and, where a Godot binary exists, against the real engine. It repairs code; it does not write new features.",
+  "author": {
+    "name": "Dead Internet"
+  },
+  "license": "MIT",
+  "keywords": [
+    "godot",
+    "gdscript",
+    "godot4",
+    "linter",
+    "code-review",
+    "vibe-coding",
+    "game-dev",
+    "agent-skills"
+  ]
+}

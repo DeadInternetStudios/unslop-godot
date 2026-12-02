@@ -1,0 +1,14 @@
+{
+  "session_id": "7f3c1e2a-5b6d-4c8e-9a10-2b3c4d5e6f70",
+  "transcript_path": "/home/user/.claude/projects/-home-user-game/7f3c1e2a-5b6d-4c8e-9a10-2b3c4d5e6f70.jsonl",
+  "cwd": "${PROJECT}",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "${PROJECT}/player.gd",
+    "content": "extends KinematicBody2D\n\nvar speed = 200\n\nfunc _physics_process(delta):\n\tvar v = Vector2(speed, 0)\n\tv = move_and_slide(v)\n"
+  },
+  "tool_response": { "filePath": "${PROJECT}/player.gd", "success": true },
+  "tool_use_id": "toolu_01A2B3C4D5E6F7G8H9J0K1L2"
+}

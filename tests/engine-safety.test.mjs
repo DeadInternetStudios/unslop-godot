@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +179,7 @@ test('only the engine module starts engines', () => {
     for (const name of readdirSync(dir)) {
       if (skip.has(name)) continue;
       const full = join(dir, name);
+      if (lstatSync(full).isSymbolicLink()) continue; // .agents/skills and .claude/skills link to the one copy under skills/
       if (statSync(full).isDirectory()) walk(full);
       else if (/\.(mjs|js|cjs)$/.test(name) && /child_process/.test(readFileSync(full, 'utf8'))) {
         const rel = relative(root, full).split('\\').join('/');
