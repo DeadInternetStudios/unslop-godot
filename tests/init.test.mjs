@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { git } from '../tools/lib/engine-source.mjs';
 import { projectGodot } from './harness.mjs';
-import { SKILL, lib, runCli } from './helpers.mjs';
+import { SKILL, fakeGodot, lib, runCli } from './helpers.mjs';
 
 const initMod = await lib('init/init.mjs');
 const { initProject, mergeHooks, claudeHooks, cursorHooks, TOML_TEMPLATE, SKILL_DIR } = initMod;
@@ -49,6 +49,32 @@ test('the settings file is a template with one line switched on and every other 
   const live = lines.filter((l) => !l.startsWith('#'));
   assert.deepEqual(live, ['hook = "on"                           # "off" stops the agent hook from scanning after an edit']);
   for (const key of ['target', 'ignore', 'paths_exclude', 'min_confidence', 'fail_on', 'strict', 'godot_path']) assert.match(TOML_TEMPLATE, new RegExp(`^# ${key} = `, 'm'), key);
+});
+
+test('the template shows fail_on and strict at their defaults, so switching those lines on changes nothing', { skip: process.platform === 'win32' }, async () => {
+  const shown = TOML_TEMPLATE.split('\n').filter((l) => /^# (fail_on|strict) = /.test(l)).map((l) => l.slice(2).replace(/\s+#.*$/, ''));
+  assert.deepEqual(shown, ['fail_on = "error"', 'strict = false']);
+  const t = workspace({ files: { 'warns.gd': 'extends Node\nfunc _process(delta):\n\tpass\n' } });
+  const bin = mkdtempSync(join(tmpdir(), 'unslop-init-bin-'));
+  try {
+    const godot = fakeGodot(bin, { output: '' });
+    const answers = async () => ({
+      strict: JSON.parse((await runCli(['check', t.root, '--binary', godot, '--json'])).out).engine.strict,
+      exit: (await runCli(['scan', t.root, '--json'])).code,
+    });
+    const before = await answers();
+    writeFileSync(join(t.root, '.unslop.toml'), `${shown.join('\n')}\n`);
+    assert.deepEqual(await answers(), before);
+    assert.equal(before.strict, false);
+    writeFileSync(join(t.root, 'broken.gd'), 'extends KinematicBody2D\n');
+    const withError = await answers();
+    assert.equal(withError.exit, 1, 'an error fails the scan with the shown fail_on');
+    rmSync(join(t.root, '.unslop.toml'));
+    assert.equal((await answers()).exit, 1, 'and without a settings file');
+  } finally {
+    t.cleanup();
+    rmSync(bin, { recursive: true, force: true });
+  }
 });
 
 test('a project with .claude and .cursor gets the settings file and both hooks, and says what it did', () => {
