@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { projectGodot } from './harness.mjs';
-import { runCli } from './helpers.mjs';
+import { runCli, withState } from './helpers.mjs';
 
 const dirs = [];
 function folder(files) {
@@ -106,7 +106,7 @@ test('check still needs a project: the engine loads a project, not a file', asyn
 
 test('a scan of loose files can be reported on', async () => {
   const root = folder({ 'player.gd': 'extends KinematicBody2D\n' });
-  await runCli(['scan', root, '--godot', '4.3', '--short']);
+  await withState(() => runCli(['scan', root, '--godot', '4.3', '--short']));
   assert.ok(existsSync(join(root, '.unslop', 'state.json')));
 });
 

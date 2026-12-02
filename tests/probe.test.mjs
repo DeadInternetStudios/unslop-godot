@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fakeProbeEngine, LAB_WORLD } from './fake-probe.mjs';
-import { FIXTURES, lib, runCli } from './helpers.mjs';
+import { FIXTURES, lib, runCli, withState } from './helpers.mjs';
 
 const posix = process.platform !== 'win32';
 const compare = await lib('engine/probe-compare.mjs');
@@ -735,7 +735,7 @@ test('the exit code follows --fail-on: fail by default, warn when asked, never w
   }
 });
 
-test('the report says what the probe found, and says so when the files changed after it ran', { skip: !posix }, async () => {
+test('the report says what the probe found, and says so when the files changed after it ran', { skip: !posix }, () => withState(async () => {
   const t = setup();
   try {
     const played = await runCli(['probe', t.project, '--binary', t.engine.path, '--no-color']);
@@ -749,7 +749,7 @@ test('the report says what the probe found, and says so when the files changed a
   } finally {
     t.cleanup();
   }
-});
+}));
 
 test('a probe where nothing moved leaves nothing in the report', { skip: !posix }, async () => {
   const idle = { nodes: [{ path: '/root/Main/Idle', class: 'Node2D', script: 'res://good_delta.gd', start: [1, 1], model: 'still' }] };

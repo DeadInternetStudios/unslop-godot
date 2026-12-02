@@ -17,6 +17,7 @@ const { documentJson, findingJson, stableId, verificationLevel } = await lib('sc
 
 const posix = process.platform !== 'win32';
 const dirs = [];
+delete process.env.UNSLOP_NO_STATE; // this file tests the session file; the rest of the suite runs without it
 afterEach(() => {
   delete process.env.UNSLOP_NO_STATE;
   while (dirs.length) {

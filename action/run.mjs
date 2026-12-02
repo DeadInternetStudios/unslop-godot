@@ -36,11 +36,12 @@ const escapeData = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').r
 const escapeProperty = (s) => escapeData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 
 async function capture(argv) {
-  const saved = { out: io.out, err: io.err };
+  const saved = { out: io.out, err: io.err, state: process.env.UNSLOP_NO_STATE };
   const out = [];
   const err = [];
   io.out = (chunk) => { out.push(String(chunk)); return true; };
   io.err = (chunk) => { err.push(String(chunk)); return true; };
+  process.env.UNSLOP_NO_STATE = '1'; // the session file is for `report`, and a checkout has no use for it
   try {
     const code = await main(argv);
     return { code, out: out.join(''), err: err.join('') };
@@ -51,6 +52,8 @@ async function capture(argv) {
   } finally {
     io.out = saved.out;
     io.err = saved.err;
+    if (saved.state === undefined) delete process.env.UNSLOP_NO_STATE;
+    else process.env.UNSLOP_NO_STATE = saved.state;
   }
 }
 

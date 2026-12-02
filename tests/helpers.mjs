@@ -12,6 +12,23 @@ export const FIXTURES = join(ROOT, 'tests', 'fixtures');
 
 export const lib = (rel) => import(join(LIB, rel));
 
+// A scan writes `.unslop/state.json` into the project it scans. A test that scans a folder of this
+// repository must not leave that behind, so the tests run without it. The tests of the session file
+// delete the variable and work on a copy of a project.
+process.env.UNSLOP_NO_STATE ??= '1';
+
+/** Run `fn` with the session file switched on: the tests of the session itself, in a copy of a project. */
+export async function withState(fn) {
+  const saved = process.env.UNSLOP_NO_STATE;
+  delete process.env.UNSLOP_NO_STATE;
+  try {
+    return await fn();
+  } finally {
+    if (saved === undefined) delete process.env.UNSLOP_NO_STATE;
+    else process.env.UNSLOP_NO_STATE = saved;
+  }
+}
+
 /**
  * Run the command line in this process and hand back what it printed.
  * `cwd` is where it believes it was started (the project, for commands that look for one).

@@ -3,7 +3,7 @@
 // environment variables the runner would give it.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -233,4 +233,28 @@ test('the outputs action.yml declares are the ones the script writes', async () 
   for (const [, name, from] of declared) assert.equal(name, from, `${name} comes from the step output of the same name`);
   const written = Object.keys((await step({ path: CLEAN })).outputs).sort();
   assert.deepEqual(declared.map((m) => m[1]).sort(), written);
+});
+
+test('the step writes nothing into the checkout, and puts the process environment back as it was', async () => {
+  const workspace = tempDir('checkout');
+  cpSync(join(ROOT, CLEAN), join(workspace, 'game'), { recursive: true });
+  cpSync(join(ROOT, CLEAN), join(workspace, 'control'), { recursive: true });
+  const before = process.env.UNSLOP_NO_STATE;
+  delete process.env.UNSLOP_NO_STATE;
+  try {
+    await runCli(['scan', join(workspace, 'control'), '--fail-on', 'never']);
+    assert.ok(existsSync(join(workspace, 'control', '.unslop', 'state.json')), 'the same scan on the command line does leave its session file');
+
+    const r = await step({ path: 'game' }, { workspace });
+    assert.equal(r.code, 0);
+    assert.equal(existsSync(join(workspace, 'game', '.unslop')), false);
+    assert.equal(process.env.UNSLOP_NO_STATE, undefined);
+
+    process.env.UNSLOP_NO_STATE = 'keep';
+    await step({ path: 'game' }, { workspace });
+    assert.equal(process.env.UNSLOP_NO_STATE, 'keep');
+  } finally {
+    if (before === undefined) delete process.env.UNSLOP_NO_STATE;
+    else process.env.UNSLOP_NO_STATE = before;
+  }
 });
