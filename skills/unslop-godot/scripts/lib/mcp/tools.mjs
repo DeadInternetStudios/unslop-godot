@@ -16,8 +16,8 @@ export async function capture(fn) {
   const out = [];
   const err = [];
   const saved = { out: io.out, err: io.err };
-  io.out = (chunk) => { out.push(String(chunk)); return true; };
-  io.err = (chunk) => { err.push(String(chunk)); return true; };
+  io.out = (chunk) => { out.push(String(chunk)); };
+  io.err = (chunk) => { err.push(String(chunk)); };
   try {
     const code = await fn();
     return { code, out: out.join(''), err: err.join('') };
@@ -68,6 +68,7 @@ export function result(done, format) {
 function tool(spec, build, command) {
   return {
     ...spec,
+    annotations: { title: spec.title, ...spec.annotations },
     async run(args) {
       const format = args.format === 'json' ? 'json' : 'text';
       const argv = build(args);
@@ -87,7 +88,7 @@ export function buildTools() {
       title: 'Godot version of the project',
       description: 'The Godot version a project targets (from project.godot, not from any binary on the machine), the Godot binaries found, and whether they match. Call it first: every other answer depends on the target version.',
       inputSchema: { type: 'object', properties: { project: PROJECT, godot: GODOT, format: FORMAT }, additionalProperties: false },
-      annotations: { title: 'Godot version of the project', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => [...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))], version),
 
     tool({
@@ -109,7 +110,7 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: { title: 'Scan Godot code for mistakes', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip),
       ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
@@ -135,7 +136,7 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: { title: 'Fix what the scan found', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip), ...option('tier', str(a.tier)),
       ...(a.apply === true ? [] : ['--dry-run']), ...flag('backup', a.backup), ...option('godot', str(a.godot)),
@@ -150,7 +151,7 @@ export function buildTools() {
         properties: { project: PROJECT, strict: { type: 'boolean' }, deep: { type: 'boolean' }, files: { type: 'array', items: { type: 'string' } }, binary: BINARY, timeout: TIMEOUT, godot: GODOT, format: FORMAT },
         additionalProperties: false,
       },
-      annotations: { title: 'Have a real Godot load the project', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...flag('strict', a.strict), ...flag('deep', a.deep), ...csv('files', a.files),
       ...option('binary', str(a.binary)), ...option('timeout', a.timeout), ...option('godot', str(a.godot)),
@@ -177,7 +178,7 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: { title: 'Play a scene at other frame rates', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => {
       const two = (name, value) => (Array.isArray(value) && value.length === 2 ? [`--${name}`, value.join(',')] : []);
       return [
@@ -197,7 +198,7 @@ export function buildTools() {
         required: ['name'],
         additionalProperties: false,
       },
-      annotations: { title: 'Does this Godot name exist?', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => (str(a.name) ? [str(a.name), ...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))] : { error: 'name is needed: the Godot class, member or annotation to look up.' }), lookup),
 
     tool({
@@ -205,7 +206,7 @@ export function buildTools() {
       title: 'Explain a rule',
       description: 'Why a rule exists, what it finds, an example of the mistake and its fix. Pass the id a scan printed, for example "V013".',
       inputSchema: { type: 'object', properties: { rule: { type: 'string', description: 'A rule id such as V013 or D002.' }, format: FORMAT }, required: ['rule'], additionalProperties: false },
-      annotations: { title: 'Explain a rule', ...READ_ONLY },
+      annotations: READ_ONLY,
     }, (a) => (str(a.rule) ? [str(a.rule)] : { error: 'rule is needed: a rule id such as V013.' }), explain),
 
     tool({
@@ -213,7 +214,7 @@ export function buildTools() {
       title: 'Report what was fixed and what needs a person',
       description: 'The closing report of a session: what was fixed, what needs the user, and how it was checked (engine-verified, statically-verified or unverified). Paste it as it is and add at most two sentences. It ends the session unless keep is true.',
       inputSchema: { type: 'object', properties: { project: PROJECT, keep: { type: 'boolean', description: 'Do not end the session.' }, godot: GODOT, format: FORMAT }, additionalProperties: false },
-      annotations: { title: 'Report what was fixed', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     }, (a) => [...(str(a.project) ? ['--project', str(a.project)] : []), ...flag('keep', a.keep), ...option('godot', str(a.godot))], report),
   ];
 }

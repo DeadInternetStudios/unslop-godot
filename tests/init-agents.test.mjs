@@ -3,7 +3,7 @@
 // a second run finds nothing to do.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -299,6 +299,36 @@ test('the command takes --codex and --mcp, and the server it wrote starts', asyn
     assert.equal(entry.args[1], 'mcp');
     const json = JSON.parse((await runCli(['init', t.root, '--codex', '--mcp', '--dry-run', '--json'])).out);
     assert.ok(json.actions.every((a) => a.action === 'unchanged'), JSON.stringify(json.actions));
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a project with only a Cursor folder gets Cursor files and nothing for Claude Code or Codex, with --copy and --mcp too', () => {
+  const t = workspace({ dirs: ['.cursor'] });
+  try {
+    const actions = initProject({ root: t.root }, { copy: true, mcp: true });
+    assert.deepEqual(actions.map((a) => a.path).filter((p) => /claude|codex|AGENTS|^\.mcp\.json$/.test(p)), [], 'no action for an agent that is not there');
+    for (const name of ['.claude', '.codex', '.mcp.json', 'AGENTS.md']) assert.ok(!existsSync(join(t.root, name)), `${name} was not made`);
+    const made = Object.keys(tree(t.root));
+    for (const name of ['/.cursor/mcp.json', '/.cursor/hooks.json', '/.cursor/rules/unslop-godot.mdc']) assert.ok(made.includes(name), name);
+    assert.ok(made.some((p) => p.startsWith('/.agents/skills/unslop-godot/')), 'the copy is there');
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a Codex file that cannot be read is left alone: a folder where config.toml or AGENTS.md should be is skipped, not replaced', () => {
+  const t = workspace({ dirs: ['.codex/config.toml', 'AGENTS.md'] });
+  try {
+    const actions = initProject({ root: t.root }, { script: SCRIPT, mcp: true, codex: true });
+    const by = summary(actions);
+    assert.equal(by['.codex/config.toml'], 'skipped');
+    assert.equal(by['AGENTS.md'], 'skipped');
+    for (const path of ['.codex/config.toml', 'AGENTS.md']) {
+      assert.match(actions.find((a) => a.path === path).note, /^it cannot be read \(EISDIR\), so it was not touched$/, path);
+      assert.ok(statSync(join(t.root, path)).isDirectory(), `${path} is still the folder it was`);
+    }
   } finally {
     t.cleanup();
   }

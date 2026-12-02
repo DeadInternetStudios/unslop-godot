@@ -81,9 +81,12 @@ test('tools/list names the tools the instructions mention, each with a schema a 
   const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
   assert.deepEqual(byName.unslop_lookup.inputSchema.required, ['name']);
   assert.deepEqual(byName.unslop_explain.inputSchema.required, ['rule']);
-  for (const name of ['unslop_version', 'unslop_scan', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain']) assert.equal(byName[name].annotations.readOnlyHint, true, `${name} is read only`);
-  assert.equal(byName.unslop_fix.annotations.readOnlyHint, false);
-  assert.equal(byName.unslop_fix.annotations.destructiveHint, false, 'a fix is undoable');
+  const hints = (name) => { const { title, ...rest } = byName[name].annotations; assert.equal(title, byName[name].title, `${name} has the title it lists`); return rest; };
+  for (const name of ['unslop_version', 'unslop_scan', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain']) {
+    assert.deepEqual(hints(name), { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} changes nothing of the code and reaches nothing outside`);
+  }
+  assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, 'a fix writes, can be undone, and does the same the second time');
+  assert.deepEqual(hints('unslop_report'), { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, 'a report ends the session, so asking twice is not the same');
   assert.deepEqual(Object.keys(byName.unslop_fix.inputSchema.properties).sort(), ['apply', 'backup', 'files', 'format', 'godot', 'only', 'project', 'skip', 'tier']);
   assert.ok(!('allow_dirty' in byName.unslop_fix.inputSchema.properties), 'the tool never offers to skip the safety net');
 });
@@ -409,12 +412,13 @@ test('unslop_probe passes its arguments on as the command takes them', { skip: !
   const engine = fakeProbeEngine(dir);
   Object.assign(process.env, engine.env);
   try {
-    const reply = await one(call(1, 'unslop_probe', { project: game, binary: engine.path, scene: 'res://main.tscn', seconds: 2, fps: [30, 144], ticks: [30, 120], actions: 'move_right:0-2', track: ['Player', 'Enemy'], timeout: 20 }));
+    const reply = await one(call(1, 'unslop_probe', { project: game, binary: engine.path, scene: 'res://main.tscn', seconds: 2, fps: [24, 72], ticks: [20, 90], actions: 'move_right:0-2', track: ['Player', 'Enemy'], timeout: 20 }));
     assert.equal(reply.result.isError, false, text(reply));
     assert.match(text(reply), /Enemy/);
     const asked = readFileSync(engine.log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const runs = asked.filter((c) => c.argv.includes('--fixed-fps'));
-    assert.deepEqual(runs.slice(0, 4).map((c) => c.argv[c.argv.indexOf('--fixed-fps') + 1]), ['30', '144', '60', '60']);
+    assert.deepEqual(runs.slice(0, 4).map((c) => c.argv[c.argv.indexOf('--fixed-fps') + 1]), ['24', '72', '60', '60'], 'the two frame rates asked for');
+    assert.deepEqual(runs.slice(2, 4).map((c) => /physics_ticks_per_second=(\d+)/.exec(c.override)?.[1]), ['20', '90'], 'the two tick rates asked for');
     assert.ok(runs[0].argv.includes('actions=move_right:0-2'));
     assert.ok(runs[0].argv.some((a) => /^track=.*Player.*Enemy/.test(a)) || runs[0].argv.some((a) => /^track=/.test(a)), 'the nodes to follow are passed');
     assert.equal(runs[0].argv[runs[0].argv.indexOf('--') - 1], 'res://main.tscn');
@@ -438,4 +442,30 @@ test('the tools are built fresh each time and none of them touches the network o
   assert.notEqual(a[0], b[0]);
   const source = readdirSync(join(FIXTURES, '..', '..', 'skills', 'unslop-godot', 'scripts', 'lib', 'mcp')).map((f) => readFileSync(join(FIXTURES, '..', '..', 'skills', 'unslop-godot', 'scripts', 'lib', 'mcp', f), 'utf8')).join('\n');
   assert.ok(!/process\.env|fetch\(|node:https?|node:net/.test(source), 'the MCP modules read no environment and open no connection');
+});
+
+test('started from a terminal the server says what it is and how to add it, and an agent that starts it hears nothing', async () => {
+  const { io } = await lib('cli/io.mjs');
+  const said = [];
+  const savedErr = io.err;
+  io.err = (text) => { said.push(String(text)); return true; };
+  const terminal = Object.assign(new PassThrough(), { isTTY: true });
+  const real = Object.getOwnPropertyDescriptor(process, 'stdin');
+  Object.defineProperty(process, 'stdin', { value: terminal, configurable: true });
+  try {
+    const done = mcp([], { input: process.stdin, output: new PassThrough() });
+    terminal.end();
+    assert.equal(await done, 0);
+    assert.equal(said.length, 1, said.join('|'));
+    assert.match(said[0], /^unslop-godot mcp speaks the Model Context Protocol on standard input and output\. Add it to an agent's MCP settings as the command: node .+ mcp\n$/);
+
+    said.length = 0;
+    const piped = new PassThrough();
+    piped.end();
+    assert.equal(await mcp([], { input: piped, output: new PassThrough() }), 0);
+    assert.deepEqual(said, [], 'a server that is not on the terminal prints nothing of its own');
+  } finally {
+    Object.defineProperty(process, 'stdin', real);
+    io.err = savedErr;
+  }
 });
