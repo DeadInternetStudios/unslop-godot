@@ -4,6 +4,8 @@ extends Control
 @onready var list: VBoxContainer = $List
 var pool: Array[Node] = []
 var hidden_page: Node
+var _rows := {}
+var empty_label := Label.new()
 
 
 func clear_list() -> void:
@@ -71,3 +73,39 @@ func free_later() -> void:
 func reparent_all(to: Node) -> void:
 	for child in get_children():
 		child.reparent(to)
+
+
+func rebuild(ids: Array) -> void:
+	for child in list.get_children():
+		list.remove_child(child)
+	for id in ids:
+		var row: Label = _rows.get(id)
+		if row == null:
+			row = Label.new()
+			_rows[id] = row
+		list.add_child(row)
+
+
+func rebuild_with_all() -> void:
+	for child in list.get_children():
+		list.remove_child(child)
+	for row in _rows.values():
+		list.add_child(row)
+
+
+func rebuild_one(id) -> void:
+	for child in list.get_children():
+		list.remove_child(child)
+	var row
+	if _rows.has(id):
+		row = _rows[id]
+	else:
+		row = Label.new()
+		_rows[id] = row
+	list.add_child(row)
+
+
+func show_empty() -> void:
+	for child in list.get_children():
+		list.remove_child(child)
+	list.add_child(empty_label)

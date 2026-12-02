@@ -71,6 +71,51 @@ function onlyLooks(use, removeCalls) {
   return p.type === 'Binary' && (p.op === '==' || p.op === '!=');
 }
 
+/** Calls that take a node out of a collection. */
+const TAKES = new Set(['get', 'pop_back', 'pop_front', 'pop_at', 'back', 'front']);
+
+/** The name at the root of `a.b[c].d`, or `a.get(x)`: `a`. */
+function rootName(e) {
+  for (let at = e; at; ) {
+    if (at.type === 'Name') return at.name;
+    if (at.type === 'Attr' || at.type === 'Index') at = at.obj;
+    else if (at.type === 'Call' && at.callee.type === 'Attr') at = at.callee.obj;
+    else return null;
+  }
+  return null;
+}
+
+/** True when `name` at `at` is something that outlives the function: a variable of the script, not a local or a parameter. */
+const outlives = (ctx, model, name, at) => !!name && !declarationFor(at, name) && ctx.resolver.lookupMember(model, name).source === 'script';
+
+/** True when `e` reads a node out of state that outlives the function: `_rows.get(id)`, `_rows[id]`, `pool.pop_back()`. */
+function readsState(ctx, model, e) {
+  if (e?.type === 'Index') return outlives(ctx, model, rootName(e.obj), e.obj);
+  return e?.type === 'Call' && e.callee.type === 'Attr' && TAKES.has(e.callee.name) && outlives(ctx, model, rootName(e.callee.obj), e.callee.obj);
+}
+
+/**
+ * True when the function adds nodes to the tree that come out of state the script keeps (a member node, a dictionary of rows).
+ * Then removing every child is a rebuild that reuses what the script holds, and freeing the removed nodes would break it.
+ * A node made new for each rebuild does not count, even when a dictionary holds it.
+ */
+function rebuildsFromState(ctx, model, fn) {
+  for (const add of ctx.nodes('Call')) {
+    if (add._fn !== fn || !add.args.length) continue;
+    const c = calleeOf(add);
+    if (c.name !== 'add_child') continue;
+    const arg = add.args[0];
+    if (arg.type !== 'Name') continue;
+    const found = declarationFor(arg, arg.name);
+    if (!found) { if (outlives(ctx, model, arg.name, arg)) return true; continue; } // a member node added back
+    if (found.decl.type === 'VarDecl' && readsState(ctx, model, found.decl.init)) return true;
+    if (found.decl.type === 'For' && !isTreeNodes(ctx, found.decl.iter, model) && outlives(ctx, model, rootName(found.decl.iter), found.decl.iter)) return true; // `for row in _rows.values()`
+    const sets = ctx.nodes('Name').filter((n) => n._fn === fn && n.name === arg.name && n._p?.type === 'Assign' && n._p.target === n && n.s >= found.from && n.e <= found.to);
+    if (sets.some((n) => readsState(ctx, model, n._p.value))) return true;
+  }
+  return false;
+}
+
 defineRule({
   id: 'L001',
   family: 'L',
@@ -109,7 +154,7 @@ defineRule({
           const fromTree = decl?.type === 'For' ? isTreeNodes(ctx, decl.iter, model) : decl?.type === 'VarDecl' ? !!decl.init && isTreeNodes(ctx, decl.init, model, 1) : false;
           if (fromTree && usesOf(ctx, fn, arg.name, found.from, found.to).every((use) => onlyLooks(use, all))) leak = { kind: 'local', name: arg.name };
         }
-        if (!leak) continue;
+        if (!leak || rebuildsFromState(ctx, model, fn)) continue;
 
         const shown = ctx.text(call);
         const what = leak.kind === 'direct'
