@@ -1,5 +1,6 @@
 import { pageFor, ruleCounts, ruleList, STATUS_MEANING, STATUSES } from '../../rule-index.mjs';
 import { allRules } from '../../rules/registry.mjs';
+import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
 import { packageVersion } from '../context.mjs';
 import { wrapText } from '../format.mjs';
@@ -39,7 +40,7 @@ export function rules(argv) {
   if (wantFamily.length) list = list.filter((r) => wantFamily.includes(r.family));
 
   if (args.opts.json) {
-    io.out(`${JSON.stringify({ tool: packageVersion(), counts, statuses: STATUS_MEANING, rules: detailed(list) }, null, 2)}\n`);
+    io.out(`${JSON.stringify(snakeKeys({ tool: packageVersion(), counts, statuses: STATUS_MEANING, rules: detailed(list) }), null, 2)}\n`);
     return 0;
   }
 

@@ -1,5 +1,6 @@
 import { Facts } from '../../facts.mjs';
 import { lookup as lookupName } from '../../lookup.mjs';
+import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
 import { quickTarget } from '../context.mjs';
 import { io } from '../io.mjs';
@@ -16,7 +17,7 @@ export function lookup(argv) {
   const facts = Facts.load({ target: target.version ?? undefined });
   const results = args._.map((q) => lookupName(q, { facts }));
   if (args.opts.json) {
-    io.out(`${JSON.stringify(results.length === 1 ? results[0] : results, null, 2)}\n`);
+    io.out(`${JSON.stringify(snakeKeys(results.length === 1 ? results[0] : results), null, 2)}\n`);
     return results.every((r) => r.found) ? 0 : 1;
   }
   const note = facts.target.known === false ? ` (newer than the facts: answering for ${facts.target.nearest})` : '';

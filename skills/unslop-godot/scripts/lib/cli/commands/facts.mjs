@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR, Facts } from '../../facts.mjs';
+import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
 import { packageVersion, quickTarget } from '../context.mjs';
 import { io } from '../io.mjs';
@@ -53,7 +54,7 @@ export function factsCommand(argv) {
   const target = quickTarget(args);
   const report = factsReport(target.version);
   if (args.opts.json) {
-    io.out(`${JSON.stringify(report, null, 2)}\n`);
+    io.out(`${JSON.stringify(snakeKeys(report), null, 2)}\n`);
     return 0;
   }
   const f = report.facts;

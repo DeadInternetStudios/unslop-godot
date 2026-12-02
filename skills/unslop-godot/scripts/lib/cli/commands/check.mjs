@@ -135,6 +135,7 @@ export async function check(argv) {
           notes: result.notes,
           timed_out: result.timedOut,
           crashed: result.crashed,
+          refused: result.refused,
         },
       },
     });

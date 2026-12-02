@@ -5,6 +5,7 @@ import { planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { parseArgs } from '../args.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
+import { snakeKeys } from '../../schema.mjs';
 import { recordFixes } from '../../state.mjs';
 import { openFromArgs, projectFiles } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
@@ -37,8 +38,22 @@ export function previewEntries(project, findings) {
   return entriesFromPlan(planFixes(findings, project, { tiers: ['auto'] }));
 }
 
+/** What `fix --json` prints. docs/json.md describes it. */
+export function fixJson(result) {
+  return snakeKeys({
+    dryRun: result.dryRun,
+    refused: result.refused,
+    passes: result.passes,
+    applied: result.applied,
+    reverted: result.reverted,
+    skipped: result.skipped,
+    files: result.files.map((f) => f.rel),
+    remaining: result.findingsAfter.length,
+  });
+}
+
 export async function fix(argv) {
-  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'rules', 'skip', 'tier', 'files'] });
+  const args = parseArgs(argv, { flags: ['dry_run', 'allow_dirty', 'backup', 'json', 'no_color', 'color'], multi: ['only', 'rules', 'skip', 'tier', 'files'], known: ['godot', 'project'] });
   const { project, ctx, scope: named } = openFromArgs(args, { loose: true });
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
@@ -59,16 +74,7 @@ export async function fix(argv) {
   const out = (text) => io.out(`${text}\n`);
 
   if (args.opts.json) {
-    out(JSON.stringify({
-      dryRun: result.dryRun,
-      refused: result.refused,
-      passes: result.passes,
-      applied: result.applied,
-      reverted: result.reverted,
-      skipped: result.skipped,
-      files: result.files.map((f) => f.rel),
-      remaining: result.findingsAfter.length,
-    }, null, 2));
+    out(JSON.stringify(fixJson(result), null, 2));
     return result.refused ? 2 : 0;
   }
 

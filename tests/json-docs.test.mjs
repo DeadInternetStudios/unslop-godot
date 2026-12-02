@@ -1,0 +1,266 @@
+// docs/json.md is a promise about every document `--json` prints. These tests run the commands and
+// hold the tables of that file to what comes out: a field in the table that no command prints, a
+// field a command prints that the table lacks, and a field name that is not snake_case all fail.
+// The probe runs against a stand-in engine and `check` and `version` against a stand-in executable,
+// so nothing here starts Godot.
+
+import assert from 'node:assert/strict';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fakeProbeEngine } from './fake-probe.mjs';
+import { fakeGodot, FIXTURES, lib, ROOT, runCli } from './helpers.mjs';
+
+const posix = process.platform !== 'win32';
+const scratch = mkdtempSync(join(tmpdir(), 'unslop-json-docs-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
+process.env.UNSLOP_NO_STATE = '1';
+for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key];
+
+const markdown = readFileSync(join(ROOT, 'docs', 'json.md'), 'utf8');
+
+/** Heading → the field names in the first column of the tables under it. */
+function tables(text) {
+  const out = new Map();
+  let heading = null;
+  for (const line of text.split('\n')) {
+    const h = line.match(/^#{2,3} (.+)$/);
+    if (h) { heading = h[1]; continue; }
+    const row = line.match(/^\| `([a-z0-9_]+)` \|/);
+    if (row && heading) out.set(heading, [...(out.get(heading) ?? []), row[1]]);
+  }
+  return out;
+}
+const documented = tables(markdown);
+
+const keysOf = (objects) => [...new Set(objects.filter((o) => o && typeof o === 'object').flatMap((o) => Object.keys(o)))].sort();
+
+/** The table under `heading` against the fields of `objects`, both ways. */
+function matches(heading, objects) {
+  const want = documented.get(heading);
+  assert.ok(want, `docs/json.md has no table under "${heading}"`);
+  assert.equal(new Set(want).size, want.length, `"${heading}" lists a field twice`);
+  const got = keysOf(objects);
+  assert.ok(objects.filter(Boolean).length > 0, `no sample for "${heading}"`);
+  assert.deepEqual({ missing: want.filter((k) => !got.includes(k)).sort(), extra: got.filter((k) => !want.includes(k)).sort() }, { missing: [], extra: [] }, `"${heading}": a documented field no command printed, and a printed field that is not documented`);
+}
+
+function project(files, root = mkdtempSync(join(scratch, 'p-'))) {
+  const all = { 'project.godot': 'config_version=5\n\n[application]\nconfig/name="Demo"\nconfig/features=PackedStringArray("4.3")\n', ...files };
+  for (const [rel, text] of Object.entries(all)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  }
+  return root;
+}
+
+const json = async (argv, cwd) => {
+  const r = await runCli(argv, { cwd });
+  try { return JSON.parse(r.out); } catch { throw new Error(`${argv.join(' ')} did not print JSON: ${(r.out + r.err).slice(0, 200)}`); }
+};
+
+// ---------------------------------------------------------------------------
+// the documents
+
+const demo = join(scratch, 'demo');
+cpSync(join(ROOT, 'examples', 'slop-arena'), demo, { recursive: true });
+const scan = await json(['scan', '--json'], demo);
+const report = await json(['report', '--json', '--keep'], demo);
+const fixDry = await json(['fix', '--dry-run', '--json'], demo);
+
+const configured = project({
+  '.unslop.toml': 'ignore = ["K001"]\npaths_exclude = ["old/**"]\n',
+  'a.gd': 'extends KinematicBody2D # unslop:ignore V001\n\n# unslop:ignore D001\nvar x = 1\n',
+  'old/b.gd': 'extends Node\n',
+});
+const scanConfigured = await json(['scan', '--json'], configured);
+
+let check = null;
+let probe = null;
+let version = null;
+if (posix) {
+  const bin = mkdtempSync(join(scratch, 'bin-'));
+  const godot = fakeGodot(bin, { output: 'SCRIPT ERROR: Parse Error: a message nothing explains.\n          at: GDScript::reload (res://a.gd:2)\n@@UNSLOP_UNLOADED@@ res://a.gd\n' });
+  check = await json(['check', project({ 'a.gd': 'extends Node\nvar x = 1\n' }), '--binary', godot, '--json']);
+  version = await json(['version', '--json', '--binary', godot], demo);
+
+  const probeBin = mkdtempSync(join(scratch, 'probe-'));
+  const engine = fakeProbeEngine(probeBin);
+  Object.assign(process.env, engine.env);
+  try {
+    const lab = join(scratch, 'lab');
+    cpSync(join(FIXTURES, 'probe', 'lab'), lab, { recursive: true });
+    probe = await json(['probe', lab, '--binary', engine.path, '--json']);
+  } finally {
+    for (const key of Object.keys(engine.env)) delete process.env[key];
+  }
+}
+
+const doctor = await json(['doctor', '--json'], demo);
+const init = await json(['init', demo, '--dry-run', '--json']);
+const lookups = [];
+for (const name of ['Node2D', 'move_and_slide', 'Node2D.position', 'OS.window_size', 'KinematicBody2D', '@export', 'PI', 'nothing_by_this_name', 'yield']) lookups.push(await json(['lookup', name, '--json'], demo));
+const explain = await json(['explain', 'V013', '--json']);
+const rules = await json(['rules', '--json', '--all']);
+const facts = await json(['facts', '--json'], demo);
+
+// fix: the three results a dry run on the demo does not make
+const { applyFixes } = await lib('fix/apply.mjs');
+const { fixJson } = await lib('cli/commands/fix.mjs');
+const OLD = 'extends KinematicBody2D\n';
+const fixed = (files, options) => {
+  const root = project(files);
+  return fixJson(applyFixes(root, options));
+};
+const fixRefused = fixed({ 'a.gd': OLD }, {});
+const fixReverted = fixed({ 'a.gd': OLD, 'b.gd': OLD }, { allowDirty: true, verifyHook: () => ['a.gd'] });
+const odd = project({ 'a.gd': OLD });
+writeFileSync(join(odd, 'latin.gd'), Buffer.concat([Buffer.from(OLD), Buffer.from([0xe9, 0xe8]), Buffer.from('\n')]));
+const fixSkipped = fixJson(applyFixes(odd, { allowDirty: true }));
+
+// ---------------------------------------------------------------------------
+// the tables
+
+test('docs/json.md has the sections the tests below look for, and every table row is a field name', () => {
+  assert.ok(documented.size >= 50, `${documented.size} tables`);
+  for (const [heading, names] of documented) assert.ok(names.length > 0, heading);
+});
+
+test('the envelope, and what each command adds to it', () => {
+  const extras = { scan: ['internal_errors', 'unused_suppressions'], report: ['report'], check: ['engine'], probe: ['probe'] };
+  const docs = { scan, report, check, probe };
+  for (const [name, doc] of Object.entries(docs)) {
+    if (!doc) continue;
+    const own = Object.fromEntries(Object.entries(doc).filter(([k]) => !extras[name].includes(k)));
+    matches('The envelope', [own]);
+    for (const extra of extras[name]) assert.ok(extra in doc, `${name} prints ${extra}`);
+  }
+  for (const extra of Object.values(extras).flat()) assert.match(markdown, new RegExp(`\`${extra}\``), `docs/json.md names ${extra}`);
+  assert.equal(scan.schema, 1);
+});
+
+test('target, binary, counts, stats and suppressed', () => {
+  matches('target', [scan.target, scanConfigured.target]);
+  matches('counts', [scan.counts]);
+  matches('stats', [scan.stats, scanConfigured.stats]);
+  matches('stats config', [scanConfigured.stats.config]);
+  matches('suppressed', scanConfigured.suppressed);
+  matches('unused suppressions', scanConfigured.unused_suppressions);
+  if (posix) matches('binary', [check.binary, probe.binary]);
+});
+
+test('a finding, its fix and an edit', () => {
+  const findings = [...scan.findings, ...scanConfigured.findings, ...(check?.findings ?? [])];
+  matches('A finding', findings);
+  matches('The fix of a finding', findings.map((f) => f.fix).filter(Boolean));
+  matches('An edit', findings.flatMap((f) => f.fix?.edits ?? []));
+});
+
+test('check: engine', { skip: !posix }, () => {
+  matches('check: engine', [check.engine]);
+  matches('engine files', [check.engine.files]);
+  assert.ok(check.findings.some((f) => f.source === 'engine' && 'explained_by' in f), 'a finding the engine made carries explained_by');
+});
+
+test('probe and the parts of it', { skip: !posix }, () => {
+  const p = probe.probe;
+  matches('probe: probe', [p]);
+  matches('probe input', [p.input]);
+  matches('probe run', p.runs);
+  matches('probe node', p.nodes);
+  const comparisons = p.nodes.flatMap((n) => [n.frame_rate, n.physics_rate]).filter(Boolean);
+  matches('probe comparison', comparisons);
+  matches('probe side', comparisons.flatMap((c) => [c.a, c.b]));
+  matches('probe suspect', [...p.nodes.flatMap((n) => n.suspects), ...p.populations.flatMap((x) => x.suspects)]);
+  matches('probe population', p.populations);
+  matches('probe population side', p.populations.flatMap((x) => [x.a, x.b]));
+  matches('probe summary', [p.summary]);
+  matches('probe control', [p.control]);
+});
+
+test('report', () => {
+  matches('report: report', [report.report]);
+  matches('report entry', [...report.report.needs_you, ...report.report.worth_knowing]);
+});
+
+test('fix', () => {
+  matches('fix', [fixDry, fixRefused, fixReverted, fixSkipped]);
+  matches('fix refused', [fixRefused.refused]);
+  matches('fix applied', fixDry.applied);
+  matches('fix reverted', fixReverted.reverted);
+  matches('fix skipped', fixSkipped.skipped);
+  assert.equal(fixRefused.refused.code, 'no-git');
+});
+
+test('version, doctor and init', { skip: !posix }, () => {
+  matches('version', [version]);
+  matches('version facts', [version.facts]);
+  matches('version project', [version.project]);
+  matches('version binary', [...version.binaries, version.chosen]);
+  matches('doctor', [doctor]);
+  matches('doctor check', doctor.checks);
+  matches('init', [init]);
+  matches('init action', init.actions);
+});
+
+test('lookup', () => {
+  matches('lookup', lookups);
+  matches('lookup removed from', lookups.map((l) => l.removed_from).filter(Boolean));
+  assert.equal(lookups.find((l) => l.query === 'nothing_by_this_name').found, false);
+});
+
+test('explain, rules and facts', () => {
+  matches('explain', [explain]);
+  matches('explain example', [explain.example]);
+  matches('explain fix', [explain.example.fix]);
+  matches('rules', [rules]);
+  matches('rules counts', [rules.counts]);
+  matches('rules entry', rules.rules);
+  matches('facts', [facts]);
+  matches('facts facts', [facts.facts]);
+  matches('facts version', facts.facts.versions);
+});
+
+test('what the hook prints is the host\'s format, as the file says', async () => {
+  const { answer } = await lib('hooks/payload.mjs');
+  assert.deepEqual(JSON.parse(answer('cursor', 'post-edit', 'x').out), { additional_context: 'x' });
+  assert.equal(answer('cursor', 'session-start', '').out, '{}\n');
+  assert.deepEqual({ ...answer('claude', 'post-edit', 'x'), out: null }, { out: null, err: 'x\n', code: 2 });
+  assert.deepEqual(answer('claude', 'session-start', 'x'), { out: 'x\n', err: '', code: 0 });
+  assert.deepEqual(answer('claude', 'post-edit', ''), { out: '', err: '', code: 0 });
+  assert.match(markdown, /`\{"additional_context": "…"\}`/);
+  assert.match(markdown, /exit code is 2/);
+});
+
+// ---------------------------------------------------------------------------
+// the spelling of every field
+
+const camel = /^[a-z][a-z0-9]*[A-Z]/;
+function misspelt(value, path, out = []) {
+  if (Array.isArray(value)) value.forEach((v, i) => misspelt(v, `${path}[${i}]`, out));
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (camel.test(k) || /[- ]/.test(k)) out.push(`${path}.${k}`);
+      misspelt(v, `${path}.${k}`, out);
+    }
+  }
+  return out;
+}
+
+test('every field of every document is snake_case', () => {
+  const docs = { scan, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, rules, facts, lookups, check, probe, version };
+  const bad = Object.entries(docs).flatMap(([name, doc]) => (doc ? misspelt(doc, name) : []));
+  assert.deepEqual(bad, []);
+});
+
+test('the data a rule attaches to a finding is snake_case for every rule that ships a fixture', async () => {
+  const { openProject } = await lib('project/project.mjs');
+  const { scanProject } = await lib('engine/scan.mjs');
+  const { findingJson } = await lib('schema.mjs');
+  await lib('rules/index.mjs');
+  const result = scanProject(openProject(join(FIXTURES, 'rules'), { loose: true }));
+  const withData = result.findings.map(findingJson).filter((f) => f.version_context);
+  assert.ok(withData.length >= 40, `${withData.length} findings carry rule data`);
+  assert.deepEqual(withData.flatMap((f) => misspelt(f.version_context, `${f.rule}.version_context`)), []);
+});

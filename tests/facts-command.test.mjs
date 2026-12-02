@@ -41,7 +41,7 @@ test('facts --json carries the same rows and the commit each came from', async (
   const doc = JSON.parse(r.out);
   assert.equal(doc.tool, 'unslop-godot');
   assert.equal(doc.facts.count, MANIFEST.versions.length);
-  assert.equal(doc.facts.answeringWith, '4.6.3');
+  assert.equal(doc.facts.answering_with, '4.6.3');
   assert.equal(doc.facts.versions[0].id, '4.0');
   assert.match(doc.facts.versions[0].commit, /^[0-9a-f]{40}$/);
   assert.equal(doc.facts.versions.every((v) => v.classes > 800 && v.symbols > 18000), true);

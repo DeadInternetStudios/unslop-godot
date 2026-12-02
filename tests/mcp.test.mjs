@@ -362,7 +362,7 @@ test('unslop_fix shows the diff and writes nothing unless apply is true; a folde
 
     const json = await one(call(4, 'unslop_fix', { project: t.root, apply: true, backup: true, format: 'json', tier: 'auto' }));
     assert.equal(json.result.isError, false);
-    assert.equal(json.result.structuredContent.dryRun, false);
+    assert.equal(json.result.structuredContent.dry_run, false);
     assert.ok(Array.isArray(json.result.structuredContent.applied));
   } finally {
     t.cleanup();

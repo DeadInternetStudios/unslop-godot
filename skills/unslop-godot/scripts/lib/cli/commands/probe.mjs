@@ -4,7 +4,7 @@
 import { DEFAULTS, defaultActions, describeActions, parseActions, probeProject, resolveScene } from '../../engine/probe.mjs';
 import { findGodotBinaries } from '../../engine/oracle.mjs';
 import { scanProject } from '../../engine/scan.mjs';
-import { documentJson } from '../../schema.mjs';
+import { documentJson, snakeKeys } from '../../schema.mjs';
 import { recordProbe, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
@@ -145,7 +145,7 @@ export function probeJson(result) {
       a: { label: p.labelA, count: p.a, first_seconds: p.firstA }, b: { label: p.labelB, count: p.b, first_seconds: p.firstB },
       suspects: (p.suspects ?? []).map((x) => ({ rule: x.rule, file: `res://${x.file}`, line: x.line, message: x.message })),
     })),
-    summary: result.summary,
+    summary: snakeKeys(result.summary),
     control: result.control,
     engine_errors: result.errors,
     notes: result.notes,

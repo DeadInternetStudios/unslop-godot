@@ -18,6 +18,17 @@ export function stableId(rule, file, evidence, message) {
 
 const res = (file) => `res://${file}`;
 
+/**
+ * `dryRun` becomes `dry_run`: every field name in a document is spelled the same way. Only the
+ * names of fields change; strings, numbers and a key that starts with a capital letter (a class
+ * name) are left as they are. For the documents whose fields are all fixed names.
+ */
+export function snakeKeys(value) {
+  if (Array.isArray(value)) return value.map(snakeKeys);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [/^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/.test(key) ? key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`) : key, snakeKeys(v)]));
+}
+
 export function findingJson(f) {
   const fix = f.fix
     ? { tier: f.fix.tier, recipe: f.fix.note ?? null, auto: f.fix.tier === 'auto' && !!f.fix.edits?.length, edits: f.fix.edits?.length ? f.fix.edits.map((e) => ({ start: e.start, end: e.end, text: e.text })) : null }
@@ -37,7 +48,7 @@ export function findingJson(f) {
     evidence: f.evidence,
     message: f.message,
     why: f.why ?? null,
-    version_context: f.facts ?? null,
+    version_context: f.facts ? snakeKeys(f.facts) : null,
     fix,
     docs: f.docs ?? [],
     source: 'static',
@@ -129,7 +140,7 @@ export function documentJson({ tool, project, scan, check = null, binary = null,
     counts: countsOf(all),
     suppressed: [...(scan.suppressed ?? []).map((s) => ({ rule: s.id ?? null, file: res(s.file), line: s.line ?? null, reason: s.reason ?? 'suppressed in the code' })), ...(check?.suppressed ?? []).map((s) => ({ rule: null, file: res(s.file), line: s.line ?? null, reason: s.reason }))],
     timing_ms: timingMs ?? scan.stats?.ms ?? null,
-    stats: scan.stats,
+    stats: scan.stats ? snakeKeys(scan.stats) : scan.stats,
     ...extra,
   };
 }
