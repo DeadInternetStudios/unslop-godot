@@ -74,6 +74,19 @@ test('the errors the game printed are collected once each; the probe\'s own are 
   assert.equal(run.probeErrors.length, 1);
 });
 
+test('what the engine prints about itself as it shuts down is not an error of the game', () => {
+  const text = [
+    'ERROR: Resources still in use at exit (run with --verbose for details).',
+    '   at: clear (core/io/resource.cpp:492)',
+    'ERROR: 3 RID allocations of type \'N10RendererRD7Texture\' were leaked at exit.',
+    '   at: _free_rids (servers/rendering/rendering_device.cpp:1)',
+    'SCRIPT ERROR: Invalid call. Nonexistent function \'hit\' in base \'Nil\'.',
+    '          at: _on_body_entered (res://bullet.gd:21)',
+  ].join('\n');
+  const run = compare.parseRun(text);
+  assert.deepEqual(run.errors.map((e) => e.message), ["Invalid call. Nonexistent function 'hit' in base 'Nil'."]);
+});
+
 // ---------------------------------------------------------------------------
 // judging what the real engine printed
 

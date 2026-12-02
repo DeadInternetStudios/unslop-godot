@@ -6,7 +6,7 @@
 // every sample, where the other run has it, give or take the one physics tick the first frame
 // of a run may be ahead.
 
-import { plain } from './oracle.mjs';
+import { HOST_NOISE, plain } from './oracle.mjs';
 
 export const MARK = '@@UNSLOP_PROBE@@ ';
 export const DONE = '@@UNSLOP_PROBE_DONE@@ ';
@@ -64,7 +64,7 @@ export function parseRun(text) {
     samples,
     meta,
     complete: !!meta && samples.length > 1,
-    errors: errors.filter((e) => !/unslop_probe/.test(e.at)),
+    errors: errors.filter((e) => !/unslop_probe/.test(e.at) && !HOST_NOISE.test(e.message)), // what the engine says as it shuts down is not the game's
     probeErrors: errors.filter((e) => /unslop_probe/.test(e.at)),
   };
 }
