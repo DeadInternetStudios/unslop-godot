@@ -185,11 +185,11 @@ export function scoreRouting(triggers, answers, { set = 'tune', skills = install
   return { set, prompts: prompts.length, correct, accuracy: ratio(correct, prompts.length), unanswered, unlisted, descriptions: descriptionHash(list), retired: retiredReason(triggers, set), classes: out, wrong };
 }
 
-/** Every score of the holdout set is written down: a second look at the same set is a tuned number. */
+/** Every score of a set that is not the tune set is written down, and the look is counted for that set: a second look at the same set is a tuned number unless the protocol planned it. */
 export function recordLook(result, { file = LOOKS_FILE, label = '' } = {}) {
   if (result.set === 'tune') return null;
   mkdirSync(dirname(file), { recursive: true });
-  const before = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
+  const before = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((line) => line.split('\t')[1] === result.set).length : 0;
   appendFileSync(file, `${new Date().toISOString()}\t${result.set}\t${result.descriptions}\t${result.correct}/${result.prompts}\t${label}\n`);
   return before + 1;
 }

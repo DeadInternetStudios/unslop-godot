@@ -43,7 +43,7 @@ try {
     else {
       console.log(`${result.correct} of ${result.prompts} right (${pct(result.accuracy)}) on the ${set} set, descriptions ${result.descriptions}.`);
       if (result.retired) console.log(`This set is retired: ${result.retired} Its number is a tuned number.`);
-      if (look) console.log(`This is look ${look} at a set that was written to be scored once.${look > 1 ? ' It is a tuned number.' : ''}`);
+      if (look) console.log(`This is look ${look} at the ${set} set.${look > 1 ? ' A second look is a tuned number, unless the protocol planned it.' : ''}`);
       for (const [name, c] of Object.entries(result.classes)) console.log(`  ${name.padEnd(16)} precision ${pct(c.precision).padStart(4)}  recall ${pct(c.recall).padStart(4)}  (${c.tp} right, ${c.fp} taken wrongly, ${c.fn} missed)`);
       if (result.unanswered.length) console.log(`No answer for: ${result.unanswered.join(', ')}.`);
       if (result.unlisted.length) console.log(`An answer that is not in the list (a typo scores as a miss): ${result.unlisted.map((u) => `${u.id} "${u.got}"`).join(', ')}.`);

@@ -148,7 +148,8 @@ test('each score of the holdout set is written down, and the tune set is not', (
   assert.equal(existsSync(file), false);
   assert.equal(recordLook(holdout, { file, label: 'model a' }), 1);
   assert.equal(recordLook(holdout, { file, label: 'model b' }), 2);
+  assert.equal(recordLook({ ...holdout, set: 'holdout-2' }, { file, label: 'model c' }), 1, 'looks are counted for each set');
   const lines = readFileSync(file, 'utf8').trim().split('\n');
-  assert.equal(lines.length, 2);
+  assert.equal(lines.length, 3);
   assert.match(lines[1], /^\d{4}-\d\d-\d\dT[\d:.]+Z\tholdout\tabc123def456\t7\/10\tmodel b$/);
 });
