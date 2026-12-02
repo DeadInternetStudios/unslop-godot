@@ -47,7 +47,11 @@ unslop scan --json
 unslop explain V013
 ```
 
-The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example. Exit code 0 means no errors, 1 means errors, 2 means the tool failed (it prints one line saying why).
+The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. A file path scans that file. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example.
+
+Exit code 0 means no errors, 1 means errors, 2 means the tool failed. It prints one line saying why. A mistyped option is such a failure: the line names the nearest real option, so fix it and run again.
+
+`--json` prints one document. `findings` holds `rule`, `path`, `line`, `severity`, `confidence`, `message` and `fix.tier` for each finding, and `counts` totals them. The scan keeps its session in `.unslop/` inside the project. That folder ignores itself, so git does not list it. `UNSLOP_NO_STATE=1` stops it.
 
 A finding marked `(likely)` or `(unsure)` is a lead, not a verdict: read the code before you act on it. Do not re-derive what the scanner decided, and do not drop a finding without saying so.
 
@@ -64,9 +68,13 @@ unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 
 `check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
 
-`probe` plays the main scene on a copy for three seconds of game time, four times: at 30 and 144 frames per second, and at 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the rule that likely explains it: a mover that adds a fixed amount every frame, or `delta` in the wrong place. Run it when the user says the game is too fast, too slow or different on another computer, and after you fix a delta rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
+`probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the rule that likely explains it. That is a mover that adds a fixed amount every frame, or `delta` in the wrong place.
+
+Run it when the user says the game is too fast, too slow or different on another computer. Run it after you fix a delta rule too. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
 
 ## 4. Review what a scanner cannot see
+
+The scan does not read C#, nodes the game makes while it runs, or names built in strings. When the code does those things, say that a clean scan covers less.
 
 Read `references/review-checklist.md` and apply it to the code the AI wrote or changed, not to the rest. If the code is about physics, input, UI, saving, navigation or another area, read the matching note in `references/domains/`. Check `references/false-positives.md` before you flag anything. It lists correct code that looks wrong. What you find this way is judgment. Keep it advisory unless it is clearly a bug.
 
@@ -100,13 +108,13 @@ Scan again for the files you changed, and check again if the engine check is ava
 unslop report
 ```
 
-Paste it as it is and add at most two sentences. It lists what was fixed first, then what needs the user, then which check ran: engine-verified, statically-verified or unverified. Do not claim more than that check showed.
+Paste it as it is and add at most two sentences. It lists the fixes first, then what needs the user, then which check ran: engine-verified, statically-verified or unverified. Do not claim more than that check showed.
 
 ## Set up and troubleshoot
 
 A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in a file you just edited. Fix them before you go on, and run `unslop explain <ID>` if you need the reason.
 
-To make the hooks run on their own, the user runs `unslop init`. It sets up the Claude Code and Cursor hooks, a Cursor rule and, for Codex, a marked block in `AGENTS.md`; `--mcp` also adds the MCP server to each agent's settings. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a file it cannot read, and a second run changes nothing.
+To make the hooks run on their own, the user runs `unslop init`. It sets up the Claude Code and Cursor hooks, a Cursor rule and, for Codex, a marked block in `AGENTS.md`. `--mcp` also adds the MCP server to each agent's settings. With `--copy` it puts the skill inside the project, so everyone who clones the project has the same one. It never overwrites a file it cannot read, and a second run changes nothing.
 
 When something does not work, run `unslop doctor`. It checks Node, the facts, Godot binaries, git and the hooks, and says what to do about each. `unslop facts` lists the Godot versions the facts cover. `unslop mcp` serves all of this over MCP, for a host that has no shell.
 
@@ -129,4 +137,8 @@ Read only what the task needs.
 - `references/review-checklist.md` and `references/false-positives.md`
 - `references/engine-oracle.md`: how the engine check works and what it cannot see
 - `references/no-shell-mode.md`: when you cannot run commands
-- `references/domains/`: one note per area. Read the one that matches the code: `gdscript-traps.md`, `scene-lifecycle.md`, `signals.md`, `physics-movement.md`, `input.md`, `ui.md`, `graphics.md`, `animation.md`, `audio.md`, `resources-data.md`, `saving-files.md`, `navigation.md`, `multiplayer.md`, `threads-async.md`, `tool-editor.md`, `export-platforms.md`, `performance.md`, `architecture.md`, `math-coordinates.md`
+- `references/domains/`: one note per area. Read the one that matches the code.
+  - The language and the scene tree: `gdscript-traps.md`, `scene-lifecycle.md`, `signals.md`, `architecture.md`
+  - Play: `physics-movement.md`, `input.md`, `ui.md`, `graphics.md`, `animation.md`, `audio.md`, `navigation.md`, `math-coordinates.md`
+  - Data and networks: `resources-data.md`, `saving-files.md`, `multiplayer.md`, `threads-async.md`
+  - The editor and the export: `tool-editor.md`, `export-platforms.md`, `performance.md`

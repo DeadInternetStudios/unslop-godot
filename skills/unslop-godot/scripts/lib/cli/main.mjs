@@ -63,7 +63,7 @@ Options for scan and fix:
   --min-confidence <c>  scan: hide findings that are less sure than high, medium, context or judgment
   --fail-on <level> scan: exit 1 for error (default), warning, advisory or never
   --all             scan: ignore the ignore and paths_exclude of .unslop.toml
-  --json            scan, check, report: machine-readable output
+  --json            scan, fix, check, probe, report, version, doctor, init, lookup, explain, rules, facts: print one JSON document (docs/json.md describes it)
   --binary <path>   check: the Godot executable to use (default: the one that matches the project)
   --strict          check: also turn on the warnings that find typed-code mistakes
   --deep            check: also build each scene (runs the _init of attached scripts)
@@ -86,7 +86,26 @@ Options for scan and fix:
   --verbose         scan: say why on every finding, not once per rule
   --short           scan: one line per finding, file:line:col: severity ID message
   --preview         scan: also show the diff of the safe fixes
+  --project <dir>   Where the project is, when it is not the folder you are in or the path you gave
   --no-color        Plain text
+
+Exit codes:
+  0  It ran. For scan, nothing reached --fail-on.
+  1  scan: a finding at --fail-on or worse. check: an engine error. probe: a node that runs differently.
+     lookup: a name it does not know.
+  2  It could not run, or it refused: a bad option, no project, a fix that would overwrite uncommitted
+     work, an engine that crashed or ran out of time.
+
+Files and variables:
+  .unslop/              In the project: what the last scans saw, which report compares against, and backups.
+                        It ignores itself, so git does not list it. UNSLOP_NO_STATE=1 writes none of it.
+  .unslop.toml          The project's settings. init writes one with every line commented out but one.
+  UNSLOP_GODOT, GODOT_BIN  The Godot executable that check and probe use (--binary beats both).
+
+What it cannot do: it reads GDScript, scenes, resources, shaders and project.godot of Godot 4. It does
+not read C#, nodes the game makes while it runs, or names built in strings, and it does not port a
+Godot 3 project. A finding marked (likely) or (unsure) is a lead to read, not a verdict. scan needs no
+Godot binary; check and probe need one.
 `;
 
 const HELP_WORDS = new Set(['help', '--help', '-h']);

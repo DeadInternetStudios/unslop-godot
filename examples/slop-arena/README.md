@@ -6,11 +6,11 @@ No model wrote this project. The mistakes are hand-written, in the shapes AI ass
 
 The pictures, sounds and music are real ([`assets/CREDITS.md`](assets/CREDITS.md)). The game is not good, and it does not need to be.
 
-Everything below runs from the root of this repository. The output is copied from real runs on Godot 4.2.2, the version the project says it is for. Times are from one machine.
+Everything below runs from the root of this repository. The output comes from real runs on Godot 4.2.2, the version the project says it is for, and the times come from one machine.
 
 ## Scan
 
-The scan reads files and starts nothing.
+`scan` only reads files. It starts no program.
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena
@@ -26,7 +26,7 @@ scripts/bullet.gd
            why: These handlers run while the physics server is flushing queries. Godot refuses the change ('Function blocked during in/out signal. Use set_deferred("monitoring", true/false).') and the property keeps its old value. set_deferred() applies it after the flush.
 ```
 
-The report ends with the totals:
+The report ends with the totals for the whole project:
 
 ```
 unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 749 ms
@@ -35,11 +35,11 @@ unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 2
 14 need you to decide. The fix line has the steps.
 ```
 
-Add `--short` for one line per finding. The scan finds every item in `expected.json`, on the line it gives, and nothing else. [`tests/demo.test.mjs`](../../tests/demo.test.mjs) checks that.
+Add `--short` for one line per finding. The scan finds every item in `expected.json`, on the line it gives, and nothing else. [`tests/demo.test.mjs`](../../tests/demo.test.mjs) checks that on every run of the test suite.
 
 ## Ask a real Godot
 
-`check` has Godot load every script and scene, on a copy of the project. Your files are not touched. It needs a Godot 4 binary; `node skills/unslop-godot/scripts/unslop.mjs doctor` shows which one was found.
+`check` has Godot load every script and scene on a copy of the project, so your files stay as they are. It needs a Godot 4 binary. `node skills/unslop-godot/scripts/unslop.mjs doctor` shows which one it found.
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs check examples/slop-arena
@@ -82,14 +82,14 @@ Godot printed 15 errors, and the scan already explains each of them. In the othe
 
 ## Fix, on a copy
 
-Copy the demo out of this repository first, so the demo itself stays as it is. A folder that git does not track has nothing to undo a fix, so `fix` writes nothing there unless it is given `--backup`.
+Copy the demo out of this repository first, so the demo itself stays as it is. A folder that git does not track has nothing to undo a fix, so `fix` writes nothing there unless you add `--backup`.
 
 ```sh
 cp -R examples/slop-arena /tmp/slop-arena
 node skills/unslop-godot/scripts/unslop.mjs fix /tmp/slop-arena --tier review --backup
 ```
 
-By default `fix` makes only the 18 fixes that are safe on their own. `--tier review` adds the ones that need a look; the diff of each is printed. The run ends with:
+By default `fix` makes only the 18 fixes that are safe on their own. `--tier review` adds the ones that need a look, and prints the diff of each. The run ends with this summary of what it changed:
 
 ```
 Fixed 37 findings in 17 files.
@@ -97,11 +97,11 @@ Undo: `node skills/unslop-godot/scripts/unslop.mjs restore 2026-12-02T00-54-54-2
 15 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs to see them.
 ```
 
-That is 37 findings and the list has 36 to fix. The extra one was not planted: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back.
+That is 37 findings and the list has 36 to fix. Nobody planted the extra one: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.
 
 ### What is left for you
 
-15 errors are left. Each needs a person: a name that has to be picked, a node that is not there, an action that was never made. `manual-steps.mjs` makes the 15 edits, so you can see the result without typing them:
+15 errors are left. Each needs a person: a name to pick, a node that is not there, an action nobody made. `manual-steps.mjs` makes the 15 edits, so you can see the result without typing them:
 
 ```sh
 node examples/slop-arena/manual-steps.mjs /tmp/slop-arena
@@ -126,7 +126,7 @@ node examples/slop-arena/manual-steps.mjs /tmp/slop-arena
 
 (`V013` is two findings and one edit. `F002` is one finding and two edits.)
 
-Run `check` on the copy again:
+Run `check` on the copy again to see what the engine says now:
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs check /tmp/slop-arena
@@ -141,7 +141,7 @@ unslop-godot check · Godot 4.2.2 · no errors · 13550 ms
 
 ### What the tool leaves alone
 
-The scan still reports 13 findings in the copy: 11 warnings and 2 advisories. Each is a decision about how the game should feel or how its parts are built, and a tool that guessed would change the game.
+The scan still reports 13 findings in the copy: 11 warnings and 2 advisories. Each is a decision about how the game should feel or how to build its parts, and a tool that guessed would change the game.
 
 | Rule | Where | Why it is yours |
 | --- | --- | --- |
@@ -151,13 +151,13 @@ The scan still reports 13 findings in the copy: 11 warnings and 2 advisories. Ea
 | G021 | `scripts/coin.gd:20` | Letting the sound finish before freeing the coin changes how the coin ends. |
 | N001 | `scripts/enemy.gd:25` | Asking later, or on a timer, changes when the enemy starts to move. |
 | D004 | `scripts/enemy.gd:38` | Moving the knockback through `velocity` changes how it feels. |
-| K001 | `scripts/enemy.gd:47` | One material for each enemy is a decision about how the scene is built. |
+| K001 | `scripts/enemy.gd:47` | One material for each enemy is a decision about how to build the scene. |
 | S003 | `scripts/hud.gd:14` | Handing the HUD its player is a design choice. |
-| D005 | `scripts/main.gd:35` | A Timer node instead of a counter changes how the waves are built. |
-| L010 | `scripts/main.gd:45` | Which node should keep running while the game is paused is a decision. |
+| D005 | `scripts/main.gd:35` | A Timer node instead of a counter changes how the code spawns the waves. |
+| L010 | `scripts/main.gd:45` | You decide which node keeps running while the game pauses. |
 | S004 | `scripts/player.gd:33` | A signal instead of a check every frame changes how two parts talk. |
 | Y001 | `scripts/player.gd:52` | Which layers the bullet should hit is a decision. |
-| K009 | `scripts/save_system.gd:13` | How a position is stored in the save file is a decision. |
+| K009 | `scripts/save_system.gd:13` | How the save file stores a position is a decision. |
 
 `scan` on the copy exits 0: no errors, so a check that fails on errors passes.
 
@@ -210,10 +210,12 @@ node --test tests/demo.test.mjs
 UNSLOP_ENGINE_TESTS=1 node --test tests/demo.test.mjs
 ```
 
-The first needs no Godot. It copies the demo and checks five things: the scan finds what `expected.json` lists, `fix` makes the repairs and the count it gives, the 15 edits leave 0 errors, a second run of `fix` changes nothing, and the README's numbers are the list's. The second runs a real Godot as well, headless and with no sound, on copies only: 15 engine errors before, none after, and the probe verdicts above.
+The first needs no Godot. It copies the demo and checks five things. The scan finds what `expected.json` lists. `fix` makes the repairs and the count it gives. The 15 edits leave 0 errors. A second run of `fix` changes nothing, and the README's numbers are the list's.
+
+The second runs a real Godot as well, headless and with no sound, on copies only: 15 engine errors before, none after, and the probe verdicts above.
 
 ## What this does not show
 
 - There is no screenshot. Every engine run in this project is headless, with no window and no sound, so nothing could take one. The art is in [`assets/`](assets/).
-- A real project does not have 64 mistakes in 16 scripts. The demo has every family at once so each rule has something to find. How the rules do on real code is measured on other projects, not here.
-- The mistakes are mine. They are modeled on what assistants get wrong, but they were not collected from a run. A scan that finds all of them has shown only that it finds these.
+- A real project does not have 64 mistakes in 16 scripts. The demo has every family at once so each rule has something to find. Other projects measure how the rules do on real code, not this one.
+- The mistakes are mine. I modeled them on what assistants get wrong and did not collect them from a run. A scan that finds all of them has shown only that it finds these.

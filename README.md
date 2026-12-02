@@ -76,6 +76,8 @@ Take off `--dry-run` to write them. `--claude`, `--cursor` and `--codex` set up 
 | `backup`, `restore` | Copy the files a fix may change, and put them back. |
 | `init`, `hook`, `mcp` | Set a project up for an agent, answer an agent hook, and serve all of this over MCP. |
 
+Every command that reports takes `--json` and prints one document. [`docs/json.md`](docs/json.md) lists every field, and a test holds that list to what the commands print. A mistyped option stops the run and names the nearest real one.
+
 ## What it checks
 
 60 rules in 15 families scan your code, scenes, resources and shaders.
