@@ -92,7 +92,7 @@ export async function explain(argv) {
   }
   for (const m of missing) {
     const close = nearest(m.toUpperCase(), all.map((r) => r.id), { limit: 3 });
-    io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} unslop-godot rules lists them.\n`);
+    io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} Run unslop-godot rules to list them.\n`);
   }
   if (!found.length) return 2;
   const list = found.map((r) => (shipped.has(r.id) ? explainRule(shipped.get(r.id)) : explainUnscanned(r)));

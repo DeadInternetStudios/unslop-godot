@@ -47,7 +47,7 @@ const BINARY = { type: 'string', description: 'The Godot executable to use. Defa
 
 // The command line's advice names flags; a model calling a tool has arguments.
 const FOR_TOOLS = [
-  [/Run the same command again with --backup \(it copies the files first\), or pass --allow-dirty\./, 'Call this tool again with backup set to true: it copies the files first, so nothing is lost.'],
+  [/([Rr])un the same command again with --backup \(it copies the files first\)\. --allow-dirty writes with no way back\./, (_, r) => `${r === 'R' ? 'Call' : 'call'} this tool again with backup set to true: it copies the files first, so nothing is lost.`],
 ];
 const inToolWords = (text) => FOR_TOOLS.reduce((t, [pattern, words]) => t.replace(pattern, words), text);
 

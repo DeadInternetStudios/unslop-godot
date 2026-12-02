@@ -54,7 +54,7 @@ unslop explain V013
 
 The first complete scan is the "before" that the report compares with. `--files` limits a scan to the files you changed or the user named, and `--changed` to the files git says changed since the last commit. `--verbose` gives the reason on every finding, and `explain <ID>` shows one rule with an example.
 
-Exit code 0 means no errors, 1 means errors, 2 means the tool failed, and it prints one line saying why. A mistyped option is a failure: the line names the nearest real option.
+Exit code 0 means no errors, 1 means errors, 2 means the tool failed, and it prints one line saying why. A mistyped option is a failure: the line names the nearest real option. So is a rule ID that matches no rule.
 
 `--json` prints one document: `findings` (each with `rule`, `path`, `line`, `severity`, `confidence`, `message` and `fix.tier`) and `counts`. The scan keeps its session in `.unslop/` inside the project, which ignores itself. `UNSLOP_NO_STATE=1` stops it.
 
@@ -73,9 +73,9 @@ unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 
 `check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. No window opens and your files stay as they are. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report. Never start Godot or its editor yourself.
 
-`probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else and the rule that likely explains it: a fixed amount added every frame, or `delta` in the wrong place.
+`probe` plays the main scene on a copy for three seconds of game time, four times. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second, with a key held. It prints each node that ended up somewhere else, and the likely rule: a fixed amount added every frame, or `delta` in the wrong place.
 
-Run it when the user says the game is too fast, too slow or different on another computer, and after you fix a delta rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
+Run it when the game is too fast, too slow or different on another computer, and after a delta fix. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault. It sees only what the scripted keys reach in three seconds.
 
 ## When Godot printed a message
 
@@ -117,7 +117,7 @@ unslop fix
 - review: they change behavior (delta, `set_deferred`, signal connections). Make each one yourself, one finding at a time, with a one-line reason. Or run `unslop fix --tier review` when the user asked for that.
 - manual: structural or ambiguous. Propose them and apply nothing until the user agrees. One exception is a missing input action (R002): add it under `[input]` in `project.godot` when the user named the key or it is plain (jump on Space), and say which key in the report. When the key is a guess, ask. `references/domains/input.md` has the lines.
 
-`fix` refuses to write when git has uncommitted changes and no backup exists. Run it again with `--backup`: it copies the files first and prints the undo command. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you, apart from that action. Make the smallest change, keep the user's style, and never use an API that is newer than the target version.
+`fix` refuses to write when git has uncommitted changes and no backup exists. Run it again with `--backup`: it copies the files first and prints the undo command. Never add `--allow-dirty`: it writes with no way back. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you, apart from that action. Make the smallest change, keep the user's style, and never use an API that is newer than the target version. If `fix` says it uncovered errors, fix those too.
 
 ## 6. Verify
 

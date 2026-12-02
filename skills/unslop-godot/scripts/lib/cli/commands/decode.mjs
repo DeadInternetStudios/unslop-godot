@@ -137,7 +137,8 @@ export async function decode(args, request) {
   if (!found) {
     io.out(`${result.unmatched.length ? 'Nothing that the tool knows.' : 'Nothing in that text looks like a message from Godot.'}\n`);
     for (const u of result.unmatched) io.out(`  ${u.message.slice(0, 240)}\n`);
-    io.out(`\n${wrapText(`A message from Godot starts with ERROR:, SCRIPT ERROR: or WARNING:. ${invoke} lookup <name> says whether Godot has a function or class, and ${invoke} scan reads the code.`, WIDTH)}\n`);
+    const words = result.unmatched.length ? ' It knows a message by the words Godot prints, quotes included, so paste the whole message from the Output panel as it is.' : '';
+    io.out(`\n${wrapText(`A message from Godot starts with ERROR:, SCRIPT ERROR: or WARNING:. ${invoke} lookup <name> says whether Godot has a function or class, and ${invoke} scan reads the code.${words}`, WIDTH)}\n`);
     return 1;
   }
   const note = facts.target.known === false ? ` (newer than the facts: answering for ${facts.target.nearest})` : '';

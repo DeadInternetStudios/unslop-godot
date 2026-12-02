@@ -34,18 +34,33 @@ function unknownOption(key, options) {
   return `unknown option ${dashed(key)}${guess ? `. Did you mean ${dashed(guess)}?` : ''}`;
 }
 
+/** How a list is written, for the word that follows the value of a list option (`--files a.gd b.gd`): the usual slip. */
+export function listHint(option) {
+  return option ? ` Write a list as one value, with commas: --${option.replace(/_/g, '-')} a,b.` : '';
+}
+
+/** More words than the command takes is a mistake, not something to ignore: `scan . extra` would otherwise run as `scan .`. */
+function tooMany(spec, words, afterList) {
+  return `${spec.command} takes ${spec.takes}, not "${words[spec.max]}".${listHint(afterList.get(spec.max))}`;
+}
+
 export function parseArgs(argv, spec = {}) {
   const flags = new Set([...(spec.flags ?? []), ...EVERYWHERE]);
   const known = spec.known ? [...spec.known, ...(spec.multi ?? []), ...EVERYWHERE] : null;
   const multi = new Set(spec.multi ?? []);
   const short = spec.short ?? {};
-  const out = { _: [], opts: {} };
+  const afterList = new Map(); // position of a word -> the list option whose value came just before it
+  const out = { _: [], opts: {}, afterList };
+  let lastList = null;
   const set = (key, value) => {
     if (multi.has(key)) (out.opts[key] ??= []).push(...String(value).split(',').filter(Boolean));
     else out.opts[key] = value;
+    lastList = multi.has(key) ? key : null;
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    const prior = lastList; // the list option whose value was the argument before this one, if any
+    lastList = null;
     if (arg === '--') { out._.push(...argv.slice(i + 1)); break; }
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
@@ -69,7 +84,9 @@ export function parseArgs(argv, spec = {}) {
       else { set(key, argv[i + 1]); i++; }
       continue;
     }
+    if (prior) afterList.set(out._.length, prior);
     out._.push(arg);
   }
+  if (spec.max !== undefined && out._.length > spec.max) throw new Error(tooMany(spec, out._, afterList));
   return out;
 }

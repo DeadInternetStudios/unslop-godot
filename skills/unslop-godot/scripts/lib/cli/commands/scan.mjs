@@ -5,8 +5,9 @@ import { recordScan } from '../../state.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
 import { renderChanges } from '../changes.mjs';
-import { openFromArgs, packageVersion, projectFiles } from '../context.mjs';
+import { checkedFiles, openFromArgs, packageVersion } from '../context.mjs';
 import { formatText, pluralize, terminalWidth, useColor } from '../format.mjs';
+import { checkRuleFilters } from '../rule-filter.mjs';
 import { previewEntries } from './fix.mjs';
 import { io } from '../io.mjs';
 
@@ -45,12 +46,13 @@ function changedScope(project, args, scope) {
 
 export async function scan(argv, { preview = false } = {}) {
   const args = parseArgs(argv, SPECS.scan);
+  checkRuleFilters(args);
   const { project, ctx, scope } = openFromArgs(args, { loose: true });
   const minConfidence = choice(args, 'min_confidence', CONFIDENCE);
   const failOn = choice(args, 'fail_on', FAIL_ON, project.userConfig?.failOn ?? 'error');
   const width = widthFrom(args);
   const changed = args.opts.changed ? changedScope(project, args, scope) : null;
-  const files = changed ?? (args.opts.files?.length ? projectFiles(project.root, args.opts.files) : scope);
+  const files = changed ?? (args.opts.files?.length ? checkedFiles(project, args.opts.files) : scope);
   const only = [...(args.opts.only ?? []), ...(args.opts.rules ?? [])];
   const result = scanProject(project, { only, skip: args.opts.skip, files, minConfidence, all: !!args.opts.all });
   recordScan(project, result, { full: !only.length && !args.opts.skip && !files && !minConfidence });

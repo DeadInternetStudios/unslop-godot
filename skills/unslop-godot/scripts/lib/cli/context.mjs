@@ -1,12 +1,14 @@
 // Things every command needs: how this tool was called, the version, and how a project
 // target reads in a sentence.
 
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readProject } from '../project/godot-config.mjs';
-import { findProjectRoot, openProject } from '../project/project.mjs';
+import { findProjectRoot, openProject, projectsUnder } from '../project/project.mjs';
 import '../rules/index.mjs';
+import { editDistance, nearest } from '../util/distance.mjs';
+import { listHint } from './args.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -62,6 +64,15 @@ function projectsBelow(project, command) {
   };
 }
 
+/** What to tell someone who ran the tool where there is no project: the projects below, or where to run it. */
+export function noProjectNote(start, command = 'scan') {
+  const abs = resolve(start);
+  const names = projectsUnder(abs);
+  if (!names.length) return `No project.godot at or above ${abs}. Run this in a Godot project folder, or name one: ${invocation()} ${command} <path>`;
+  const below = projectsBelow({ root: abs, nestedProjects: names }, command);
+  return `No project.godot at or above ${abs}, but ${below.count} below it: ${below.list}. Run it on one: ${below.next}`;
+}
+
 /**
  * Open what the user named: a project folder, a file in a project, or (with `loose`) code that sits in
  * no project. `scope` is the one file a file argument names inside a real project, else null. A loose
@@ -70,10 +81,14 @@ function projectsBelow(project, command) {
 export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
   const named = args._[0] ?? (typeof args.opts.project === 'string' ? args.opts.project : null);
   const start = named ?? process.cwd();
+  if (named && !existsSync(resolve(named))) throw new Error(`${named} is not a file or folder.${listHint(args.afterList?.get(0))}`);
+  if (named && args.opts.files?.length && statSync(resolve(named)).isFile()) throw new Error(`${named} and --files both name files. Use one: the path, or --files with a comma separated list (--files a.gd,b.gd).`);
   const project = openProject(start, { godot: args.opts.godot, loose });
   const below = project.loose && project.nestedProjects?.length ? projectsBelow(project, command) : null;
+  const entries = project.looseLimit.toLocaleString('en');
   if (project.loose && !project.scripts.size && !project.scenes.size) {
     if (below) throw new Error(`no project.godot at or above ${resolve(start)}, but ${below.count} below it: ${below.list}. Run it on one: ${below.next}`);
+    if (project.truncated) throw new Error(`no project.godot at or above ${resolve(start)}, and no Godot files in the first ${entries} entries below it. Name a project folder.`);
     throw new Error(`no project.godot at or above ${resolve(start)}, and no Godot files in it`);
   }
   let scope = null;
@@ -89,7 +104,10 @@ export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
       command: invocation(),
       targetLabel: project.facts.target.label,
       targetNote: targetNote(project),
-      scopeNote: below ? `Left out: ${below.list}, each a Godot project of its own. To scan one: ${below.next}` : null,
+      scopeNote: [
+        below ? `Left out: ${below.list}, each a Godot project of its own. To scan one: ${below.next}` : null,
+        project.loose && project.truncated ? `It stopped after ${entries} entries, so files may be missing. Name a smaller folder.` : null,
+      ].filter(Boolean).join('\n') || null,
     },
   };
 }
@@ -108,6 +126,24 @@ export function projectFiles(root, list) {
     }
     return p.replace(/^(\.\/)+/, '');
   }).filter(Boolean);
+}
+
+/**
+ * `--files` as the project knows it, or an Error for the first name that is no file of the project.
+ * A scan limited to a name that matches nothing would run on no file and read as a clean project.
+ */
+export function checkedFiles(project, list) {
+  const files = projectFiles(project.root, list);
+  if (!files.length) return files;
+  const known = project.allFiles.map((abs) => relative(project.root, abs).split(sep).join('/'));
+  const have = new Set(known);
+  for (const f of files) {
+    if (have.has(f)) continue;
+    if (known.some((k) => k.startsWith(`${f.replace(/\/$/, '')}/`))) throw new Error(`--files ${f}: that is a folder. Name the files in it.`);
+    const [close] = nearest(f, known, { limit: 1 }).filter((k) => editDistance(f.toLowerCase(), k.toLowerCase()) <= 2); // a path is not a word: two letters off at most
+    throw new Error(`--files ${f}: no such file in this project.${close ? ` Did you mean ${close}?` : ''}`);
+  }
+  return files;
 }
 
 /**

@@ -8,12 +8,20 @@ import { SPECS } from '../specs.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { recordFixes } from '../../state.mjs';
-import { openFromArgs, projectFiles } from '../context.mjs';
+import { checkedFiles, openFromArgs } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
+import { checkRuleFilters } from '../rule-filter.mjs';
 import { dict } from '../../util/dict.mjs';
 import { io } from '../io.mjs';
 
 const TIER_SETS = dict({ auto: ['auto'], review: ['auto', 'review'], all: ['auto', 'review'] });
+
+/** The errors a fix made visible, as a sentence: the old code hid them, so the person was never told. */
+function uncoveredLine(errors, dryRun) {
+  const named = errors.slice(0, 3).map((f) => `${f.id} at ${f.file}:${f.line}`).join(', ');
+  const more = errors.length > 3 ? ` and ${errors.length - 3} more` : '';
+  return `${dryRun ? 'These fixes would uncover' : 'The fixes uncovered'} ${pluralize(errors.length, 'more error')} that the old code ${dryRun ? 'hides' : 'hid'}: ${named}${more}.`;
+}
 
 const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.line}` : ''}: ${s.reason}`;
 
@@ -48,6 +56,7 @@ export function fixJson(result) {
     applied: result.applied,
     reverted: result.reverted,
     skipped: result.skipped,
+    uncovered: result.uncovered.map((f) => ({ id: f.id, file: f.file, line: f.line, severity: f.severity })),
     files: result.files.map((f) => f.rel),
     remaining: result.findingsAfter.length,
   });
@@ -55,10 +64,11 @@ export function fixJson(result) {
 
 export async function fix(argv) {
   const args = parseArgs(argv, SPECS.fix);
+  checkRuleFilters(args);
   const { project, ctx, scope: named } = openFromArgs(args, { loose: true, command: 'fix' });
   const colorize = useColor(process.stdout, args.opts);
   const tiers = tiersFrom(args.opts);
-  const listed = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : named;
+  const listed = args.opts.files?.length ? checkedFiles(project, args.opts.files) : named;
   const scope = listed ? new Set(listed) : null;
   const result = applyFixes(project.root, {
     tiers,
@@ -99,6 +109,8 @@ export async function fix(argv) {
     out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);
     out(undoLine(result.safety, ctx));
   }
+  const hidden = result.uncovered.filter((f) => f.severity === 'error');
+  if (hidden.length) out(uncoveredLine(hidden, result.dryRun));
   for (const r of result.reverted) out(`Put back ${r.file}: ${r.reason}.`);
   for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
   const left = result.findingsAfter.filter((f) => f.severity === 'error').length;

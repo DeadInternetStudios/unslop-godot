@@ -17,7 +17,7 @@ import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
 import { version } from './commands/version.mjs';
-import { packageVersion } from './context.mjs';
+import { noProjectNote, packageVersion } from './context.mjs';
 import { HELP, helpFor } from './help.mjs';
 import { io } from './io.mjs';
 
@@ -30,10 +30,19 @@ const COMMANDS = Object.assign(Object.create(null), {
 const HELP_WORDS = new Set(['help', '--help', '-h']);
 const VERSION_WORDS = new Set(['--version', '-v']);
 
+/** A word that is no command, in one line: the nearest command if there is one, and where the list is. */
+function noSuchCommand(word) {
+  const close = nearest(word, Object.keys(COMMANDS), { limit: 1 })[0];
+  io.err(`unslop-godot: no command called "${word}".${close ? ` Did you mean ${close}?` : ''} Run unslop-godot --help to list them.\n`);
+  return 2;
+}
+
 export async function main(argv) {
   const [command, ...rest] = argv;
   if (HELP_WORDS.has(command)) {
-    io.out(COMMANDS[rest[0]] ? helpFor(rest[0]) : HELP);
+    const topic = rest[0];
+    if (topic && !topic.startsWith('-') && !COMMANDS[topic]) return noSuchCommand(topic);
+    io.out(COMMANDS[topic] ? helpFor(topic) : HELP);
     return 0;
   }
   if (VERSION_WORDS.has(command)) {
@@ -42,18 +51,14 @@ export async function main(argv) {
   }
   if (!command || command.startsWith('-')) {
     if (findProjectRoot(process.cwd())) return scan(argv, { preview: true });
-    io.out(HELP);
-    return 0;
-  }
-  if (rest.includes('--help') || rest.includes('-h')) {
-    io.out(COMMANDS[command] ? helpFor(command) : HELP);
+    io.out(`${noProjectNote(process.cwd())}\n\n${HELP}`);
     return 0;
   }
   const run = COMMANDS[command];
-  if (!run) {
-    const close = nearest(command, Object.keys(COMMANDS), { limit: 1 })[0];
-    io.err(`unslop-godot: no command called "${command}".${close ? ` Did you mean ${close}?` : ''} unslop-godot --help lists them.\n`);
-    return 2;
+  if (!run) return noSuchCommand(command);
+  if (rest.includes('--help') || rest.includes('-h')) {
+    io.out(helpFor(command));
+    return 0;
   }
   return run(rest);
 }

@@ -165,10 +165,17 @@ test('a fail-on value that is not a level is refused before anything is scanned'
   assert.equal(r.summary, '');
 });
 
-test('a path with no project in it gives exit 2 and one error that says where to look', async () => {
+test('a rule ID that matches no rule fails the step with the reason, not with a clean scan', async () => {
+  const r = await step({ path: DEMO, only: 'V9999' });
+  assert.equal(r.code, 2);
+  assert.match(r.lines.join('\n'), /^::error title=unslop-godot::the scan of .* did not give a report \(exit code 2\): --only V9999: no rule has that ID\./m);
+  assert.equal(r.summary, '');
+});
+
+test('a path with no project in it gives exit 2 and one error that says why', async () => {
   const r = await step({ path: 'no/such/folder' });
   assert.equal(r.code, 2);
-  assert.match(r.lines.join('\n'), /^::error title=unslop-godot::the scan of no\/such\/folder did not give a report \(exit code 2\)\. Is there a project\.godot or a \.gd file there\?$/m);
+  assert.match(r.lines.join('\n'), /^::error title=unslop-godot::the scan of no\/such\/folder did not give a report \(exit code 2\): .*no\/such\/folder is not a file or folder\.$/m, 'the error carries the reason the command gave');
   assert.deepEqual(r.outputs, { 'exit-code': '2' });
 });
 

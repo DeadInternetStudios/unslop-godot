@@ -201,6 +201,7 @@ test('fix', () => {
   matches('fix', [fixDry, fixRefused, fixReverted, fixSkipped]);
   matches('fix refused', [fixRefused.refused]);
   matches('fix applied', fixDry.applied);
+  matches('fix uncovered', fixDry.uncovered);
   matches('fix reverted', fixReverted.reverted);
   matches('fix skipped', fixSkipped.skipped);
   assert.equal(fixRefused.refused.code, 'no-git');

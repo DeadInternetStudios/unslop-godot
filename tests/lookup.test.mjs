@@ -114,8 +114,14 @@ test('--help after any command prints the help of that command instead of runnin
       assert.match(r.out, /\nUsage:\n {2}\S/);
     }
   }
-  const unknown = await runCli(['nonsense', '--help']);
-  assert.equal(unknown.code, 0);
-  assert.match(unknown.out, /^unslop-godot \d/, 'a word that is not a command gets the whole help');
-  assert.match(unknown.out, /Commands:/);
+  for (const argv of [['nonsense', '--help'], ['help', 'nonsense'], ['scna', '-h']]) {
+    const unknown = await runCli(argv);
+    assert.equal(unknown.code, 2, argv.join(' '));
+    assert.equal(unknown.out, '', 'a word that is not a command gets no help page');
+    assert.match(unknown.err, new RegExp(`^unslop-godot: no command called "${argv.find((w) => !w.startsWith('-') && w !== 'help')}"\\.`), argv.join(' '));
+  }
+  const whole = await runCli(['help']);
+  assert.equal(whole.code, 0);
+  assert.match(whole.out, /^unslop-godot \d[\s\S]*Commands:/, 'help alone is the whole help');
+  assert.ok((await runCli(['help', 'scan'])).out.startsWith('unslop-godot scan\n'));
 });

@@ -122,15 +122,18 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
 /** The report as Markdown, the way a person reads it in a chat. */
 export function renderMarkdown(doc, { limit = LIMIT, command = 'unslop-godot' } = {}) {
   const out = [`## unslop-godot report: ${doc.project ?? 'project'} · target Godot ${doc.target}`, ''];
-  const section = (title, items, opts) => {
+  const section = (title, items, opts, note = null) => {
     if (!items.length) return;
     out.push(`**${title} (${items.length})**`);
+    if (note) out.push(note);
     for (const item of items.slice(0, limit)) out.push(`- ${lineOf(item, opts)}`);
     if (items.length > limit) out.push(`- …and ${items.length - limit} more. \`${command} scan\` lists them.`);
     out.push('');
   };
   section('Fixed', doc.fixed, { fixed: true });
-  section('Needs you', doc.needsYou);
+  // A safe fix is in this list only because nobody ran `fix` yet: say so, or the list reads as work for a person.
+  const safe = doc.needsYou.filter((item) => item.tier === 'auto').length;
+  section('Needs you', doc.needsYou, undefined, safe ? `${safe} of these ${safe === 1 ? 'is a safe fix' : 'are safe fixes'}: \`${command} fix\` makes ${safe === 1 ? 'it' : 'them'}.` : null);
   section('Worth knowing', doc.worthKnowing);
   if (!doc.fixed.length && !doc.needsYou.length && !doc.worthKnowing.length) {
     out.push(doc.first ? 'Nothing is left to fix, and nothing was found that this tool looks for.' : 'Nothing found that this tool looks for.', '');

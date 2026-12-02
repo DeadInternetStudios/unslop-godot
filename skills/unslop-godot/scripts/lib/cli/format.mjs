@@ -101,13 +101,22 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     const rows = rowsOf(text, Math.max(30, width - headLength), Math.max(30, width - hang));
     rows.forEach((row, i) => lines.push(`${i === 0 ? styledHead : ' '.repeat(hang)}${paint(row)}`));
   };
+  // A sentence of the heading or the footer: wrapped like the rest, and the command in it kept whole and in color.
+  const sentence = (text, { command = null, paint = (x) => x } = {}) => {
+    const held = command ? text.replace(command, command.replace(/ /g, '\u0001')) : text;
+    const rows = width ? rowsOf(held, width) : [held];
+    for (const row of rows) {
+      const plain = row.replace(/\u0001/g, ' ');
+      lines.push(command && plain.includes(command) ? plain.split(command).map(paint).join(c.cyan(command)) : paint(plain));
+    }
+  };
   if (short) {
     for (const f of result.findings) lines.push(`${f.file}:${f.line}:${f.col}: ${f.severity} ${f.id} ${f.message}`);
     return lines.join('\n');
   }
 
-  lines.push(c.dim(`Checking against Godot ${ctx.targetLabel}${ctx.targetNote ? ` ${ctx.targetNote}` : ''}.`));
-  if (ctx.scopeNote) lines.push(c.dim(ctx.scopeNote));
+  sentence(`Checking against Godot ${ctx.targetLabel}${ctx.targetNote ? ` ${ctx.targetNote}` : ''}.`, { paint: c.dim });
+  for (const note of (ctx.scopeNote ?? '').split('\n').filter(Boolean)) sentence(note, { paint: c.dim });
   lines.push('');
 
   const loud = result.findings.filter((f) => f.severity !== 'advisory');
@@ -159,17 +168,17 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
 
   const call = ctx.command ?? 'unslop-godot';
   const { hidden, minConfidence, config, excluded } = result.stats;
-  if (hidden) lines.push(c.dim(`${pluralize(hidden, 'finding')} below "${minConfidence}" confidence ${hidden === 1 ? 'is' : 'are'} hidden. --min-confidence judgment shows every one.`));
+  if (hidden) sentence(`${pluralize(hidden, 'finding')} below "${minConfidence}" confidence ${hidden === 1 ? 'is' : 'are'} hidden. --min-confidence judgment shows every one.`, { paint: c.dim });
   if (config && (config.ignore.length || config.paths_exclude.length)) {
     const parts = [config.ignore.length ? `ignoring ${config.ignore.join(', ')}` : null, config.paths_exclude.length ? `leaving out ${config.paths_exclude.join(', ')}${excluded ? ` (${pluralize(excluded, 'file')})` : ''}` : null].filter(Boolean);
-    lines.push(c.dim(`.unslop.toml: ${parts.join('; ')}. --all sets this aside.`));
+    sentence(`.unslop.toml: ${parts.join('; ')}. --all sets this aside.`, { paint: c.dim });
   }
   const fixes = fixCounts(result.findings);
   if (fixes.auto) {
     const one = fixes.auto === 1;
-    lines.push(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${c.cyan(`${call} fix --dry-run`)} previews the change.`);
+    sentence(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${call} fix --dry-run previews the change.`, { command: `${call} fix --dry-run` });
   }
-  if (fixes.review) lines.push(`${fixes.review}${fixes.auto ? ' more' : ''} need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
-  if (fixes.manual) lines.push(`${fixes.manual} need${fixes.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  if (fixes.review) sentence(`${fixes.review}${fixes.auto ? ' more' : ''} need${fixes.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
+  if (fixes.manual) sentence(`${fixes.manual} need${fixes.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
   return lines.join('\n');
 }

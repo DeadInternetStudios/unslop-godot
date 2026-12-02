@@ -389,6 +389,16 @@ test('unslop_version names the target from project.godot and the binaries found'
   }
 });
 
+test('a refusal to write is in the words of a tool call, whether git is missing or the tree is dirty', async () => {
+  const { refusalMessage } = await lib('fix/apply.mjs');
+  for (const reason of ['dirty', 'no-git']) {
+    const said = result({ code: 2, out: '', err: `Nothing was written. ${refusalMessage({ reason })}\n` }, 'text');
+    assert.equal(said.isError, true);
+    assert.match(said.text, /[Cc]all this tool again with backup set to true/, reason);
+    assert.ok(!/--backup|--allow-dirty/.test(said.text), `${reason}: no command line flags in a tool answer`);
+  }
+});
+
 test('unslop_fix shows the diff and writes nothing unless apply is true; a folder with no undo needs backup', async () => {
   const t = project();
   try {

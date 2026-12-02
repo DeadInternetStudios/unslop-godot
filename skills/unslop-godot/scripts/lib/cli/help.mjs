@@ -77,7 +77,7 @@ Options:
   --min-confidence <c>   scan: hide findings less sure than high, medium, context or judgment
   --fail-on <level>      scan: exit 1 for error (default), warning, advisory or never
   --verbose              scan: say why on every finding, not once per rule
-  --short                scan: one line per finding, file:line:col: severity ID message
+  --short                scan: plain lines (file:line:col: severity ID message), no wrap, no color
   --width <n>            scan: wrap at n columns, 60 to 400 (0: never). Default: the terminal width
   --preview              scan: also show the diff of the safe fixes
 
@@ -127,6 +127,8 @@ Files and variables:
                         writes none of it.
   .unslop.toml          The project's settings. init writes one, every line but one commented out.
   UNSLOP_GODOT, GODOT_BIN  The Godot executable that check and probe use (--binary beats both).
+  UNSLOP_LOOSE_LIMIT    In a folder with no project.godot, how many directory entries scan reads
+                        (default 20000) before it stops and says so.
 
 What it cannot do: it reads the GDScript, scenes, resources, shaders and project.godot of Godot 4.
 It does not read C#, nodes the game makes while it runs, or names built in strings. It does not

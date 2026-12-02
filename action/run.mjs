@@ -131,7 +131,8 @@ export async function run({ env = process.env, write = (s) => process.stdout.wri
   let doc = null;
   try { doc = JSON.parse(data.out); } catch { /* reported below */ }
   if (!doc || !Array.isArray(doc.findings)) {
-    write(`::error title=unslop-godot::the scan of ${escapeData(env.INPUT_PATH || '.')} did not give a report (exit code ${human.code}). Is there a project.godot or a .gd file there?\n`);
+    const reason = human.err.split('\n').find((l) => l.startsWith('unslop-godot: '))?.slice('unslop-godot: '.length); // what the command said it refused
+    write(`::error title=unslop-godot::the scan of ${escapeData(env.INPUT_PATH || '.')} did not give a report (exit code ${human.code})${reason ? `: ${escapeData(reason)}` : '. Is there a project.godot or a .gd file there?'}\n`);
     append(env.GITHUB_OUTPUT, `exit-code=${human.code || 2}\n`);
     return human.code || 2;
   }

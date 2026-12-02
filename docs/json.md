@@ -346,8 +346,18 @@ An entry of `needs_you` or `worth_knowing`.
 | `applied` | array | The repairs. |
 | `reverted` | array | Files put back because the repair made them worse. |
 | `skipped` | array | Findings the command did not repair. |
+| `uncovered` | array | Findings that are there after the repairs and were not before: the old code hid them. |
 | `files` | array | The files that changed, as paths from the project folder. |
 | `remaining` | number | Findings left after the last pass. |
+
+### fix uncovered
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | The rule. |
+| `file` | string | The path from the project folder. |
+| `line` | number | The line, after the repairs. |
+| `severity` | string | As in a finding. |
 
 ### fix refused
 

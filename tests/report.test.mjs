@@ -124,7 +124,7 @@ test('what is gone from the first scan is fixed, whoever fixed it', async () => 
   assert.equal(r.code, 0);
   assert.match(r.out, /^## unslop-godot report: Demo · target Godot 4\.2/);
   assert.match(r.out, /\*\*Fixed \(1\)\*\*\n- a\.gd:1: `KinematicBody2D` is the Godot 3 name.*\. \[V001\]/);
-  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/);
+  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n1 of these is a safe fix: `.* fix` makes it\.\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/, 'a safe fix is named as one, so the list does not read as work for a person');
   assert.ok(!r.out.includes('Worth knowing'));
   assert.match(r.out, /\*\*How this was checked:\*\* statically-verified\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
 });

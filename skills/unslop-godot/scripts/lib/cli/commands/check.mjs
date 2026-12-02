@@ -9,7 +9,7 @@ import { recordCheck, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { openFromArgs, packageVersion, projectFiles } from '../context.mjs';
+import { checkedFiles, openFromArgs, packageVersion } from '../context.mjs';
 import { pluralize, useColor, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -76,6 +76,7 @@ function renderText(check, scan, c, { limit = 12 } = {}) {
 export async function check(argv) {
   const args = parseArgs(argv, SPECS.check);
   const { project, ctx } = openFromArgs(args);
+  const files = args.opts.files?.length ? checkedFiles(project, args.opts.files) : null;
   const say = (text) => io.out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);
   const named = args.opts.binary ?? project.userConfig?.godotPath;
@@ -95,7 +96,6 @@ export async function check(argv) {
     fail(`--timeout takes a number of seconds, not "${args.opts.timeout}".`);
     return 2;
   }
-  const files = args.opts.files?.length ? projectFiles(project.root, args.opts.files) : null;
   const scan = scanProject(project);
   recordScan(project, scan);
   const result = await checkProject(project, {

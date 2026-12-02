@@ -95,7 +95,10 @@ test('--help, -h and help <command> print the same, and the command does not run
   }
   assert.equal(readFileSync(join(dir, 'player.gd'), 'utf8'), SLOP, 'fix --help changed nothing');
   assert.equal((await runCli(['help'])).out, HELP, 'help alone is the whole help');
-  assert.equal((await runCli(['help', 'nonsense'])).out, HELP, 'a word that is not a command gets the whole help');
+  const unknown = await runCli(['help', 'nonsense']);
+  assert.equal(unknown.code, 2, 'a word that is not a command is refused in one line, as anywhere else');
+  assert.equal(unknown.out, '');
+  assert.match(unknown.err, /^unslop-godot: no command called "nonsense"\./);
 });
 
 test('the help for a command opens with its own name, its usage and its options, and ends with the exit codes', () => {

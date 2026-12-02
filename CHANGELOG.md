@@ -19,6 +19,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A scan prints a short reason once per rule. The measurements behind it and the limits of the rule are in `explain <ID>`, and `--json` has them as `detail`. A rule's reason is at most 480 characters, and a test holds every rule to that.
 - On a terminal, long text wraps under its first word. In a pipe or a file each text stays on one line, unless `--width <n>` asks for wrapping.
 - A mistyped command gets one line that names the nearest command, and `--help` opens with examples.
+- A command refuses what it used to ignore, with one line that says what to use. It refuses a rule ID that matches no rule and a `--files` name that is no file. It refuses a path that is not there and a word the command does not take.
+- In a folder with no project, a scan reads at most 20,000 directory entries, nearest the top first, and says when it stopped. `UNSLOP_LOOSE_LIMIT` changes the number. Before, `scan` in a big folder such as `/tmp` ran for minutes without a word.
+- Run bare outside a project, the tool says where it looked and which projects are below, then prints the help.
 - `<command> --help` (or `help <command>`) shows that command's usage, the options it takes and the exit codes it can end with. Every option a command takes is in the help, and a test fails when one is missing or when a row names a command that refuses it.
 - `fix` says why it refused before anything else, and prints no diff of a change it did not make.
 - A folder that is not a project but holds Godot projects is no longer scanned as loose files. With nothing else in it, the scan names the projects and the command that scans one. With loose files next to them, it scans those and lists the projects it left out.
@@ -27,7 +30,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 ### Fix
 
 - 12 rules have a fix that is safe on its own, and `fix` applies it. 33 more need a look: `--tier review` applies them and prints the diff of each.
-- `fix` refuses to write when git has uncommitted changes and no backup exists. It never writes to `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`.
+- `fix` refuses to write when git has uncommitted changes and no backup exists, and says that `--allow-dirty` writes with no way back. It never writes to `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`.
+- `fix` names the errors it uncovered. Renaming a base class makes members visible that the old class hid, so a redeclared `velocity` shows up only after the rename. `--json` lists them as `uncovered`.
+- `report` says how many of the items under "Needs you" are safe fixes that `fix` would make.
 - It checks each file after it writes, and puts the bytes back when the file got worse. A second run changes nothing.
 - `backup` and `restore` copy the files a fix may change and put them back.
 

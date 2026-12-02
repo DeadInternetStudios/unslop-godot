@@ -16,6 +16,11 @@ import { sha1, TextFile } from './text-file.mjs';
 import { readUnslopConfig } from './unslop-config.mjs';
 
 const SKIP_DIRS = new Set(['.git', '.godot', '.import', '.mono', '.vs', '.idea', '.vscode', 'node_modules', '.svn', '.hg', '.100x', '.unslop', '.claude', '.cursor', '.agents', 'build', 'export']);
+/** The most directory entries a folder of loose files is read for before the walk stops and says so. UNSLOP_LOOSE_LIMIT changes it. */
+export function looseLimit() {
+  const n = Number(process.env.UNSLOP_LOOSE_LIMIT);
+  return Number.isInteger(n) && n > 0 ? n : 20_000;
+}
 export const TEXT_EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cs', '.godot', '.cfg', '.import', '.gdextension']);
 
 export { sha1 };
@@ -42,16 +47,23 @@ export function toRes(rel) {
  * listed and the folder is recorded in `.ignoredDirs`. With `skipProjects` (loose files), a folder
  * that holds its own project.godot is a project of its own: it is left out and recorded in
  * `.nestedProjects`, because its files belong to another Godot version and other autoloads.
+ * Folders are read breadth first, so the files nearest the top come first. With a `limit` the walk
+ * stops after that many directory entries and sets `.truncated`: a folder of loose files is a
+ * guess at what the person meant, and `/tmp` or a home folder must not take minutes to answer.
  */
-function listFiles(root, { includeAddons = true, skipProjects = false } = {}) {
+function listFiles(root, { includeAddons = true, skipProjects = false, limit = Infinity } = {}) {
   const out = [];
   out.ignoredDirs = [];
   out.nestedProjects = [];
-  const stack = [root];
-  while (stack.length) {
-    const dir = stack.pop();
+  out.truncated = false;
+  const queue = [root];
+  let seen = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const dir = queue[i];
     let entries;
     try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    seen += entries.length;
+    if (seen > limit) { out.truncated = true; break; }
     if (dir !== root && entries.some((e) => e.name === '.gdignore')) out.ignoredDirs.push(dir + sep);
     for (const e of entries) {
       if (e.isDirectory()) {
@@ -62,7 +74,7 @@ function listFiles(root, { includeAddons = true, skipProjects = false } = {}) {
           out.nestedProjects.push(sub);
           continue;
         }
-        stack.push(sub);
+        queue.push(sub);
       } else if (e.isFile()) {
         out.push(join(dir, e.name));
       }
@@ -70,6 +82,12 @@ function listFiles(root, { includeAddons = true, skipProjects = false } = {}) {
   }
   out.sort();
   return out;
+}
+
+/** The folders under `root` that hold a project.godot of their own, as paths below `root`. The walk stops at the loose-file limit. */
+export function projectsUnder(root) {
+  const found = listFiles(root, { skipProjects: true, limit: looseLimit() });
+  return found.nestedProjects.map((abs) => relative(root, abs).split(sep).join('/')).sort();
 }
 
 export class ScriptFile extends TextFile {
@@ -112,10 +130,14 @@ export class Project {
     this.root = root;
     this.options = options;
     this.loose = !!options.loose;
+    this.looseLimit = options.looseLimit ?? looseLimit();
     this.configText = this.loose ? '' : readFileSync(join(root, 'project.godot'), 'utf8');
     this.config = readProject(this.configText);
     this.userConfig = this.loose ? null : readUnslopConfig(root); // .unslop.toml, or null
-    this.allFiles = options.fileList ? Object.assign([...options.fileList], { ignoredDirs: [], nestedProjects: [] }) : listFiles(root, { skipProjects: this.loose });
+    this.allFiles = options.fileList
+      ? Object.assign([...options.fileList], { ignoredDirs: [], nestedProjects: [], truncated: false })
+      : listFiles(root, { skipProjects: this.loose, limit: this.loose ? this.looseLimit : Infinity });
+    this.truncated = this.allFiles.truncated; // loose files only: the walk stopped before it had seen everything
     this.nestedProjects = this.allFiles.nestedProjects.map((abs) => relative(root, abs).split(sep).join('/')).sort(); // loose files only: the projects left out
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile

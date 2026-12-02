@@ -7,7 +7,7 @@
 //   - a rule it fixed fires more often than before,
 //   - the file parses worse (more syntax errors or statements kept only as tokens).
 // A fix may uncover mistakes that were hidden before (a renamed base class makes its methods
-// visible); that is not harm, and those findings simply show up in the next report.
+// visible); that is not harm, and the result lists them in `uncovered` so the person is told.
 // Only the final texts reach the disk, and only through the rails below. After the write the
 // files are scanned once more from disk, and a file that got worse is restored byte for byte.
 //
@@ -31,6 +31,21 @@ function byFile(findings, rels) {
 }
 
 const count = (findings, id) => findings.filter((f) => f.id === id).length;
+
+/**
+ * The findings that are in `after` and were not in `before`: per rule and file, the ones past the
+ * count there was before. Messages are not compared, because a fix can change the code a message quotes.
+ */
+export function uncovered(before, after) {
+  const was = new Map();
+  for (const f of before) was.set(`${f.id}|${f.file}`, (was.get(`${f.id}|${f.file}`) ?? 0) + 1);
+  return after.filter((f) => {
+    const key = `${f.id}|${f.file}`;
+    const n = was.get(key) ?? 0;
+    if (n > 0) { was.set(key, n - 1); return false; }
+    return true;
+  });
+}
 
 /** A pass may uncover more findings of a rule that cascades; only the end result has to be no worse. */
 const judgedPerPass = (ids) => new Set([...ids].filter((id) => !getRule(id)?.cascades));
@@ -67,9 +82,9 @@ export function checkSafety(root, rels, { allowDirty = false, backupFirst = fals
 
 export function refusalMessage(safety) {
   if (safety.reason === 'dirty') {
-    return 'The project has uncommitted changes, so git cannot undo a fix. Commit them, or run the same command again with --backup (it copies the files first), or pass --allow-dirty.';
+    return 'The project has uncommitted changes, so git cannot undo a fix. Commit them, or run the same command again with --backup (it copies the files first). --allow-dirty writes with no way back.';
   }
-  return 'This folder is not under git, so nothing can undo a fix. Run the same command again with --backup (it copies the files first), or pass --allow-dirty.';
+  return 'This folder is not under git, so nothing can undo a fix. Run the same command again with --backup (it copies the files first). --allow-dirty writes with no way back.';
 }
 
 function writeAtomic(abs, text) {
@@ -95,9 +110,15 @@ function isRoundTrip(abs, text) {
  * @param options  { tiers, only, skip, godot, scope: Set of relative paths, dryRun, allowDirty,
  *                   backupFirst, maxPasses, beforeWrite, verifyHook }
  *                 `beforeWrite` and `verifyHook` exist so the tests can make the world misbehave.
- * @returns {{ refused, passes, applied, reverted, skipped, files, safety, findingsBefore, findingsAfter }}
+ * @returns {{ refused, passes, applied, reverted, skipped, files, safety, findingsBefore, findingsAfter, uncovered }}
  */
 export function applyFixes(root, options = {}) {
+  const report = runFixes(root, options);
+  report.uncovered = uncovered(report.findingsBefore, report.findingsAfter);
+  return report;
+}
+
+function runFixes(root, options) {
   const { tiers = ['auto'], only, skip, godot, scope = null, dryRun = false, allowDirty = false, backupFirst = false, maxPasses = 5 } = options;
   const open = (extra) => openProject(root, { godot, ...options.open, ...extra });
   const report = { dryRun, refused: null, passes: 0, applied: [], reverted: [], skipped: [], files: [], safety: null, findingsBefore: [], findingsAfter: [] };
