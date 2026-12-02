@@ -9,7 +9,7 @@
 //            project's version V010, one gone by it V011, and a made-up name A001 (as here)
 //   example  the message as Godot 4.7.2 prints it, the text the table shows
 //   line     the line the engine names (null for a scene, which has none)
-//   mayBeOneEarly  true when Godot 4.4 and 4.6 name the line before the one at fault
+//   earliest the first line an engine names: Godot 4.4 and 4.6 name the last line with code before an indentation fault
 //   also     more files the case needs, by name
 //   setAside true when the check sets the message aside on purpose (a name from [autoload]) and never shows it
 //
@@ -46,7 +46,7 @@ export const CASES = [
     source: `extends Node\n\n\nfunc f() -> void:\n${TAB}  print(1)\n`,
     rule: 'T013',
     line: 5,
-    mayBeOneEarly: true,
+    earliest: 4,
     example: 'Mixed use of tabs and spaces for indentation.',
   },
   {
@@ -55,7 +55,7 @@ export const CASES = [
     source: `extends Node\n\n\nfunc f() -> void:\n${TAB}print(1)\n\n\nfunc g() -> void:\n    print(2)\n`,
     rule: 'T013',
     line: 9,
-    mayBeOneEarly: true,
+    earliest: 8,
     example: 'Used space character for indentation instead of tab as used before in the file.',
   },
   {
@@ -64,7 +64,7 @@ export const CASES = [
     source: `extends Node\n\n\nfunc f() -> void:\n${TAB}print(1)\n\n    print(2)\n`,
     rule: 'T013',
     line: 7,
-    mayBeOneEarly: true,
+    earliest: 5,
     example: 'Used space character for indentation instead of tab as used before in the file.',
   },
   {

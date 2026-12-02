@@ -103,8 +103,8 @@ test('with a real engine each case is printed and given the rule the table says'
       assert.ok(rules.includes(c.rule), `${engine.version}, ${c.id}: ${said.map((e) => e.message).join(' | ')} gave ${rules.join(', ')}, not ${c.rule}`);
       if (c.line) {
         const lines = said.map((e) => e.line);
-        const early = c.mayBeOneEarly ? c.line - 1 : c.line;
-        assert.ok(lines.some((l) => l === c.line || l === early), `${engine.version}, ${c.id}: line ${lines.join(', ')}, not ${c.line}`);
+        const first = c.earliest ?? c.line;
+        assert.ok(lines.some((l) => l >= first && l <= c.line), `${engine.version}, ${c.id}: line ${lines.join(', ')}, not ${first} to ${c.line}`);
       }
       if (/^4\.7\./.test(engine.version)) assert.ok(said.some((e) => e.message === c.example), `${c.id}: 4.7.x printed ${said.map((e) => e.message).join(' | ')}`);
     }
