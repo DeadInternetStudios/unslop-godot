@@ -204,6 +204,42 @@ test('an error only the engine saw is kept, and the scan\'s errors the engine di
   assert.ok(silent.some((f) => f.id === 'V001'), 'the scan flagged KinematicBody2D, the engine did not');
 });
 
+test('engine messages with no line are tied to the rule that says the same: a shader that does not compile, a file a scene names that is not there, a missing parent', async () => {
+  const scene = '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://gone.gd" id="1_gone"]\n\n[node name="Main" type="Node2D"]\nscript = ExtResource("1_gone")\n\n[node name="Child" type="Node2D" parent="Ghost"]\n';
+  const root = project({ 'main.tscn': scene, 'tint.gdshader': 'shader_type canvas_item;\nuniform vec4 c : hint_color = vec4(1.0);\nvoid fragment() { COLOR = c; }\n' });
+  const p = openProject(root);
+  const scan = scanProject(p);
+  assert.deepEqual(['F001', 'F002', 'V007'].filter((id) => !scan.findings.some((f) => f.id === id)), [], 'the scan finds all three');
+  const out = [
+    '@@UNSLOP_FILE@@ res://main.tscn',
+    'ERROR: Shader compilation failed.',
+    '   at: set_code (servers/rendering/shader_language.cpp:1)',
+    "ERROR: Failed loading resource: res://gone.gd. Make sure resources have been imported by opening the project in the editor at least once.",
+    '   at: _load (core/io/resource_loader.cpp:1)',
+    "WARNING: Parent path './Ghost' for node 'Child' has vanished when instantiating: 'Ghost'.",
+    '   at: instantiate (scene/resources/packed_scene.cpp:204)',
+    "ERROR: Something no rule knows about.",
+    '   at: x (core/x.cpp:1)',
+    '@@UNSLOP_DONE@@',
+    '',
+  ].join('\n');
+  const check = await checkProject(p, { binary: BIN, relation: 'same', scan, ask: asker(out) });
+  const by = (re) => check.findings.find((f) => re.test(f.message));
+  assert.deepEqual(by(/^Shader compilation failed/).explainedBy, ['V007']);
+  assert.deepEqual(by(/^Failed loading resource: res:\/\/gone\.gd/).explainedBy, ['F002']);
+  assert.deepEqual(by(/^Parent path/).explainedBy, ['F001']);
+  assert.deepEqual(by(/^Something no rule knows about/).explainedBy, []);
+  assert.deepEqual(summarize(check), { errors: 3, warnings: 1, onlyEngine: 1 });
+});
+
+test('a shader message with no shader rule behind it stays the engine\'s alone', async () => {
+  const root = project({ 'main.tscn': '[gd_scene format=3]\n\n[node name="Main" type="Node2D"]\n' });
+  const p = openProject(root);
+  const out = '@@UNSLOP_FILE@@ res://main.tscn\nERROR: Shader compilation failed.\n   at: set_code (servers/rendering/shader_language.cpp:1)\n@@UNSLOP_DONE@@\n';
+  const check = await checkProject(p, { binary: BIN, relation: 'same', scan: scanProject(p), ask: asker(out) });
+  assert.deepEqual(check.findings[0].explainedBy, []);
+});
+
 test('a file the engine could not load with no message of its own is still reported', async () => {
   const root = project({ 'a.gd': 'extends Node\n' });
   const out = '@@UNSLOP_FILE@@ res://a.gd\n@@UNSLOP_UNLOADED@@ res://a.gd\n@@UNSLOP_DONE@@\n';

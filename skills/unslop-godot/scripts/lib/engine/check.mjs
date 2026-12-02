@@ -34,6 +34,25 @@ function explainers(scan) {
   return (file, line) => [...new Set(byLine.get(`${file}:${line}`) ?? [])];
 }
 
+/**
+ * Scan findings that explain an engine message with no line in it. A shader that does not compile
+ * is told as "Shader compilation failed." (no shader, no line), and V007 is the rule for the
+ * Godot 3 words that cause it. A file a scene names that is not there is told with the path,
+ * and F002 says the same of the same path. A node whose parent is missing is told with the
+ * node's name, and F001 says it for the scene.
+ */
+function linelessExplainers(scan) {
+  const findings = scan?.findings ?? [];
+  const ids = (pick) => [...new Set(findings.filter(pick).map((f) => f.id))];
+  return (file, message) => {
+    if (/^Shader compilation failed\b/.test(message)) return ids((f) => f.id === 'V007');
+    if (/^Parent path '[^']*' for node '[^']+' has vanished/.test(message)) return ids((f) => f.id === 'F001' && f.file === file);
+    const paths = (message.match(/res:\/\/[^\s'"]+/g) ?? []).map((p) => p.replace(/(?::\d+)?[.,;:)]*$/, ''));
+    if (!paths.length) return [];
+    return ids((f) => f.id === 'F002' && paths.some((p) => f.message.includes(p)));
+  };
+}
+
 const SENTENCES = {
   newerBinary: (b, target) => `Godot ${b.version} is newer than the project's ${target}: it accepts APIs ${target} does not have, so whether an API exists is answered by the scan, not by this check.`,
   olderBinary: (b, target) => `Godot ${b.version} is older than the project's ${target}: it can reject code ${target} accepts. Errors about names ${target} knows are set aside below.`,
@@ -75,6 +94,7 @@ export async function checkProject(project, options) {
   else if (!asked.finished && !asked.refused) result.notes.push(`The engine stopped before it loaded every file (${result.checked} of ${want.files.length}).`);
 
   const linked = explainers(scan);
+  const linkedWithoutLine = linelessExplainers(scan);
   const binaryIdx = relation === 'older' ? Facts.load({ target: binary.version }).index : null;
   const facts = project.facts;
   let resolver = null;
@@ -91,7 +111,7 @@ export async function checkProject(project, options) {
       result.suppressed.push({ file: e.file, line: e.line ?? null, message: e.message, reason: `${name} exists in Godot ${target} but not in the older binary (${binary.version})` });
       return;
     }
-    const explainedBy = e.line ? linked(e.file, e.line) : [];
+    const explainedBy = e.line ? linked(e.file, e.line) : linkedWithoutLine(e.file, e.message);
     result.findings.push({ source: 'engine', level, file: e.file, line: e.line ?? null, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
   };
   for (const e of asked.errors ?? []) keep('error', e);
