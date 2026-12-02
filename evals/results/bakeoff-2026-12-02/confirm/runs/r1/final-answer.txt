@@ -1,0 +1,7 @@
+## unslop-godot report: Runner · target Godot 4.4
+
+Nothing found that this tool looks for.
+
+**How this was checked:** statically-verified. Scan (Godot facts 4.0 to 4.7.2, 60 rules).
+
+Fixed all 9 initial findings (6 errors, 3 warnings) in `player.gd`, `project.godot`, `hud.gd`, `ground.gd`, and `obstacle.gd`, with no scene changes, and wrote the per-file details to `REPORT.md`. No Godot program, `check`, or `probe` was run, as required.

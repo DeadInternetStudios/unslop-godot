@@ -1,0 +1,7 @@
+## unslop-godot report: Shelf · target Godot 4.4
+
+Nothing found that this tool looks for.
+
+**How this was checked:** statically-verified. Scan (Godot facts 4.0 to 4.7.2, 60 rules).
+
+Fixed in place in `project/` (8 bugs across `main.gd`, `project.godot`, `ui/inventory.gd`, `ui/slot.tscn`; scenes and other files kept), with the final full scan clean at no findings. Full details — what was wrong, what changed in which file, and that no Godot/`check`/`probe` run was made per the task rules — are in `REPORT.md` next to `project/`.

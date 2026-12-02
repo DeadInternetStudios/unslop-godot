@@ -1,0 +1,15 @@
+Fixed the project in place and wrote `REPORT.md` at `/tmp/arm/r8/REPORT.md` (next to `project/`, as required). No Godot program was run; verification was by static inspection.
+
+**What was wrong and changed:**
+
+- `project/project.godot` — the `Inventory` singleton used by both scripts was never registered. Added `[autoload] Inventory="*res://inventory_state.gd"`.
+- `project/main.gd` — preloaded `res://UI/inventory.tscn` (wrong case; folder is `ui`), so the bag never loaded. Corrected to `res://ui/inventory.tscn`.
+- `project/ui/inventory.gd` —
+  - `var slots: Array[Button] = {}` (dictionary assigned to an array, and plain `Button` hides the slot script's `item_id`/`set_item()`) → `var slots: Array = []`
+  - `get_node("../Label")` (no such sibling) → `$Title`
+  - `slot.rect_min_size` (Godot 3 API) → `slot.custom_minimum_size`
+  - handler `_on_Close_pressed` renamed to `_on_close_pressed` to match the case-sensitive connection in `inventory.tscn`, so Close hides the bag
+  - `emit_signal("slot_choosen", ...)` → `"slot_chosen"` (the declared signal name)
+- `project/ui/slot.tscn` — referenced `res://ui/slot_stlye.tres` → corrected to `res://ui/slot_style.tres`.
+
+Checked and left unchanged: `inventory_state.gd`, `main.tscn`, `ui/inventory.tscn`, `ui/slot.gd`, and `ui/slot_style.tres`.

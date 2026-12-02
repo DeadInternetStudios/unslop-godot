@@ -147,6 +147,14 @@ jobs:
 
 The action puts an annotation on each error and fails the job when there is one. `fail-on` takes `error`, `warning`, `advisory` or `never`. [`action.yml`](action.yml) lists the other inputs and the outputs.
 
+## Does it help?
+
+I tested it twice. The rules for scoring were committed before any result ([`evals/PROTOCOL.md`](evals/PROTOCOL.md)).
+
+**Does a helper with the skill leave fewer mistakes?** Not shown. One helper model fixed four broken projects with 43 planted defects, once with the skill and once without it, and the Godot engine scored the result. Three projects came out clean in each arm. Each arm left one defect on the fourth. Unaided, the helper left a `:=` on a value read from a Dictionary. With the skill, it left an input action that `SKILL.md` told it not to add. That rule has changed. The skill arm used about 4 times the tokens. Neither arm could run the engine, and the helper was a strong model. [`docs/evals/bakeoff-2026-12-02.md`](docs/evals/bakeoff-2026-12-02.md)
+
+**Does a model pick the skill from its description?** Among 301 skills, 20 of 20 new messages for the skill went to it, and no message for another skill did. A look the plan did not include found that the first description missed 12 of 45 messages that only say what the game does. The description changed. [`docs/evals/routing-2026-12-02.md`](docs/evals/routing-2026-12-02.md)
+
 ## What it cannot do
 
 These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`docs/phase0.md`](docs/phase0.md) has what the engine does.
@@ -159,7 +167,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 - **Platforms.** macOS is the only platform it has run on. The workflows cover Linux and macOS, and Windows is an experimental row that has not run.
 - **Engines.** The 83 engine tests pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
 - **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.
-- **Weak models.** Nothing here measures how often a weak model makes each mistake. Hand-written mistakes make up the demo.
+- **Weak models.** Nothing here measures how often a weak model makes each mistake, or how a weak model does with the skill. Both evals used one strong model, and hand-written mistakes make up the demo and the test projects.
 
 `unslop scan` writes `.unslop/state.json` into the project it scans, which is how `report` knows what was there before. `UNSLOP_NO_STATE=1` stops it.
 
@@ -169,7 +177,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 npm test
 ```
 
-There is nothing to install. The suite runs about 1,300 tests in one to three minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
+There is nothing to install. The suite runs about 1,400 tests in one to three minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
 
 ## License
 

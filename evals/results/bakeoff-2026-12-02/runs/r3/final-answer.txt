@@ -1,0 +1,14 @@
+Fixed the project in place and wrote `REPORT.md` next to `project/`. No Godot program was run — all verification was static, per the rules.
+
+**Changes made:**
+
+- **`project/player.gd`** (why the player didn't move/jump):
+  - `@export @onready var sprite … = $Sprite2D` → `@onready var sprite: Sprite2D = $Sprite` — the scene node is named `Sprite`, so the lookup failed and left `sprite` null.
+  - `func _ready(delta):` → `func _ready():` — the engine calls it with no arguments.
+  - `velocity.x = direction * speed * delta` → `direction * speed` — velocity is already px/sec and `move_and_slide()` applies `delta`, so the extra `* delta` made the player ~60× too slow.
+  - `move_and_slide(velocity)` → `move_and_slide()` — Godot 4's version takes no argument.
+- **`project/project.godot`**: added the missing `[input]` `jump` action bound to space (physical keycode 32). The script polled a nonexistent action every physics frame, spamming errors and making jumping impossible; arrow keys already work via built-in `ui_left`/`ui_right`.
+- **`project/ground.gd`**: `position.x -= 4` per rendered frame → `position.x -= 240.0 * delta` (same speed at 60 fps, now frame-rate independent); wrap logic unchanged.
+- **`project/obstacle.gd`**: disabling the collision shape directly inside the `body_entered` physics callback → `set_deferred("disabled", true)`, avoiding "can't change this state while flushing queries" errors.
+
+**Left untouched after checking:** `main.gd`, `hud.gd`, `save.gd`, and all four `.tscn` scenes — node references (`$Spawn`, `$HUD`, `$Label`), the `Save` autoload, and the save/load logic were already consistent, and no scene files were modified.

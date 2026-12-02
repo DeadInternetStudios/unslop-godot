@@ -1,0 +1,41 @@
+{
+  "rows": [
+    {
+      "id": "r1",
+      "task": "runner",
+      "arm": "skill-on",
+      "engine": "4.4.1",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": 0,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "ground.gd",
+        "hud.gd",
+        "obstacle.gd",
+        "player.gd",
+        "project.godot"
+      ],
+      "lines": 22,
+      "total": 0,
+      "clean": true
+    }
+  ],
+  "decision": {
+    "word": "not shown",
+    "clean": {
+      "skill-on": 1,
+      "skill-off": 0
+    },
+    "left": {
+      "skill-on": 0,
+      "skill-off": 0
+    },
+    "unmeasured": []
+  }
+}

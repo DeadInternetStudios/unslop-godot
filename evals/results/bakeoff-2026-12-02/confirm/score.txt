@@ -1,0 +1,5 @@
+| Task | Arm | Clean | Engine errors | Probe fails | Defects left | Controls broken | Scan errors | Lines changed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| runner | skill-on | yes | 0 | 0 | 0 of 8 | 0 of 4 | 0 | 22 |
+
+Clean tasks: skill-on 1, skill-off 0. The skill is not shown.

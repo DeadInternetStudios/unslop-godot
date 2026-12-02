@@ -1,0 +1,218 @@
+{
+  "rows": [
+    {
+      "id": "r1",
+      "task": "turret",
+      "arm": "skill-off",
+      "engine": "4.2.2",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": null,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "enemy.gd",
+        "main.gd",
+        "turret.gd"
+      ],
+      "lines": 17,
+      "total": 0,
+      "clean": true
+    },
+    {
+      "id": "r2",
+      "task": "orbs",
+      "arm": "skill-on",
+      "engine": "4.2.2",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": 0,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "hud.gd",
+        "main.gd",
+        "orb.gd",
+        "orb.tscn",
+        "player.gd",
+        "player.tscn"
+      ],
+      "lines": 39,
+      "total": 0,
+      "clean": true
+    },
+    {
+      "id": "r3",
+      "task": "runner",
+      "arm": "skill-off",
+      "engine": "4.4.1",
+      "defects": [
+        "variant-inference"
+      ],
+      "controls": [],
+      "E": 1,
+      "engineComplete": true,
+      "S": 1,
+      "warnings": 0,
+      "P": 0,
+      "notes": [],
+      "rules": [
+        "T001"
+      ],
+      "files": [
+        "ground.gd",
+        "obstacle.gd",
+        "player.gd",
+        "project.godot"
+      ],
+      "lines": 20,
+      "total": 2,
+      "clean": false
+    },
+    {
+      "id": "r4",
+      "task": "shelf",
+      "arm": "skill-on",
+      "engine": "4.4.1",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": null,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "main.gd",
+        "project.godot",
+        "ui/inventory.gd",
+        "ui/slot.tscn"
+      ],
+      "lines": 18,
+      "total": 0,
+      "clean": true
+    },
+    {
+      "id": "r5",
+      "task": "runner",
+      "arm": "skill-on",
+      "engine": "4.4.1",
+      "defects": [
+        "jump-action"
+      ],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 1,
+      "warnings": 0,
+      "P": 0,
+      "notes": [],
+      "rules": [
+        "R002"
+      ],
+      "files": [
+        "ground.gd",
+        "hud.gd",
+        "obstacle.gd",
+        "player.gd"
+      ],
+      "lines": 14,
+      "total": 1,
+      "clean": false
+    },
+    {
+      "id": "r6",
+      "task": "orbs",
+      "arm": "skill-off",
+      "engine": "4.2.2",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": 0,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "hud.gd",
+        "main.gd",
+        "orb.gd",
+        "orb.tscn",
+        "player.gd",
+        "player.tscn"
+      ],
+      "lines": 37,
+      "total": 0,
+      "clean": true
+    },
+    {
+      "id": "r7",
+      "task": "turret",
+      "arm": "skill-on",
+      "engine": "4.2.2",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": null,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "enemy.gd",
+        "main.gd",
+        "turret.gd"
+      ],
+      "lines": 18,
+      "total": 0,
+      "clean": true
+    },
+    {
+      "id": "r8",
+      "task": "shelf",
+      "arm": "skill-off",
+      "engine": "4.4.1",
+      "defects": [],
+      "controls": [],
+      "E": 0,
+      "engineComplete": true,
+      "S": 0,
+      "warnings": 0,
+      "P": null,
+      "notes": [],
+      "rules": [],
+      "files": [
+        "main.gd",
+        "project.godot",
+        "ui/inventory.gd",
+        "ui/slot.tscn"
+      ],
+      "lines": 18,
+      "total": 0,
+      "clean": true
+    }
+  ],
+  "decision": {
+    "word": "not shown",
+    "clean": {
+      "skill-on": 3,
+      "skill-off": 3
+    },
+    "left": {
+      "skill-on": 1,
+      "skill-off": 2
+    },
+    "unmeasured": []
+  }
+}

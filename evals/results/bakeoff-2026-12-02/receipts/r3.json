@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "at": "2026-12-02T09:10:59.056Z",
+  "status": "finished",
+  "requested": {
+    "id": "muse-wonder-1.0",
+    "params": [
+      {
+        "id": "reasoning_effort",
+        "value": "max"
+      },
+      {
+        "id": "context",
+        "value": "300k"
+      }
+    ]
+  },
+  "ran": {
+    "id": "muse-wonder-1.0",
+    "params": [
+      {
+        "id": "reasoning_effort",
+        "value": "max"
+      },
+      {
+        "id": "context",
+        "value": "300k"
+      }
+    ]
+  },
+  "modelCheck": "same",
+  "differences": [],
+  "seconds": 321,
+  "tokens": 265642,
+  "agentId": "agent-5f84fbe2-a352-40cd-b10b-6a40baa8f26d",
+  "runId": "run-ca0b003d-253e-4438-8808-2d50763f7174",
+  "sdkVersion": "1.4.2"
+}

@@ -1,0 +1,11 @@
+Fixed the project in place and wrote `REPORT.md` next to `project/`.
+
+**What was wrong — 9 bad lines in 3 scripts, all non-4.2 or non-existent APIs/names:**
+
+- `project/main.gd` (3): `TileMapLayer` type (doesn't exist in 4.2 and doesn't match the scene's `TileMap` node) → `TileMap`; connecting to a `"got_killed"` signal the enemy never defines → `"died"`; `Dictionary.get_or_add` (not in 4.2) → `kills.get("zombie", 0)`.
+- `project/turret.gd` (4): assigning `Array[Node]` from `get_nodes_in_group` into an `Array[Node2D]` → `targets.assign(...)`; `rotate_towards(...)`, not a `Node2D` method → `look_at(...)`; `bullet.set_speed(...)`, a method the bullet doesn't have → `bullet.speed = 320.0`; `bullet.damage = 2`, a property the bullet doesn't define (and wrong for the three-hits rule) → line removed, since `bullet.gd` already does `hurt(1)` against the zombie's 3 hp.
+- `project/enemy.gd` (2): `$Shape.set_enabled(true)`, not a `CollisionShape2D` method → `$Shape.disabled = false`; `get_gravity()`, not available on `CharacterBody2D` in 4.2 → gravity read via `ProjectSettings.get_setting("physics/2d/default_gravity")`.
+
+`bullet.gd`, all four `.tscn` scenes, and `project.godot` were checked against the scripts (node paths `Ground`/`Spawn`/`Label`/`Muzzle`/`Shape`, signal names, types) and needed no changes — the scenes are untouched, exactly as requested. Per the rules, no Godot program was run; the fixes were verified statically against the Godot 4.2 API and the project's own scenes.
+
+`REPORT.md` (in `/tmp/arm/r1`, beside `project/`) details each fault and its fix file by file.

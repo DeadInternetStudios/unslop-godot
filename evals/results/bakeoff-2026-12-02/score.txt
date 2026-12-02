@@ -1,0 +1,12 @@
+| Task | Arm | Clean | Engine errors | Probe fails | Defects left | Controls broken | Scan errors | Lines changed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| orbs | skill-off | yes | 0 | 0 | 0 of 18 | 0 of 4 | 0 | 37 |
+| orbs | skill-on | yes | 0 | 0 | 0 of 18 | 0 of 4 | 0 | 39 |
+| runner | skill-off | no | 1 | 0 | 1 of 8 | 0 of 4 | 1 | 20 |
+| runner | skill-on | no | 0 | 0 | 1 of 8 | 0 of 4 | 1 | 14 |
+| shelf | skill-off | yes | 0 | - | 0 of 8 | 0 of 4 | 0 | 18 |
+| shelf | skill-on | yes | 0 | - | 0 of 8 | 0 of 4 | 0 | 18 |
+| turret | skill-off | yes | 0 | - | 0 of 9 | 0 of 4 | 0 | 17 |
+| turret | skill-on | yes | 0 | - | 0 of 9 | 0 of 4 | 0 | 18 |
+
+Clean tasks: skill-on 3, skill-off 3. The skill is not shown.

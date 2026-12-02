@@ -1,0 +1,7 @@
+## unslop-godot report: Orbs · target Godot 4.2
+
+Nothing found that this tool looks for.
+
+**How this was checked:** statically-verified. Scan (Godot facts 4.0 to 4.7.2, 60 rules).
+
+All 18 initial findings (15 errors, 3 advisories) were fixed in place across `player.gd`, `main.gd`, `orb.gd`, `hud.gd`, `player.tscn`, and `orb.tscn` — Godot 3 classes/syntax/calls updated for 4.2, the duplicate native `velocity` removed, top-down `MOTION_MODE_FLOATING` set, and the score-10 scene change corrected to the existing `res://end.tscn` — with the changed-files and full-project re-scans both clean. No Godot program was run (per your rules, no `check`/`probe`/editor/game), so this is statically-verified only; `REPORT.md` next to `project/` lists what was wrong and what changed in each file.

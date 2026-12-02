@@ -1,0 +1,65 @@
+{
+  "createdAt": "2026-12-02T08:55:33.291Z",
+  "seed": 1202,
+  "commit": "a19aa7d19059aad7b925c8c4f27c2c5ad0d5333b",
+  "skillHash": "42dd71e52e1878ef950a7f25d08fd3a21da638adc81c5ee3c53840d4f9f74718",
+  "tasksHash": "c2d10bb967f4d73e163ba59a93e1e37ea4f03edc335a839336f80c27c716a418",
+  "runs": [
+    {
+      "id": "r1",
+      "task": "turret",
+      "arm": "skill-off",
+      "godot": "4.2",
+      "start": "c468229d6cbc04569e5fca55b91303d48ea3be06314b12987bdc38231e5a23a8"
+    },
+    {
+      "id": "r2",
+      "task": "orbs",
+      "arm": "skill-on",
+      "godot": "4.2",
+      "start": "2e9402c3bd3ead12b0783f0838d7b00d1b2cfb8a103843166633ab3cf6c19e04"
+    },
+    {
+      "id": "r3",
+      "task": "runner",
+      "arm": "skill-off",
+      "godot": "4.4",
+      "start": "32e506f37fd47f92bdefe0077e8c3977d98751ab187a997258191acd05cf626c"
+    },
+    {
+      "id": "r4",
+      "task": "shelf",
+      "arm": "skill-on",
+      "godot": "4.4",
+      "start": "0bc30113000f8aeba679a79c490648e4b36d035f5d88cf8edf266dd206c4c0d2"
+    },
+    {
+      "id": "r5",
+      "task": "runner",
+      "arm": "skill-on",
+      "godot": "4.4",
+      "start": "32e506f37fd47f92bdefe0077e8c3977d98751ab187a997258191acd05cf626c"
+    },
+    {
+      "id": "r6",
+      "task": "orbs",
+      "arm": "skill-off",
+      "godot": "4.2",
+      "start": "2e9402c3bd3ead12b0783f0838d7b00d1b2cfb8a103843166633ab3cf6c19e04"
+    },
+    {
+      "id": "r7",
+      "task": "turret",
+      "arm": "skill-on",
+      "godot": "4.2",
+      "start": "c468229d6cbc04569e5fca55b91303d48ea3be06314b12987bdc38231e5a23a8"
+    },
+    {
+      "id": "r8",
+      "task": "shelf",
+      "arm": "skill-off",
+      "godot": "4.4",
+      "start": "0bc30113000f8aeba679a79c490648e4b36d035f5d88cf8edf266dd206c4c0d2"
+    }
+  ]
+}

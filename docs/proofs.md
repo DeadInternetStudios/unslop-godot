@@ -115,3 +115,31 @@ A CPU profile of a scan of project A showed one rule, A005, using 42% of the tim
 | `unslop scan`, wall clock, three runs | 94 s in an earlier run | 15.4, 19.2 and 17.4 s |
 
 The machine is a 10-core M1 Max. Other jobs were running during all of these runs (load average 30 to 44), so a quiet machine is faster. All 14 projects, 12,980 scripts, take 58 s under the same load. The time depends on the size of the scripts as much as on their number. A project of 634 scripts took 10 s, and one of 10,176 smaller scripts took 7 s.
+
+## 4. Does an agent do better with the skill?
+
+Two evals ran. Each has a protocol that was committed before the first result ([`evals/PROTOCOL.md`](../evals/PROTOCOL.md)), and every helper run has a receipt signed by this machine in [`evals/results/`](../evals/results/).
+
+```
+node tools/bakeoff.mjs baseline
+node tools/bakeoff.mjs stage <dir>
+node tools/bakeoff.mjs score <dir>
+node tools/routing.mjs stage <dir> --set holdout-2 --with <folder of skills>
+```
+
+**The bake-off.** One helper model fixed four broken projects with 43 planted defects, once with the skill and once without it, and the engine scored what it left. Three projects came out clean in each arm, so the skill is **not shown** to help. Each arm left one defect on `runner`. Without the skill it was a `:=` on a value read from a Dictionary. With the skill it was an input action that the skill told the agent not to add. The skill arm took about 4 times the tokens and 1.2 times the time. [`docs/evals/bakeoff-2026-12-02.md`](evals/bakeoff-2026-12-02.md) has the table, the costs and the limits.
+
+**The routing eval.** A model read the name and description of the skill among other skills and a list of messages, and picked a skill for each. Among 301 skills, 20 of 20 fresh messages for this skill went to it, and no message for another skill did. [`docs/evals/routing-2026-12-02.md`](evals/routing-2026-12-02.md) has the six looks.
+
+### Three faults this found in the skill
+
+- **A description that missed symptoms.** The first description scored 100% among 9 skills and found 33 of 45 messages among 301. The 12 misses said what the game does and held no error and no code. The description and `SKILL.md` changed, and a new set of messages that I had not read scored 20 of 20.
+- **A rule that forbade a safe fix.** The skill arm left a missing input action undone, because `SKILL.md` said not to edit `project.godot`. It now allows that one case, with lines that five engines read and a test that holds the key codes to the class reference.
+- **Three rule faults found while writing the tasks.** D001 called a wrap a movement, V003 named the wrong class for a method on an `Area2D`, and the probe called a correctly scaled scroller a failure. Each has a test that fails without the fix.
+
+### What this does not show
+
+- One run for each cell, and one strong helper model. A weaker model may leave more, or may not follow the skill. Nothing here measures it.
+- Neither arm could run the engine, so the bake-off covers the scan, the lookup and the fixer, and not the check and the probe.
+- I wrote the tasks, the patterns and the skill. Two of the three changes above were made after I read results on the same material. The routing eval used a new set of messages to score the change. The bake-off did not: its ninth run uses the project where the failure was seen, so it checks the change and is not part of the result.
+- The routing eval used one answering model and one machine's list of other skills.

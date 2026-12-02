@@ -1,0 +1,7 @@
+## unslop-godot report: Turret · target Godot 4.2
+
+Nothing found that this tool looks for.
+
+**How this was checked:** statically-verified. Scan (Godot facts 4.0 to 4.7.2, 60 rules).
+
+I fixed the faults in `project/main.gd`, `project/enemy.gd` and `project/turret.gd` (scenes and `project.godot` untouched), and the full per-file details are in `REPORT.md` next to `project/`; no Godot program, `check` or `probe` was run, as instructed.
