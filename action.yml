@@ -1,0 +1,63 @@
+name: unslop-godot
+description: Scan a Godot 4 project for the mistakes AI models make. Puts an annotation on each error and fails the job when there is one.
+author: Dead Internet
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  path:
+    description: The folder with project.godot, or a folder of scripts. Relative to the workspace.
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Fail the job at this severity or worse: error, warning, advisory, or never.'
+    required: false
+    default: error
+  godot:
+    description: 'Check against this Godot version, for example 4.3. Default: the version in project.godot.'
+    required: false
+    default: ''
+  min-confidence:
+    description: 'Hide findings that are less sure than this: high, medium, context or judgment.'
+    required: false
+    default: ''
+  only:
+    description: 'Run only these rules, comma separated. V010, V* and D00? all work.'
+    required: false
+    default: ''
+  skip:
+    description: Skip these rules, comma separated.
+    required: false
+    default: ''
+
+outputs:
+  errors:
+    description: How many error findings there were.
+    value: ${{ steps.scan.outputs.errors }}
+  warnings:
+    description: How many warning findings there were.
+    value: ${{ steps.scan.outputs.warnings }}
+  advisories:
+    description: How many advisory findings there were.
+    value: ${{ steps.scan.outputs.advisories }}
+  findings:
+    description: How many findings there were in all.
+    value: ${{ steps.scan.outputs.findings }}
+  exit-code:
+    description: The exit code of the scan, which is also the exit code of the step.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_GODOT: ${{ inputs.godot }}
+        INPUT_MIN_CONFIDENCE: ${{ inputs.min-confidence }}
+        INPUT_ONLY: ${{ inputs.only }}
+        INPUT_SKIP: ${{ inputs.skip }}
+      run: node "$GITHUB_ACTION_PATH/action/run.mjs"
