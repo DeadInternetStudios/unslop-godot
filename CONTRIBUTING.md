@@ -8,9 +8,9 @@ The second most useful is a finding that was wrong. A wrong finding costs more t
 
 You need Node 20 or newer. There is nothing to install: the skill has no dependencies, and `npm test` needs none either.
 
+Clone this repository, or download it as a ZIP and unpack it. Then run the tests in its folder:
+
 ```sh
-git clone <this repository>
-cd unslop-godot
 npm test
 ```
 

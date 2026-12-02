@@ -46,6 +46,8 @@ test('the refusal names the option that is a letter or two away', async () => {
     ['scan', '--shrot', '--short'],
     ['fix', '--dry-runn', '--dry-run'],
     ['fix', '--tiers', '--tier'],
+    ['fix', '--dryrun', '--dry-run'],
+    ['fix', '--bakup', '--backup'],
     ['check', '--stict', '--strict'],
     ['probe', '--second', '--seconds'],
     ['backup', '--projct', '--project'],
@@ -132,4 +134,39 @@ test('--no-color and --color are taken by every command', async () => {
     const args = parseArgs(['--no-color', '--color'], SPECS[command]);
     assert.deepEqual([args.opts.no_color, args.opts.color], [true, true], command);
   }
+});
+
+test('an option that takes a value and gets none is refused in one line, instead of running with the value true', async () => {
+  for (const [argv, said] of [
+    [['scan', '--godot'], '--godot needs a Godot version, for example --godot 4.3.'],
+    [['lookup', 'move', '--godot'], '--godot needs a Godot version, for example --godot 4.3.'],
+    [['scan', '--godot='], '--godot needs a Godot version, for example --godot 4.3.'],
+    [['scan', '--project'], '--project needs a folder, for example --project ../mygame.'],
+    [['scan', '--only'], '--only needs a value. scan --help says what it takes.'],
+    [['scan', '--skip', '--json'], '--skip needs a value. scan --help says what it takes.'],
+    [['fix', '--tier'], '--tier needs a value. fix --help says what it takes.'],
+    [['rules', '--status'], '--status needs a value. rules --help says what it takes.'],
+    [['check', '--binary'], '--binary needs a value. check --help says what it takes.'],
+    [['check', '--timeout'], '--timeout needs a value. check --help says what it takes.'],
+    [['report', '--limit'], '--limit needs a value. report --help says what it takes.'],
+    [['probe', '--scene'], '--scene needs a value. probe --help says what it takes.'],
+  ]) {
+    const r = await run(argv);
+    assert.equal(r.message, said, argv.join(' '));
+    assert.equal(r.code, 2, argv.join(' '));
+  }
+  const ok = await run(['scan', '--godot', '4.3', '--only', 'V001', '--short']);
+  assert.equal(ok.code, 0, 'a value that is there is taken as before');
+});
+
+test('the options that say what they take when the value is wrong keep saying it when it is missing', async () => {
+  assert.match((await run(['scan', '--min-confidence'])).message, /--min-confidence takes high, medium, context or judgment, not ""\./);
+  assert.match((await run(['scan', '--fail-on'])).message, /--fail-on takes error, warning, advisory or never, not ""\./);
+  assert.match((await run(['scan', '--width'])).message, /--width takes a number of columns from 60 to 400, or 0 for no wrapping, not ""\./);
+  assert.match((await run(['explain', '--log'])).message, /--log needs a file: --log run\.txt, or --log - for standard input/);
+});
+
+test('a name that is not a Godot version says what one looks like', async () => {
+  assert.equal((await run(['scan', '--godot', 'banana'])).message, '"banana" is not a Godot version. Write the number, for example 4.3 or 4.2.2.');
+  assert.equal((await run(['lookup', 'move', '--godot', 'banana'])).message, '"banana" is not a Godot version. Write the number, for example 4.3 or 4.2.2.');
 });

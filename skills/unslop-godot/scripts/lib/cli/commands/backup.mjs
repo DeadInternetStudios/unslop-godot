@@ -31,12 +31,19 @@ export async function backup(argv) {
 export async function restore(argv) {
   const args = parseArgs(argv, SPECS.restore);
   const positional = args._.filter((a) => /^\d{4}-/.test(a));
-  const dir = root(namedPath(args._.filter((a) => !/^\d{4}-/.test(a)), args.opts.project));
+  const named = namedPath(args._.filter((a) => !/^\d{4}-/.test(a)), args.opts.project);
+  const dir = root(named);
+  const where = named ? ` ${typedPath(named)}` : '';
+  const stamps = listBackups(dir);
+  const makeOne = `${invocation()} backup${where} makes one.`;
   if (args.opts.list) {
-    for (const s of listBackups(dir)) io.out(`${s}\n`);
+    io.out(stamps.length ? stamps.map((s) => `${s}\n`).join('') : `No backups in this project yet. ${makeOne}\n`);
     return 0;
   }
-  const result = restoreBackup(dir, positional[0]);
+  const wanted = positional[0];
+  if (!stamps.length) throw new Error(`there is no backup to restore${wanted ? `, so none called ${wanted}` : ''}. ${makeOne}`);
+  if (wanted && !stamps.includes(wanted)) throw new Error(`there is no backup called ${wanted}. ${invocation()} restore --list${where} lists them.`);
+  const result = restoreBackup(dir, wanted);
   io.out(result.restored.length
     ? `Restored ${pluralize(result.restored.length, 'file')} from ${result.stamp}:\n${result.restored.map((r) => `  ${r}`).join('\n')}\n`
     : `Nothing to restore: every file already matches ${result.stamp}.\n`);

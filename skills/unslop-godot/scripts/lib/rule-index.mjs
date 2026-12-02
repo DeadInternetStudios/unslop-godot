@@ -18,6 +18,15 @@ export const STATUS_MEANING = {
 };
 export const STATUSES = Object.keys(STATUS_MEANING);
 
+/**
+ * The line above the fix an example shows. A rule's tier is the most careful one any of its cases has,
+ * so the case shown can be a lighter tier, and the line says so instead of seeming to disagree with the rule's.
+ */
+export function fixHeading(ruleTier, fixTier) {
+  const kind = fixTier === 'auto' ? 'automatic' : 'review-tier';
+  return fixTier === ruleTier ? `The ${kind} fix:` : `The ${kind} fix for this case (other cases of the rule are ${ruleTier}-tier):`;
+}
+
 const STATIC_KINDS = new Set(['pattern', 'facts', 'scene', 'project']);
 
 let CACHE = null;

@@ -152,10 +152,11 @@ test('what is gone from the first scan is fixed, whoever fixed it', async () => 
   assert.equal(r.code, 0);
   assert.match(r.out, /^## unslop-godot report: Demo · target Godot 4\.2/);
   assert.match(r.out, /\*\*Fixed \(1\)\*\*\n- a\.gd:1: `KinematicBody2D` is the Godot 3 name.*\. \[V001\]/);
-  assert.match(r.out, /\*\*Needs you \(1\)\*\*\n1 of these is a safe fix: `.* fix .*` makes it\.\n- a\.gd:3: `:=` needs a value with a known type.*\[T001\]/, 'a safe fix is named as one, so the list does not read as work for a person');
-  assert.ok(r.out.includes(` fix ${root}\` makes it.`), 'and the command to make it names the folder the report was about');
+  assert.match(r.out, /\*\*Safe fixes not made yet \(1\)\*\*\n`.* fix .*` makes it on its own\.\n- error a\.gd:3: `:=` needs a value with a known type.*\[T001\]/, 'a safe fix has a list of its own, so "Needs you" is only what a person decides');
+  assert.ok(r.out.includes(` fix ${root}\` makes it on its own.`), 'and the command to make it names the folder the report was about');
+  assert.ok(!r.out.includes('Needs you'), 'nothing is left for a person to decide');
   assert.ok(!r.out.includes('Worth knowing'));
-  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
+  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified: the tool read the code, and no Godot load of the files as they are now came back clean\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
 });
 
 test('a fixed line reads as a result, not as an instruction, unless the tool made the change', async () => {
@@ -174,7 +175,7 @@ test('the tool\'s own fixes are on the record, and the report says so', async ()
   assert.deepEqual(state(root).session.fixes.map((f) => f.id).sort(), ['T001', 'V001']);
   const r2 = await runCli(['report', root]);
   assert.match(r2.out, /\*\*Fixed \(2\)\*\*\n- a\.gd:1: .*→ .*\. \[V001\]\n- a\.gd:3: .*→ .*\. \[T001\]/);
-  assert.match(r2.out, /\*\*Needs you \(1\)\*\*\n- a\.gd:6: .*\[R002\]/);
+  assert.match(r2.out, /\*\*Needs you \(1\)\*\*\n- error a\.gd:6: .*\[R002\]/);
   assert.match(r2.out, /- a\.gd:3: .* → Write `=` instead of `:=`\. \[T001\]/, 'the note is cut at its first sentence');
   assert.ok(!r2.out.includes('were not in the first scan'), 'nothing new came in');
 });
@@ -221,6 +222,24 @@ test('backup and restore take the project from --project, from any folder', asyn
   await assert.rejects(runCli(['restore', '--list', '--project', temp()], { cwd: elsewhere }), /no project\.godot at or above/);
 });
 
+test('restore says what is wrong when there is no backup or none with that stamp, and --list says when it is empty', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  const empty = await runCli(['restore', '--list', root]);
+  assert.equal(empty.code, 0);
+  assert.equal(empty.out, `No backups in this project yet. ${invocation()} backup ${root} makes one.\n`, 'an empty list says so');
+  await assert.rejects(runCli(['restore', root]), { message: `there is no backup to restore. ${invocation()} backup ${root} makes one.` });
+  await assert.rejects(runCli(['restore', '2099-01-01', root]), { message: `there is no backup to restore, so none called 2099-01-01. ${invocation()} backup ${root} makes one.` });
+  const made = await runCli(['backup', root]);
+  assert.equal(made.code, 0, made.err);
+  await assert.rejects(runCli(['restore', '2099-01-01', root]), (e) => {
+    assert.equal(e.message, `there is no backup called 2099-01-01. ${invocation()} restore --list ${root} lists them.`);
+    assert.doesNotMatch(e.message, /ENOENT|manifest/, 'no file error and no internal file name');
+    return true;
+  });
+  await assert.rejects(runCli(['restore', '2099-../../x', root]), /there is no backup called 2099-\.\.\/\.\.\/x/, 'a stamp is a name, never a path out of the folder');
+  assert.match((await runCli(['restore', '--list', root])).out, /^\d{4}-[\w-]+\n$/, 'a list that has one still prints it alone');
+});
+
 test('the restore hint puts a path with a space in quotes', async () => {
   const root = project({ 'a.gd': CASCADE }, '"4.3"');
   mkdirSync(join(root, 'my game'));
@@ -262,7 +281,8 @@ test('a mistake whose line was edited but is still there is neither fixed nor ne
   const doc = JSON.parse(r.out);
   assert.equal(doc.report.fixed.length, 0);
   assert.equal(doc.report.new_since_first_scan, 0);
-  assert.equal(doc.report.needs_you.length, 1);
+  assert.equal(doc.report.safe_fixes.length, 1, 'the `:=` fix is one the tool makes on its own');
+  assert.equal(doc.report.needs_you.length, 0);
 });
 
 test('a mistake that came with later edits is counted as new', async () => {
@@ -291,9 +311,10 @@ test('long lists are cut, with the way to see the rest', async () => {
   const body = 'extends Node\n' + Array.from({ length: 12 }, (_, i) => `func f${i}(data):\n\tvar x${i} := data.value\n`).join('');
   const root = project({ 'a.gd': body });
   const r = await runCli(['report', root, '--limit', '3']);
-  assert.match(r.out, /\*\*Needs you \(12\)\*\*/);
-  assert.ok(r.out.includes(` scan ${root}\` lists them.`), 'the way to see the rest names the folder the report was about');
-  assert.equal((r.out.match(/^- a\.gd/gm) ?? []).length, 3);
+  assert.match(r.out, /\*\*Safe fixes not made yet \(12\)\*\*/);
+  assert.match(r.out, /^- …and 9 more \(3 shown\)\. /m, 'the heading counts all of them and the cut says how many it shows');
+  assert.ok(r.out.includes(` scan ${root}\` lists them all.`), 'the way to see the rest names the folder the report was about');
+  assert.equal((r.out.match(/^- error a\.gd/gm) ?? []).length, 3);
   assert.equal((await runCli(['report', root, '--limit', '0'])).code, 2);
 });
 
@@ -304,7 +325,10 @@ test('the report as JSON carries the text and the lists', async () => {
   assert.equal(doc.tool, 'unslop-godot');
   assert.equal(doc.schema, 1);
   assert.equal(doc.verification, 'statically-verified');
-  assert.equal(doc.report.needs_you.length, 2);
+  assert.equal(doc.report.safe_fixes.length, 2, 'both are fixes the tool makes on its own');
+  assert.equal(doc.report.needs_you.length, 0);
+  assert.deepEqual(doc.report.advisories, []);
+  assert.deepEqual(doc.report.safe_fixes.map((e) => e.safe), [true, true]);
   assert.match(doc.report.markdown, /^## unslop-godot report/);
   assert.equal(doc.findings.length, 2);
   assert.equal(doc.counts.error, 2);
@@ -317,7 +341,7 @@ test('an engine check that ran on these files is part of the report; once the fi
   const c = await runCli(['check', root, '--binary', godot]);
   assert.equal(c.code, 0, c.err);
   const fresh = await runCli(['report', root, '--keep']);
-  assert.match(fresh.out, /\*\*How this was checked:\*\* engine-verified\. Scan \(.*\); engine check with Godot 4\.2\.2: 1 script loaded, no errors\.$/m);
+  assert.match(fresh.out, /\*\*How this was checked:\*\* engine-verified: a real Godot loaded the files as they are now and printed no error\. Scan \(.*\); engine check with Godot 4\.2\.2: 1 script loaded, no errors\.$/m);
   writeFileSync(join(root, 'a.gd'), 'extends Node2D\n');
   const stale = await runCli(['report', root]);
   assert.match(stale.out, /statically-verified/);
@@ -387,7 +411,7 @@ test('building a report without a session works from the scan alone', async () =
   const p = openProject(root);
   const doc = buildReport({ project: p, scan: scanProject(p), rules: 34, session: null, tool: '9.9.9' });
   assert.equal(doc.fixed.length, 0);
-  assert.equal(doc.needsYou.length, 2);
+  assert.equal(doc.safeFixes.length + doc.needsYou.length, 2);
   assert.equal(doc.first, null);
   assert.equal(doc.newSinceFirstScan, null);
   assert.match(renderMarkdown(doc), /34 rules/);
@@ -408,4 +432,44 @@ test('recording a scan twice from code is the same as from the command', async (
   const r = scanProject(p);
   assert.equal(recordScan(p, r), true);
   assert.equal(recordScan(p, r, { full: false }), false);
+});
+
+// ---------------------------------------------------------------------------
+// the report as the hand-back text (review round 3)
+
+test('the report puts the fixes the tool makes apart from what a person decides, and errors before warnings, with the severity on every line', async () => {
+  const root = project({
+    'a.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n',
+    'b.gd': 'extends Node\n\nfunc _ready():\n\treturn Input.is_action_pressed("fire")\n',
+    'c.gd': 'extends KinematicBody2D\n',
+  });
+  const r = await runCli(['report', root]);
+  const heads = [...r.out.matchAll(/^\*\*(.*)\*\*/gm)].map((m) => m[1].replace(/:\*\*.*/, ':'));
+  assert.deepEqual(heads, ['Safe fixes not made yet (1)', 'Needs you (2)', 'How this was checked:']);
+  const needs = r.out.slice(r.out.indexOf('**Needs you'), r.out.indexOf('**How this'));
+  const lines = needs.split('\n').filter((l) => l.startsWith('- '));
+  assert.match(lines[0], /^- error b\.gd:4: /, 'the error that makes the game fail comes first, though its file is second');
+  assert.match(lines[1], /^- warning a\.gd:4: /, 'the warning follows, though its file is first');
+  assert.match(r.out, /^- error c\.gd:1: /m, 'a safe fix has its severity too');
+});
+
+test('a report says in words what its verification level means', async () => {
+  const root = project({ 'a.gd': 'extends Node\n' });
+  const text = (await runCli(['report', root])).out;
+  assert.match(text, /\*\*How this was checked:\*\* statically-verified: the tool read the code, and no Godot load of the files as they are now came back clean\./);
+  assert.doesNotMatch(text, /left to fix/, 'a report of a project nobody fixed never says that something is left');
+});
+
+test('a report that closes the session says so on standard error; --keep, --json and a report with no session say nothing', async () => {
+  const root = project({ 'a.gd': OLD });
+  await scan(root);
+  const kept = await runCli(['report', root, '--keep']);
+  assert.equal(kept.err, '', '--keep leaves the session open, and says nothing');
+  const json = await runCli(['report', root, '--json', '--keep']);
+  assert.equal(json.err, '');
+  const closing = await runCli(['report', root]);
+  assert.equal(closing.err, `That report closed the session: the next scan starts a new one, with a new first scan to compare against. \`${invocation()} report --keep ${root}\` leaves it open.\n`, 'the note is not part of the text that gets pasted');
+  assert.ok(!closing.out.includes('closed the session'));
+  const again = await runCli(['report', root]);
+  assert.equal(again.err, '', 'there was no session left to close');
 });

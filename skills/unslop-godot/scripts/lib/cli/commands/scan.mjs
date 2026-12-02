@@ -63,8 +63,9 @@ export async function scan(argv, { preview = false } = {}) {
     io.out(`${JSON.stringify(doc, null, 2)}\n`);
   } else {
     const note = changed ? `Scanning the ${pluralize(changed.length, 'file')} that git says changed${changed.length ? '' : ': nothing differs from the last commit'}.` : null;
-    io.out(`${formatText(result, { ...ctx, scopeNote: [ctx.scopeNote, note].filter(Boolean).join('\n') || null }, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short, width })}\n`);
-    if ((preview || args.opts.preview) && !args.opts.short) {
+    const showDiff = (preview || args.opts.preview) && !args.opts.short;
+    io.out(`${formatText(result, { ...ctx, scopeNote: [ctx.scopeNote, note].filter(Boolean).join('\n') || null }, { colorize, verbose: !!args.opts.verbose, short: !!args.opts.short, width, preview: showDiff })}\n`);
+    if (showDiff) {
       const entries = previewEntries(project, result.findings);
       const n = entries.reduce((sum, e) => sum + e.labels.length, 0);
       if (n) {

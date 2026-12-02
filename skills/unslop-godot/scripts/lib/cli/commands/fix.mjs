@@ -1,5 +1,7 @@
 // `fix`: apply the changes the rules can make on their own, or show them with --dry-run.
 
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { applyFixes } from '../../fix/apply.mjs';
 import { planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
@@ -8,7 +10,7 @@ import { SPECS } from '../specs.mjs';
 import { entriesFromPlan, entriesFromResult, renderChanges } from '../changes.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { recordFixes } from '../../state.mjs';
-import { checkedFiles, openFromArgs } from '../context.mjs';
+import { checkedFiles, openFromArgs, typedPath } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
 import { checkRuleFilters } from '../rule-filter.mjs';
 import { dict } from '../../util/dict.mjs';
@@ -23,10 +25,32 @@ function uncoveredLine(errors, dryRun) {
   return `${dryRun ? 'These fixes would uncover' : 'The fixes uncovered'} ${pluralize(errors.length, 'more error')} that the old code ${dryRun ? 'hides' : 'hid'}: ${named}${more}.`;
 }
 
+/**
+ * What a run at the safe tier leaves out, as one sentence, or null. The scan also lists fixes that change what the code
+ * does, and `fix` does not make those unless asked, so the person is told how many there are and how to read them first.
+ */
+function tierLine(result, tiers, scope, ctx) {
+  if (tiers.includes('review')) return null;
+  const mechanical = (tier) => result.findingsBefore.filter((f) => f.fix?.tier === tier && f.fix.edits?.length && (!scope || scope.has(f.file))).length;
+  const safe = mechanical('auto');
+  const review = mechanical('review');
+  if (!review) return null;
+  const many = review !== 1;
+  const more = `${review} ${safe ? 'more ' : ''}${many ? 'change' : 'changes'} what the code does, so ${many ? 'they wait' : 'it waits'} for --tier review. To preview ${many ? 'them' : 'it'}: ${ctx.cmd('fix --dry-run --tier review')}`;
+  return safe ? `Safe fixes only (${safe}). ${more}` : `No safe fixes. ${more}`;
+}
+
 const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.line}` : ''}: ${s.reason}`;
 
-function undoLine(safety, ctx) {
-  if (safety?.via === 'clean git tree') return 'Undo: `git checkout -- .` (the tree was clean before).';
+/** The same folder, whichever way each was written (a link, a trailing slash). */
+const sameFolder = (a, b) => { try { return realpathSync(a) === realpathSync(b); } catch { return resolve(a) === resolve(b); } };
+
+function undoLine(safety, ctx, files, root) {
+  if (safety?.via === 'clean git tree') {
+    // The names are relative to the project folder, so from any other folder the command has to say which one.
+    const folder = sameFolder(process.cwd(), root) ? '' : `-C ${typedPath(root)} `;
+    return `Undo: \`git ${folder}checkout -- ${files.map(typedPath).join(' ')}\` (the tree was clean before, and this touches only the files the fix changed).`;
+  }
   if (safety?.via === 'backup') return `Undo: \`${ctx.cmd(`restore ${safety.backup}`)}\`.`;
   return 'No undo was prepared (--allow-dirty).';
 }
@@ -89,9 +113,11 @@ export async function fix(argv) {
     return result.refused ? 2 : 0;
   }
 
+  const tierNote = tierLine(result, tiers, scope, ctx);
   if (!result.files.length && !result.reverted.length && !result.refused) {
     out(`No ${tiers.includes('review') ? '' : 'safe '}fixes to make against Godot ${ctx.targetLabel}.`);
     for (const s of result.skipped.slice(0, 5)) out(`  skipped ${skipText(s)}`);
+    if (tierNote) out(tierNote);
     return 0;
   }
   if (result.refused && !result.dryRun) {
@@ -100,6 +126,7 @@ export async function fix(argv) {
     io.err(`To see the change first: ${ctx.cmd('fix --dry-run')}\n`);
     return 2;
   }
+  if (tierNote) out(tierNote);
   if (result.files.length) out(renderChanges(entriesFromResult(result), { colorize }));
 
   const n = result.applied.length;
@@ -107,13 +134,13 @@ export async function fix(argv) {
     out(`Dry run: ${pluralize(n, 'fix', 'fixes')} in ${pluralize(result.files.length, 'file')} would change. Nothing was written.`);
   } else {
     out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);
-    out(undoLine(result.safety, ctx));
+    out(undoLine(result.safety, ctx, result.files.map((f) => f.rel), project.root));
   }
   const hidden = result.uncovered.filter((f) => f.severity === 'error');
   if (hidden.length) out(uncoveredLine(hidden, result.dryRun));
   for (const r of result.reverted) out(`Put back ${r.file}: ${r.reason}.`);
   for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
   const left = result.findingsAfter.filter((f) => f.severity === 'error').length;
-  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.` : 'No errors left to find without the engine.');
+  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.` : `No errors left in the scan. ${ctx.cmd('check')} has a real Godot load the project, which finds more.`);
   return 0;
 }

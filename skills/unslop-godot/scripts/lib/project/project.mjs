@@ -178,7 +178,7 @@ export class Project {
   pickTarget({ godot }) {
     if (godot) {
       const v = parseVersion(godot);
-      if (!v) throw new Error(`not a Godot version: ${godot}`);
+      if (!v) throw new Error(`"${godot}" is not a Godot version. Write the number, for example 4.3 or 4.2.2.`);
       return { version: v.text, source: 'flag' };
     }
     if (this.userConfig?.target) return { version: parseVersion(this.userConfig.target).text, source: 'unslop.toml' };

@@ -1,6 +1,7 @@
-// The report: what was fixed, what still needs a person, what is only worth knowing, and how it
-// was checked. It is built from the scan as it is now, the first scan of the session (the
-// "before", see state.mjs), what `fix` changed, and the checks that ran on the files as they are.
+// The report: what was fixed, what the tool can still fix on its own, what needs a person, the
+// advisories, and how it was checked. It is built from the scan as it is now, the first scan of
+// the session (the "before", see state.mjs), what `fix` changed, and the checks that ran on the
+// files as they are.
 //
 // Written so that a model that has never seen the project can hand it to its user as it is:
 // fixes first, one sentence each, and always the line that says how much of this was verified.
@@ -8,8 +9,16 @@
 import { toRes } from './project/project.mjs';
 import { compareWithBaseline, fingerprint } from './state.mjs';
 import { documentJson, findingJson, verificationLevel } from './schema.mjs';
+import { placesOf, unexplained } from './unreadable.mjs';
 
 const LIMIT = 8;
+const RANK = { error: 0, warning: 1, advisory: 2 };
+
+/** What each verification level means in the words of someone who has never heard of it. */
+const LEVEL_MEANS = {
+  'engine-verified': 'a real Godot loaded the files as they are now and printed no error',
+  'statically-verified': 'the tool read the code, and no Godot load of the files as they are now came back clean',
+};
 
 const strip = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
 
@@ -21,13 +30,13 @@ const firstSentence = (text) => strip(String(text ?? '').replace(/\s+/g, ' ').tr
  * the change itself, because then the note says exactly what it did; for a change someone else
  * made, the note is only advice and would read as an instruction.
  */
-export function lineOf(item, { fixed = false } = {}) {
+export function lineOf(item, { fixed = false, severity = false } = {}) {
   const note = fixed && item.tier !== 'auto' ? '' : firstSentence(item.note);
-  return `${item.file}${item.line ? `:${item.line}` : ''}: ${strip(item.message)}${note ? ` → ${note}` : ''}. [${item.id ?? item.rule ?? 'engine'}]`;
+  return `${severity && item.severity ? `${item.severity} ` : ''}${item.file}${item.line ? `:${item.line}` : ''}: ${strip(item.message)}${note ? ` → ${note}` : ''}. [${item.id ?? item.rule ?? 'engine'}]`;
 }
 
 function fromFinding(f) {
-  return { id: f.id, file: f.file, line: f.line, message: f.message, note: f.fix?.note ?? null, severity: f.severity, tier: f.fix?.tier ?? null };
+  return { id: f.id, file: f.file, line: f.line, message: f.message, note: f.fix?.note ?? null, severity: f.severity, tier: f.fix?.tier ?? null, safe: f.fix?.tier === 'auto' && !!f.fix.edits?.length };
 }
 
 /** The engine's last check, and whether it still describes the files as they are. */
@@ -57,10 +66,9 @@ function engineClause(c, target) {
 
 /** What the scan could not read in full, as a clause of "how this was checked": a clean report over a broken script says so. */
 function unreadableClause(scan) {
-  const list = scan.stats?.unreadable ?? [];
+  const list = unexplained(scan);
   if (!list.length) return null;
-  const named = list.slice(0, 3).map((u) => `${u.file}:${u.line}`).join(', ');
-  return `${list.length} script${list.length === 1 ? '' : 's'} did not read cleanly (${named}${list.length > 3 ? ` and ${list.length - 3} more` : ''}), so the scan may have missed findings in ${list.length === 1 ? 'it' : 'them'}`;
+  return `${list.length} script${list.length === 1 ? '' : 's'} did not read cleanly: ${placesOf(list)}, so the scan may have missed findings in ${list.length === 1 ? 'it' : 'them'}`;
 }
 
 function probeClause(p, project) {
@@ -97,13 +105,19 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
 
   const introduced = new Set((diff?.introduced ?? []).map((b) => b.key));
   const now_ = scan.findings.map((f) => ({ finding: f, item: fromFinding(f) }));
-  const needsYou = now_.filter(({ finding }) => finding.severity !== 'advisory').map(({ item }) => item);
-  const worthKnowing = now_.filter(({ finding }) => finding.severity === 'advisory').map(({ item }) => item);
+  const open = now_.filter(({ finding }) => finding.severity !== 'advisory').map(({ item }) => item);
+  // A fix the tool can make on its own is not work for a person: it waits for `fix`, and the report says so apart from what needs a decision.
+  const safeFixes = open.filter((item) => item.safe);
+  const needsYou = open.filter((item) => !item.safe);
+  const advisories = now_.filter(({ finding }) => finding.severity === 'advisory').map(({ item }) => item);
   const newCount = baseline && !baseline.omitted ? now_.filter(({ finding }) => introduced.has(`${finding.id}|${finding.file}|${finding.evidence ?? ''}`)).length : null;
 
   const check = checkStatus(live, project);
   const engineErrors = check.ran && check.fresh ? (live.check.found ?? []).filter((f) => f.level === 'error' && !f.explainedBy?.length) : [];
   for (const e of engineErrors) needsYou.push({ id: e.rule ?? 'engine', file: e.file, line: e.line, message: e.message, note: null, severity: 'error', tier: null, engine: true });
+  // Errors first, then warnings. The sort keeps the order of the scan (by file) inside each.
+  safeFixes.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
+  needsYou.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 
   const level = verificationLevel(check.ran ? { ...check, errors: check.errors } : null, { fresh: !!check.fresh });
   const target = project.facts.target.label;
@@ -120,9 +134,11 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
     target,
     startedAt: live?.startedAt ?? null,
     fixed,
+    safeFixes,
     needsYou,
-    worthKnowing,
+    advisories,
     newSinceFirstScan: newCount,
+    unreadable: unexplained(scan).length,
     verification: { level, clauses },
     first: baseline ? { at: baseline.at, findings: baseline.findings.length + (baseline.omitted ?? 0) } : null,
   };
@@ -136,19 +152,21 @@ export function renderMarkdown(doc, { limit = LIMIT, command = 'unslop-godot', c
     out.push(`**${title} (${items.length})**`);
     if (note) out.push(note);
     for (const item of items.slice(0, limit)) out.push(`- ${lineOf(item, opts)}`);
-    if (items.length > limit) out.push(`- …and ${items.length - limit} more. \`${cmd('scan')}\` lists them.`);
+    if (items.length > limit) out.push(`- …and ${items.length - limit} more (${limit} shown). \`${cmd('scan')}\` lists them all.`);
     out.push('');
   };
   section('Fixed', doc.fixed, { fixed: true });
-  // A safe fix is in this list only because nobody ran `fix` yet: say so, or the list reads as work for a person.
-  const safe = doc.needsYou.filter((item) => item.tier === 'auto').length;
-  section('Needs you', doc.needsYou, undefined, safe ? `${safe} of these ${safe === 1 ? 'is a safe fix' : 'are safe fixes'}: \`${cmd('fix')}\` makes ${safe === 1 ? 'it' : 'them'}.` : null);
-  section('Worth knowing', doc.worthKnowing);
-  if (!doc.fixed.length && !doc.needsYou.length && !doc.worthKnowing.length) {
-    out.push(doc.first ? 'Nothing is left to fix, and nothing was found that this tool looks for.' : 'Nothing found that this tool looks for.', '');
+  // A safe fix is not work for a person: it waits for `fix`. It has its own list, so "Needs you" is only what a person has to decide.
+  const safe = doc.safeFixes.length;
+  section('Safe fixes not made yet', doc.safeFixes, { severity: true }, `\`${cmd('fix')}\` makes ${safe === 1 ? 'it' : 'them'} on its own.`);
+  section('Needs you', doc.needsYou, { severity: true });
+  section('Advisories', doc.advisories);
+  if (!doc.fixed.length && !safe && !doc.needsYou.length && !doc.advisories.length) {
+    out.push(doc.unreadable ? 'Nothing found in what the scan could read.' : 'Nothing found that this tool looks for.', '');
   }
   if (doc.newSinceFirstScan) out.push(`${doc.newSinceFirstScan} of these ${doc.newSinceFirstScan === 1 ? 'was' : 'were'} not in the first scan: ${doc.newSinceFirstScan === 1 ? 'it came' : 'they came'} with later edits.`, '');
-  out.push(`**How this was checked:** ${doc.verification.level}. ${doc.verification.clauses.map((c, i) => (i ? c : c[0].toUpperCase() + c.slice(1))).join('; ')}.`);
+  const { level, clauses } = doc.verification;
+  out.push(`**How this was checked:** ${level}: ${LEVEL_MEANS[level] ?? level}. ${clauses.map((c, i) => (i ? c : c[0].toUpperCase() + c.slice(1))).join('; ')}.`);
   return `${out.join('\n')}\n`;
 }
 
@@ -158,8 +176,9 @@ export function reportJson(doc, { project, scan, markdown, timingMs }) {
     ...documentJson({ tool: doc.tool, project, scan, verification: doc.verification.level, timingMs }),
     report: {
       fixed: doc.fixed,
+      safe_fixes: doc.safeFixes,
       needs_you: doc.needsYou,
-      worth_knowing: doc.worthKnowing,
+      advisories: doc.advisories,
       new_since_first_scan: doc.newSinceFirstScan,
       how_checked: doc.verification.clauses,
       markdown,

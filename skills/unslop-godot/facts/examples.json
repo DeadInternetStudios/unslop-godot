@@ -882,7 +882,6 @@
       "file": "bad.gd",
       "line": 2,
       "code": [
-        "#! godot 4.3",
         "extends KinematicBody2D"
       ],
       "message": "`KinematicBody2D` is the Godot 3 name; Godot 4 calls it `CharacterBody2D` (extends).",
@@ -901,7 +900,6 @@
       "file": "bad.gd",
       "line": 2,
       "code": [
-        "#! godot 4.3",
         "tool",
         "extends Node"
       ],

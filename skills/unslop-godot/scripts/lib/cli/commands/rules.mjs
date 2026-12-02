@@ -16,6 +16,9 @@ const FOOTER_WORD = {
   reference: 'background',
 };
 
+/** What the third column says. A rule's tier is the most careful one any of its findings has. */
+const FIX_COLUMN = 'fix is what the tool does about a finding: auto is safe to apply on its own, review changes what the code does so read it first, manual is yours to decide, none is a note with no fix. The column shows the most careful case of a rule, and a finding can be an easier one.';
+
 /** Rules with the details that `--json` carries: the summary of a shipped rule, the page that explains an unshipped one. */
 function detailed(list) {
   const shipped = new Map(allRules().map((r) => [r.id, r]));
@@ -51,7 +54,9 @@ export function rules(argv) {
     lines.push(`${r.id.padEnd(5)} ${status}${(r.severity ?? '-').padEnd(8)} ${(r.tier ?? '-').padEnd(6)} ${r.title}`);
   }
   if (!list.length) lines.push('No rule matches that.');
+  else lines.unshift(`${'rule'.padEnd(5)} ${showAll ? `${'status'.padEnd(9)} ` : ''}${'severity'.padEnd(8)} ${'fix'.padEnd(6)} what it finds`);
   io.out(`${lines.join('\n')}\n`);
+  if (list.length) io.out(`\n${wrapText(FIX_COLUMN, 100)}\n`);
   if (!showAll) {
     const rest = STATUSES.filter((s) => s !== 'shipped' && counts[s]).map((s) => `${counts[s]} ${FOOTER_WORD[s]}`);
     const more = counts.total - counts.shipped;

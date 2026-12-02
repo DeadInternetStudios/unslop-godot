@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { discoverRuleFixtures, loadFixture, withProject } from '../tests/harness.mjs';
 import { scanProject } from '../skills/unslop-godot/scripts/lib/engine/scan.mjs';
 import { unifiedHunks } from '../skills/unslop-godot/scripts/lib/fix/diff.mjs';
-import { pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
+import { fixHeading, pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
 import { allRules } from '../skills/unslop-godot/scripts/lib/rules/registry.mjs';
 import '../skills/unslop-godot/scripts/lib/rules/index.mjs';
 
@@ -58,7 +58,8 @@ function lineWindow(text, line) {
   const lines = text.split('\n');
   const from = Math.max(0, line - 1 - CONTEXT);
   const to = Math.min(lines.length, line + CONTEXT);
-  const out = lines.slice(from, to);
+  // The `#! godot 4.3` line of a fixture names the target for the test. It is not GDScript, so an example does not show it.
+  const out = lines.slice(from, to).filter((l) => !/^#!\s*godot\b/.test(l));
   while (out.length && out[0].trim() === '') out.shift();
   while (out.length && out[out.length - 1].trim() === '') out.pop();
   return out;
@@ -182,7 +183,7 @@ export function buildCatalog(examples = buildExamples()) {
       lines.push('**Example.**', '', fence(ex.code, languageOf(ex.file)), '');
       if (ex.message) lines.push(`The scanner says: ${ex.message}`, '');
       if (ex.fix?.before?.length || ex.fix?.after?.length) {
-        lines.push(`The ${ex.fix.tier === 'auto' ? 'automatic' : 'review-tier'} fix:`, '');
+        lines.push(fixHeading(r.tier, ex.fix.tier), '');
         lines.push(fence([...ex.fix.before.map((l) => `-${l}`), ...ex.fix.after.map((l) => `+${l}`)], 'diff'), '');
       } else if (ex.fix?.note) {
         lines.push(`The fix: ${ex.fix.note}`, '');

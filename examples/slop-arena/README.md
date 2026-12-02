@@ -16,6 +16,20 @@ Everything below runs from the root of this repository. The output comes from re
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena
 ```
 
+A scan this long opens with the totals and a line for each kind of fix, before the first finding:
+
+```
+Checking against Godot 4.2 (from project.godot).
+
+64 findings (39 errors, 21 warnings, 4 advisories) in 16 scripts, 21 scenes and 1 shader.
+  18  fix [auto]    safe to apply on their own
+  28  fix [review]  change what the code does, so read each one first
+  14  fix [manual]  yours to decide: the fix line has the steps
+   4  advisories    notes with no fix, listed last
+  10  (likely)      a lead to read, not a verdict
+To see the safe fixes as a diff before they are made: node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena
+```
+
 Each finding has its line, the fix and why it breaks. This is one of the 64, as it prints:
 
 ```
@@ -26,13 +40,13 @@ scripts/bullet.gd
            why: These handlers run while the physics server is flushing queries. Godot refuses the change ('Function blocked during in/out signal. Use set_deferred("monitoring", true/false).') and the property keeps its old value. set_deferred() applies it after the flush.
 ```
 
-The report ends with the totals for the whole project:
+The sheet ends with the totals for the whole project and says what to do next:
 
 ```
-unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 749 ms
-18 fixes are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena previews the change.
-32 more need a look first. The fix line under each says what to change.
-14 need you to decide. The fix line has the steps.
+unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 448 ms
+18 fixes [auto] are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena previews the change.
+28 more [review] need a look first. The fix line under each says what to change.
+14 [manual] need you to decide. The fix line has the steps.
 ```
 
 Add `--short` for one line per finding. The scan finds every item in `expected.json`, on the line it gives, and nothing else. [`tests/demo.test.mjs`](../../tests/demo.test.mjs) checks that on every run of the test suite.

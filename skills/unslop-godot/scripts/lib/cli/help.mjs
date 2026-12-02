@@ -49,7 +49,7 @@ Commands:
   check [path]      Have a real Godot load the project, on a copy, and say what it printed
   probe [path]      Play a scene under two frame and tick rates, on a copy: what moves differently?
   fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
-  report [path]     The summary to hand over: what changed, what needs you, what checked it
+  report [path]     Markdown summary to hand over: what changed, what needs you, how it was checked
   backup [path]     Copy the files a fix may change into .unslop/backups
   restore [stamp]   Put a backup back (--list shows them)
   rules             List every rule
@@ -101,7 +101,7 @@ Options:
   --fail-on <level>      probe: exit 1 for fail (default), warn or never
 
   --limit <n>            report: list at most n items in each section, and count the rest
-  --keep                 report: do not end the session
+  --keep                 report: keep the session open (a report ends it by default)
   --list                 restore: show the backups instead of putting one back
   --status <names>       rules: only rules with this status, such as planned or engine
   --family <letters>     rules: only these families, such as V or D
@@ -122,9 +122,9 @@ Exit codes:
 ${exitCodes()}
 
 Files and variables:
-  .unslop/              In the project: what the last scans saw (report compares against it) and
-                        backups. It ignores itself, so git does not list it. UNSLOP_NO_STATE=1
-                        writes none of it.
+  .unslop/              In the project: what the scans of this session saw (a session runs from the
+                        first scan to the next report, which compares against it) and backups. It
+                        ignores itself, so git never lists it. UNSLOP_NO_STATE=1 writes none of it.
   .unslop.toml          The project's settings. init writes one, every line but one commented out.
   UNSLOP_GODOT, GODOT_BIN  The Godot executable that check and probe use (--binary beats both).
   UNSLOP_LOOSE_LIMIT    In a folder with no project.godot, how many directory entries scan reads
@@ -169,6 +169,12 @@ function belongs(row, command) {
   if (row.commands) return row.commands.includes(command);
   const takes = optionsOf(command);
   return row.options.some((o) => takes.includes(o) || EVERY_COMMAND.includes(o));
+}
+
+/** The command list alone, for the person who ran the tool where there is nothing to scan. */
+export function shortHelp() {
+  const commands = under(HELP.split('\n'), 'Commands:').filter(Boolean);
+  return ['Commands:', ...commands, '', 'unslop-godot --help has the examples and every option.', ''].join('\n');
 }
 
 /**

@@ -325,15 +325,16 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 | Field | Type | Meaning |
 |---|---|---|
 | `fixed` | array | What `fix` changed in this session. |
-| `needs_you` | array | What a person has to decide, one entry per finding. |
-| `worth_knowing` | array | Advisories. |
+| `safe_fixes` | array | Findings whose fix the tool makes on its own and has not made yet, errors first. `fix` makes them. |
+| `needs_you` | array | What a person has to decide, one entry per finding, errors first. |
+| `advisories` | array | Advisories: notes with no fix line. |
 | `new_since_first_scan` | number or null | How many findings appeared since the first scan of the session. |
 | `how_checked` | array | What ran: the scan and its facts, the engine check, the probe. |
 | `markdown` | string | The same report, written for a pull request or a chat. |
 
 ### report entry
 
-An entry of `needs_you` or `worth_knowing`.
+An entry of `safe_fixes`, `needs_you` or `advisories`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -344,6 +345,7 @@ An entry of `needs_you` or `worth_knowing`.
 | `note` | string | What to do. |
 | `severity` | string | As in a finding. |
 | `tier` | string | As in the fix of a finding. |
+| `safe` | boolean | The fix is tier `auto` and has an edit, so `fix` makes it without being asked for more. |
 
 ## fix
 

@@ -29,6 +29,10 @@ export async function report(argv) {
   } else {
     io.out(markdown);
   }
-  if (!args.opts.keep) endSession(project.root);
+  if (!args.opts.keep) {
+    endSession(project.root);
+    // The report text is for pasting, so what this run did to the session goes to standard error.
+    if (session && !args.opts.json) io.err(`That report closed the session: the next scan starts a new one, with a new first scan to compare against. \`${ctx.cmd('report --keep')}\` leaves it open.\n`);
+  }
   return 0;
 }

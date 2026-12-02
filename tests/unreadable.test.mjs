@@ -53,8 +53,9 @@ test('a string that is never closed ends with its line, and says so, so the rest
 test('a scan names the scripts it could not read, with the first thing it stopped at, in text and in JSON', async () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'ok.gd': OK, 'torn.gd': UNTERMINATED, 'params.gd': BAD_PARAMS });
   const text = await runCli(['scan', root, '--no-color']);
-  assert.match(text.out, /· 3 scripts · no findings/);
-  assert.match(text.out, /\n2 scripts did not read cleanly: params\.gd:3 \(expected a parameter name\), torn\.gd:4 \(unterminated string\)\. The scan cannot see the lines it could not read, so it may have missed findings there\. .* check .* has Godot load the project and say what is wrong\./);
+  assert.match(text.out, /· 3 scripts · no findings in what it could read ·/, 'the summary does not say a bare "no findings" over a script it could not read');
+  assert.match(text.out, /\n2 scripts did not read cleanly: params\.gd:3, torn\.gd:4 \(a string is never closed\)\. Some checks could not run on the part the scan could not read, so treat the findings for them as a minimum\. .* check .* has Godot load the project and say what is wrong\./);
+  assert.doesNotMatch(text.out, /expected a parameter name|unterminated string/, 'the parser\'s own words mean nothing to a person who has just started');
   assert.equal(text.code, 0, 'unreadable is not a finding: the exit code is about findings');
   const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
   assert.deepEqual(json.stats.unreadable, [{ file: 'params.gd', line: 3, message: 'expected a parameter name' }, { file: 'torn.gd', line: 4, message: 'unterminated string' }]);
@@ -66,9 +67,9 @@ test('a scan names the scripts it could not read, with the first thing it stoppe
 test('three are named and the rest counted; one reads as one', async () => {
   const many = make({ 'project.godot': projectGodot('4.3'), ...Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((n) => [`${n}.gd`, UNTERMINATED])) });
   const text = await runCli(['scan', many, '--no-color']);
-  assert.match(text.out, /\n5 scripts did not read cleanly: a\.gd:4 \(unterminated string\), b\.gd:4 \(unterminated string\), c\.gd:4 \(unterminated string\) and 2 more\. /);
+  assert.match(text.out, /\n5 scripts did not read cleanly: a\.gd:4 \(a string is never closed\), b\.gd:4 \(a string is never closed\), c\.gd:4 \(a string is never closed\) and 2 more\. /);
   const one = await runCli(['scan', make({ 'project.godot': projectGodot('4.3'), 'torn.gd': UNTERMINATED }), '--no-color']);
-  assert.match(one.out, /\n1 script did not read cleanly: torn\.gd:4 \(unterminated string\)\. /);
+  assert.match(one.out, /\n1 script did not read cleanly: torn\.gd:4 \(a string is never closed\)\. Some checks could not run on the part the scan could not read, so treat the findings for it as a minimum\. /);
 });
 
 test('code that reads says nothing: a string over two lines, Godot 4 syntax, and a scan of one clean file', async () => {
@@ -84,16 +85,36 @@ test('code that reads says nothing: a string over two lines, Godot 4 syntax, and
 test('the report says it too, so a clean report does not stand over a script it could not read', async () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'ok.gd': OK, 'torn.gd': UNTERMINATED });
   const report = await runCli(['report', root]);
-  assert.match(report.out, /\*\*How this was checked:\*\* statically-verified\. Scan \(Godot facts [^)]*\); 1 script did not read cleanly \(torn\.gd:4\), so the scan may have missed findings in it\.\n$/);
+  assert.match(report.out, /\*\*How this was checked:\*\* statically-verified: [^\n]*Scan \(Godot facts [^)]*\); 1 script did not read cleanly: torn\.gd:4 \(a string is never closed\), so the scan may have missed findings in it\.\n$/);
+  assert.match(report.out, /\nNothing found in what the scan could read\.\n/, 'and the line above it does not claim more');
   const json = JSON.parse((await runCli(['report', root, '--json'])).out);
-  assert.ok(json.report.how_checked.some((c) => /^1 script did not read cleanly \(torn\.gd:4\)/.test(c)));
+  assert.ok(json.report.how_checked.some((c) => /^1 script did not read cleanly: torn\.gd:4 \(a string is never closed\)/.test(c)));
   const fine = await runCli(['report', make({ 'project.godot': projectGodot('4.3'), 'ok.gd': OK })]);
   assert.doesNotMatch(fine.out, /did not read cleanly/);
 });
 
-test('a Godot 3 script counts: Godot 4 cannot read it either', async () => {
+test('a Godot 3 script is unreadable to Godot 4 and the data says so, but the sheet does not list a line that a finding already names', async () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'old.gd': 'extends Node\n\nexport var hp = 3\nonready var label = $Label\n\nfunc _ready():\n\tpass\n' });
   const text = await runCli(['scan', root, '--no-color']);
-  assert.match(text.out, /\n1 script did not read cleanly: old\.gd:3 \(/);
-  assert.match(text.out, /V002/, 'and the findings that name the cause are still there');
+  assert.match(text.out, /V002/, 'the findings that name the cause are there');
+  assert.doesNotMatch(text.out, /did not read cleanly/, 'the V002 on line 3 is the explanation, so the footer does not tell the opposite');
+  const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
+  assert.deepEqual(json.stats.unreadable.map((u) => `${u.file}:${u.line}`), ['old.gd:3'], 'the data keeps every script that did not read');
+  assert.doesNotMatch((await runCli(['report', root])).out, /did not read cleanly/);
+});
+
+test('a script that the sheet names and one that it does not: only the second is listed as unread', async () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'old.gd': 'extends Node\n\nexport var hp = 3\n', 'torn.gd': UNTERMINATED });
+  const text = await runCli(['scan', root, '--no-color']);
+  assert.match(text.out, /\n1 script did not read cleanly: torn\.gd:4 \(a string is never closed\)\. /);
+  assert.doesNotMatch(text.out, /old\.gd:3 \(/);
+  assert.match(text.out, /· 2 scripts · 1 finding \(1 error\) ·/, 'the summary counts the finding, and does not claim "no findings"');
+});
+
+test('a project whose only script is torn does not close as a clean scan', async () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'torn.gd': UNTERMINATED });
+  const text = await runCli(['scan', root, '--no-color']);
+  const lines = text.out.trimEnd().split('\n');
+  assert.match(lines.find((l) => l.startsWith('unslop-godot · ')), /no findings in what it could read/);
+  assert.match(lines.at(-1), /^1 script did not read cleanly: torn\.gd:4 \(a string is never closed\)\./, 'the reason is the last thing on screen');
 });

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fixFiles, projectGodot } from './harness.mjs';
-import { lib } from './helpers.mjs';
+import { lib, runCli } from './helpers.mjs';
 
 const { applyFixes } = await lib('fix/apply.mjs');
 const { planFixes, forbiddenReason } = await lib('fix/plan.mjs');
@@ -109,6 +109,34 @@ test('a clean git tree lets a fix through, and git shows exactly the change', ()
   assert.equal(read(root, 'a.gd'), FIXED);
   assert.equal(result.safety.via, 'clean git tree');
   assert.equal(run(root, 'status', '--porcelain').trim(), 'M a.gd');
+});
+
+test('the undo line of a fix in a clean git tree names the files the fix changed, and the folder when it is run from elsewhere', async () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP, 'c.gd': 'extends Node\n\nfunc _ready():\n\tpass\n' }, { git: true });
+  const elsewhere = mkdtempSync(join(tmpdir(), 'unslop-fix-elsewhere-'));
+  roots.push(elsewhere);
+  const there = await runCli(['fix', root], { cwd: elsewhere });
+  assert.equal(there.code, 0, there.err);
+  const undo = /^Undo: `git (.*)` \(the tree was clean before, and this touches only the files the fix changed\)\.$/m.exec(there.out);
+  assert.ok(undo, there.out);
+  assert.equal(undo[1], `-C ${root} checkout -- a.gd b.gd`, 'the folder is named, and so are the two files that changed and not the one that did not');
+  writeFileSync(join(root, 'c.gd'), 'extends Node\n\nfunc _ready():\n\tpass # my edit, made after the fix\n');
+  run(root, ...undo[1].split(' '));
+  assert.equal(read(root, 'a.gd'), SLOP, 'the printed line puts the fixed files back');
+  assert.match(read(root, 'c.gd'), /my edit/, 'and leaves an edit of someone else alone, which `git checkout -- .` did not');
+
+  const own = makeProject({ 'a.gd': SLOP }, { git: true });
+  const here = await runCli(['fix'], { cwd: own });
+  assert.match(here.out, /^Undo: `git checkout -- a\.gd` /m, 'run in the folder, the line is bare');
+});
+
+test('after a fix with nothing left to find, the closing sentence says what the scan cannot know and what does', async () => {
+  const root = makeProject({ 'a.gd': SLOP }, { git: true });
+  const r = await runCli(['fix', root, '--no-color']);
+  assert.equal(r.code, 0, r.err);
+  const last = r.out.trimEnd().split('\n').at(-1);
+  assert.match(last, /^No errors left in the scan\. .* check .* has a real Godot load the project, which finds more\.$/);
+  assert.doesNotMatch(r.out, /No errors left to find without the engine/);
 });
 
 test('uncommitted changes in git stop a fix and nothing is written', () => {

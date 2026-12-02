@@ -110,13 +110,16 @@ test('rules --json says how many rules are in each status and describes every ru
 test('rules lists what scans, says how much more is written down, and --all, --status and --family widen or narrow it', async () => {
   const plain = (await runCli(['rules'])).out;
   const lines = plain.trim().split('\n');
-  assert.ok(lines[0].startsWith('A001'), lines[0]);
+  assert.equal(lines[0], 'rule  severity fix    what it finds', 'the columns have names: severity is how bad a finding is, fix is what the tool does about it');
+  assert.ok(lines[1].startsWith('A001'), lines[1]);
+  assert.ok(plain.replace(/\s+/g, ' ').includes('fix is what the tool does about a finding: auto is safe to apply on its own, review changes what the code does so read it first, manual is yours to decide, none is a note with no fix.'), 'and the list says what each fix word means');
   assert.match(plain, new RegExp(`${allRules().length} rules scan your code\\. \\d+ more are written down and do not scan yet: `));
   assert.ok(!/^K003/m.test(plain), 'a rule that does not scan is not in the plain list');
   const all = (await runCli(['rules', '--all'])).out;
+  assert.match(all, /^rule +status +severity +fix +what it finds$/m);
   assert.match(all, /^K003 +checklist +- +review +Dictionary-typed "structs"$/m);
   assert.match(all, /^A001 +shipped +error +review /m);
-  const checklist = (await runCli(['rules', '--status', 'checklist', '--family', 'k,y'])).out.trim().split('\n');
+  const [, ...checklist] = (await runCli(['rules', '--status', 'checklist', '--family', 'k,y'])).out.trim().split('\n\n')[0].split('\n');
   assert.ok(checklist.length >= 5 && checklist.every((l) => /^[KY]\d{3} +checklist /.test(l)), checklist.join('\n'));
   await assert.rejects(runCli(['rules', '--status', 'later']), /--status takes shipped, covered, planned, engine, checklist or reference, not "later"\./);
   assert.match((await runCli(['rules', '--family', 'Z'])).out, /No rule matches that\./);

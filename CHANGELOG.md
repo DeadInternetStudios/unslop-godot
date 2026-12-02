@@ -22,7 +22,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A mistyped command gets one line that names the nearest command, and `--help` opens with examples.
 - A command refuses what it used to ignore, with one line that says what to use. It refuses a rule ID that matches no rule and a `--files` name that is no file. It refuses a path that is not there and a word the command does not take.
 - In a folder with no project, a scan reads at most 20,000 directory entries, nearest the top first, and says when it stopped. `UNSLOP_LOOSE_LIMIT` changes the number. Before, `scan` in a big folder such as `/tmp` ran for minutes without a word.
-- Run bare outside a project, the tool says where it looked and which projects are below, then prints the help.
+- Run bare outside a project, the tool says where it looked and which projects are below. It lists the commands and exits with 2, as `scan` does. The full help is one flag away.
 - `<command> --help` (or `help <command>`) shows that command's usage, the options it takes and the exit codes it can end with. Every option a command takes is in the help, and a test fails when one is missing or when a row names a command that refuses it.
 - `fix` says why it refused before anything else, and prints no diff of a change it did not make.
 - A folder that is not a project but holds Godot projects is no longer scanned as loose files. With nothing else in it, the scan names the projects and the command that scans one. With loose files next to them, it scans those and lists the projects it left out.
@@ -33,6 +33,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `backup` and `restore` take the project from `--project`, as every other command does, and the restore line that `backup` prints names the project.
 - The next-step and undo commands that `scan`, `fix`, `check`, `probe` and `report` print name the folder you gave them and the options that narrow them (`--godot`, `--files`, `--only`, `--rules`, `--skip`). Typed from another folder, they act on the same files. Run inside the project, they stay bare.
 - The closing sentences "need a look first" and "need you to decide" count only the findings that show a fix line. A line of advice has none.
+- A scan of more than 30 lines opens with its totals, one line for each kind of fix and the next command, so the first screen says what the rest holds. The closing sentences name the same labels (`[auto]`, `[review]`, `[manual]`). `--width` wraps the evidence line and the summary too.
+- A value option with no value (`--godot` as the last word, or `--only --json`) is refused with one line. It used to run with the value `true`. `restore` says which stamp is missing, or that there are no backups, instead of printing a file error.
+- `rules` has a header row and says what the fix column means. `explain` says when the fix it shows is a lighter tier than its rule, and shows no `#! godot` line from a test fixture.
 - A scan names the scripts the parser could not read in full, and the report says so in "How this was checked" (`stats.unreadable` in `--json`). A clean scan over a torn script no longer reads as a clean project. A script in Godot 3 syntax counts, because Godot 4 cannot read it either.
 - A string with one quote runs over a line end to its closing quote, as in the engine. Before, such a valid string read as a syntax error. One that is never closed ends with its line, and the scan names the script.
 - `explain` takes the script's line from a message whose second `at:` line names it, when the first is the engine's own.
@@ -42,7 +45,8 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - 12 rules have a fix that is safe on its own, and `fix` applies it. 33 more need a look: `--tier review` applies them and prints the diff of each.
 - `fix` refuses to write when git has uncommitted changes and no backup exists, and says that `--allow-dirty` writes with no way back. It never writes to `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`.
 - `fix` names the errors it uncovered. Renaming a base class makes members visible that the old class hid, so a redeclared `velocity` shows up only after the rename. `--json` lists them as `uncovered`.
-- `report` says how many of the items under "Needs you" are safe fixes that `fix` would make.
+- `report` lists the safe fixes that `fix` has not made apart from what needs you, puts errors before warnings, names the severity of each line and says in words what its verification level means. It prints Markdown to paste. A report ends the session unless you add `--keep`, and says so on standard error.
+- `fix` at the safe tier says how many more fixes wait for `--tier review` and prints the command that previews them. The undo line for a clean git tree names the files the fix changed, not the whole tree.
 - It checks each file after it writes, and puts the bytes back when the file got worse. A second run changes nothing.
 - `backup` and `restore` copy the files a fix may change and put them back.
 

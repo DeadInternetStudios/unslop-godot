@@ -12,9 +12,9 @@ It is a skill that an AI agent loads, a command line that anyone can run, and an
 
 ## Try it
 
+Get this repository onto your machine (clone it, or download it as a ZIP and unpack it) and open a terminal in its folder. Then:
+
 ```sh
-git clone <this repository>
-cd unslop-godot
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena --short
 ```
 
@@ -28,7 +28,7 @@ scripts/bat.gd:18:3: warning D001 `position.x` changes by a fixed amount every f
 scripts/bullet.gd:22:20: error R001 `disabled` is changed inside `_on_body_entered`, which runs while physics is flushing queries. Godot rejects the change.
 ```
 
-Leave out `--short` and each finding comes with its fix and the reason. The scan reads your files and starts no program. It keeps a note of the run in `.unslop/state.json`, which git ignores, and `UNSLOP_NO_STATE=1` stops that. To see what the safe fixes would change:
+Leave out `--short` and each finding comes with its fix and the reason, after a head that counts them and says what each kind of fix means. The scan reads your files and starts no program. It keeps a note of the run in `.unslop/state.json`, which git ignores, and `UNSLOP_NO_STATE=1` stops that. To see what the safe fixes would change:
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run

@@ -13,12 +13,13 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
-import { ROOT, runCli, withState } from './helpers.mjs';
+import { ROOT, lib, runCli, withState } from './helpers.mjs';
 
 const DEMO = join(ROOT, 'examples', 'slop-arena');
 const expected = JSON.parse(readFileSync(join(DEMO, 'expected.json'), 'utf8'));
 const readme = readFileSync(join(DEMO, 'README.md'), 'utf8');
 const { applyManualEdits, manualEdits } = await import(pathToFileURL(join(DEMO, 'manual-steps.mjs')).href);
+const { invocation } = await lib('cli/context.mjs');
 
 const posix = process.platform !== 'win32';
 const made = [];
@@ -87,6 +88,34 @@ test('the README gives the counts the list has', () => {
   assert.match(readme, new RegExp(`\\b${families} families\\b`));
   assert.match(readme, new RegExp(`\\b${expected.fix.applied} findings\\b`));
   assert.match(readme, new RegExp(`\\b${expected.afterManual.left} findings\\b`));
+});
+
+test('the README quotes the head and the foot of the scan as the tool prints them', async () => {
+  const dir = copyDemo();
+  const here = process.cwd();
+  process.chdir(ROOT);
+  const typed = invocation(); // as the person types it in the README: from the root of this repository
+  process.chdir(here);
+  const res = await runCli(['scan', dir], { cwd: ROOT });
+  const text = res.out.replaceAll(typed, 'node skills/unslop-godot/scripts/unslop.mjs').replaceAll(dir, 'examples/slop-arena');
+  const head = text.slice(0, text.indexOf('\n\n', text.indexOf('To see the safe fixes')));
+  assert.ok(head.includes(`${planted.length} findings (`), 'the head is the one with the totals');
+  assert.ok(readme.includes(head), `the README's head is not what the scan prints:\n${head}`);
+  const [summary, ...sentences] = text.slice(text.lastIndexOf('\nunslop-godot \u00b7 ') + 1).trimEnd().split('\n');
+  const sum = summary.replace(/ \u00b7 \d+ ms$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(readme, new RegExp(`${sum} \\u00b7 \\d+ ms`), 'the README ends the scan with the line the tool prints');
+  assert.ok(sentences.length >= 3);
+  for (const sentence of sentences) assert.ok(readme.includes(sentence), `the README quotes: ${sentence}`);
+});
+
+test('a fix at the safe tier says how many fixes wait for --tier review and which command previews them; a fix at both tiers does not', async () => {
+  const dir = copyDemo();
+  const found = await scan(dir);
+  const mechanical = (tier) => found.filter((f) => f.fix?.tier === tier && f.fix.edits?.length).length;
+  assert.ok(mechanical('auto') > 0 && mechanical('review') > 0, 'the demo has both kinds of fix');
+  const safe = await runCli(['fix', dir, '--dry-run', '--no-color']);
+  assert.equal(safe.out.split('\n')[0], `Safe fixes only (${mechanical('auto')}). ${mechanical('review')} more change what the code does, so they wait for --tier review. To preview them: ${invocation()} fix --dry-run --tier review ${dir}`);
+  assert.doesNotMatch((await runCli(['fix', dir, '--dry-run', '--tier', 'review', '--no-color'])).out, /Safe fixes only|wait for --tier review/);
 });
 
 test('fix --tier review repairs what the list says and leaves the rest', async () => {
@@ -159,7 +188,7 @@ test('the report of the whole demo fits in 40 lines and names what was fixed, wh
   const lines = out.trimEnd().split('\n');
   assert.ok(lines.length <= 40, `${lines.length} lines`);
   assert.match(lines[0], /^## unslop-godot report: Slop Arena/);
-  for (const head of [/^\*\*Fixed \(\d+\)\*\*$/, /^\*\*Needs you \(\d+\)\*\*$/, /^\*\*Worth knowing \(\d+\)\*\*$/, /^\*\*How this was checked:\*\* statically-verified\./]) assert.ok(lines.some((l) => head.test(l)), String(head));
+  for (const head of [/^\*\*Fixed \(\d+\)\*\*$/, /^\*\*Needs you \(\d+\)\*\*$/, /^\*\*Advisories \(\d+\)\*\*$/, /^\*\*How this was checked:\*\* statically-verified:/]) assert.ok(lines.some((l) => head.test(l)), String(head));
   assert.equal(Number(/Fixed \((\d+)\)/.exec(out)[1]), expected.fix.applied, 'the report counts the fixes the list expects');
 });
 

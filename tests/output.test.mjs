@@ -109,14 +109,14 @@ test('every command it writes parses under the options of that command, quotes a
 test('the closing sentences point at a fix line only for the findings that have one: an advisory is one line without it', async () => {
   const advice = 'extends Node\n\nfunc _ready():\n\tprint(Input.get_joy_num_touchpads(0))\n\tprint(Input.get_joy_num_touchpads(1))\n';
   const only = await runCli(['scan', make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice }), '--no-color']);
-  assert.match(only.out, /Worth knowing \(2\)/);
+  assert.match(only.out, /^Advisories \(2\)$/m, 'one name for them: the heading, the count and the legend all say advisories');
   assert.match(only.out, /\(2 advisories\)/);
   assert.doesNotMatch(only.out, /need a look first|needs a look first|need you to decide|fix line/, `nothing on screen has a fix line to point at:\n${only.out}`);
 
   const mixed = make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice, 'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
   const both = await runCli(['scan', mixed, '--no-color']);
   assert.match(both.out, /\(1 warning, 2 advisories\)/);
-  assert.ok(both.out.trimEnd().endsWith('\n1 needs a look first. The fix line under each says what to change.'), `the advisories are not counted:\n${both.out}`);
+  assert.ok(both.out.trimEnd().endsWith('\n1 [review] needs a look first. The fix line under each says what to change.'), `the advisories are not counted:\n${both.out}`);
 });
 
 test('a command with a dollar sign in the folder stays whole in the closing sentence', () => {
@@ -127,6 +127,69 @@ test('a command with a dollar sign in the folder stays whole in the closing sent
     const text = formatText(result, { targetLabel: '4.3', targetNote: '', cmd: (w) => `tool ${w} "/tmp/a\\$&b $'c"` }, { width });
     assert.ok(text.replace(/\s+/g, ' ').includes(`${line} previews the change.`), `${width}: ${text}`);
   }
+});
+
+test('a long sheet opens with the totals, a line for each kind of fix and the next step; a short one starts with its first finding', async () => {
+  const six = make({ 'project.godot': projectGodot('4.3'), ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`s${i}.gd`, SLOP])) });
+  const long = (await runCli(['scan', six, '--no-color'])).out.split('\n');
+  assert.match(long[0], /^Checking against Godot 4\.3 /);
+  assert.equal(long[2], '12 findings (12 errors) in 6 scripts.', 'the totals come before the first finding');
+  assert.match(long[3], /^ {2}12 {2}fix \[auto\] {2}safe to apply on their own$/, 'the label the sheet uses is explained where the sheet begins');
+  assert.ok(long[4].startsWith(`To see the safe fixes as a diff before they are made: ${invocation()} fix --dry-run `), long[4]);
+  assert.equal(long[6], 's0.gd', 'then the sheet');
+
+  const preview = (await runCli(['scan', six, '--no-color', '--preview'])).out.split('\n');
+  assert.ok(preview[3].startsWith('  12  fix [auto]'));
+  assert.match(preview[4], /^The safe fixes are shown as a diff after the sheet\. To make them and keep a copy of every file first: .* fix --backup /, 'with --preview the head names the next step of that run');
+
+  const one = (await runCli(['scan', make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP }), '--no-color'])).out.split('\n');
+  assert.equal(one[2], 'player.gd', 'a sheet that fits on a screen has no head: its first finding is already on screen');
+  assert.doesNotMatch(one.join('\n'), /safe to apply on their own\n/, 'and says what the labels mean once, at the end, as before');
+  const short = (await runCli(['scan', six, '--short'])).out;
+  assert.doesNotMatch(short, /safe to apply on their own|Checking against/, '--short is the findings and nothing else');
+});
+
+test('the head names every kind of fix that the sheet has, with the words the sheet uses', async () => {
+  const mixed = make({
+    'project.godot': projectGodot('4.8'),
+    'a.gd': 'extends Node\n\nfunc _ready():\n\tprint(Input.get_joy_num_touchpads(0))\n',
+    'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n',
+    'c.gd': 'extends KinematicBody2D\n\nfunc _ready():\n\treturn Input.is_action_pressed("fire")\n',
+    ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`s${i}.gd`, SLOP])),
+  });
+  const text = (await runCli(['scan', mixed, '--no-color'])).out;
+  const head = text.slice(0, text.indexOf('\n\n', text.indexOf('To see the safe fixes')));
+  assert.match(head, /fix \[auto\] +safe to apply on their own/);
+  assert.match(head, /fix \[review\] +change what the code does, so read each one first/);
+  assert.match(head, /fix \[manual\] +yours to decide: the fix line has the steps/);
+  assert.match(head, /\d+ +advisories +notes with no fix, listed last/);
+  assert.match(text, /^Advisories \(1\)$/m, 'the heading says the word the legend and the count say');
+  assert.doesNotMatch(text, /Worth knowing/);
+  const foot = text.trimEnd().split('\n');
+  assert.match(foot.at(-3), /^\d+ fixes \[auto\] are safe to apply on their own\. .* previews the change\.$/);
+  assert.match(foot.at(-2), /^\d+ more \[review\] needs? a look first\. The fix line under each says what to change\.$/);
+  assert.match(foot.at(-1), /^\d+ \[manual\] needs? you to decide\. The fix line has the steps\.$/);
+});
+
+test('at a narrow width the code line under a finding and the summary wrap too, and no word moves', () => {
+  const src = 'extends Control\n\nfunc _ready():\n\t$Label.add_color_override("font_color", Color(1.0, 0.0, 0.0, 1.0)) # a trailing comment that makes this line much longer than any narrow terminal\n';
+  const root = make({ 'project.godot': projectGodot('4.3'), 'ui.gd': src });
+  const result = scanProject(openProject(root), {});
+  const ctx = { targetLabel: '4.3', targetNote: '', command: 'unslop-godot', cmd: (w) => `unslop-godot ${w}` };
+  const wide = formatText(result, ctx, {});
+  assert.ok(wide.split('\n').some((l) => l.length > 100 && l.includes('add_color_override')), 'the code line is long to begin with');
+  const narrow = formatText(result, ctx, { width: 60 });
+  for (const line of narrow.split('\n')) assert.ok(line.length <= 60, `${line.length} columns: ${line}`);
+  assert.equal(squeeze(narrow), squeeze(wide), 'wrapping moves no word');
+  const summary = narrow.split('\n').filter((l) => /^(unslop-godot ·|\s*\d+ scripts?\b|· )/.test(l));
+  assert.ok(summary.length >= 1);
+});
+
+test('a fix that has no review-tier fix beside it says nothing about the tier', async () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
+  const r = await runCli(['fix', root, '--dry-run', '--no-color']);
+  assert.match(r.out, /^Dry run: 2 fixes in 1 file would change\./m);
+  assert.doesNotMatch(r.out, /Safe fixes only|--tier review/);
 });
 
 test('a project with C# or a GDExtension says that a clean scan covers less; addons and build folders are not counted', async () => {
@@ -326,14 +389,19 @@ test('a word the command does not take is refused, not ignored; a path or a file
   assert.equal((await run(['scan', '--files', 'res://a.gd', '--short'], { cwd: root })).code, 1, 'res:// and ./ name the same file');
 });
 
-test('the bare tool outside a project says so before it prints the help', async () => {
-  const empty = await runCli([], { cwd: make({ 'readme.txt': '' }) });
-  assert.equal(empty.code, 0);
-  assert.match(empty.out, /^No project\.godot at or above .*\. Run this in a Godot project folder, or name one: .* scan <path>\n\nunslop-godot \d/);
+test('the bare tool outside a project says so, lists the commands and exits 2 as scan does, without the whole help', async () => {
+  const empty = await run([], { cwd: make({ 'readme.txt': '' }) });
+  assert.equal(empty.code, 2, 'nothing ran, so it is not a success');
+  assert.equal(empty.out, '', 'standard output is for what the tool made');
+  assert.match(empty.err, /^unslop-godot: no project\.godot at or above .*\. Run this in a Godot project folder, or name one: .* scan <path>\n\nCommands:\n  scan \[path\] /);
+  assert.match(empty.err, /\n  explain <ID> .*\n/, 'every command is listed');
+  assert.doesNotMatch(empty.err, /Exit codes:|Files and variables:|--min-confidence|Examples:/, 'the commands, not every option of every command');
+  assert.ok(empty.err.trimEnd().split('\n').length <= 30, `${empty.err.split('\n').length} lines: the one useful line is not buried`);
+  assert.match(empty.err, /unslop-godot --help has the examples and every option\.\n$/);
   const projects = make({ 'one/project.godot': projectGodot('4.3'), 'one/a.gd': SLOP });
-  const below = await runCli([], { cwd: projects });
-  assert.match(below.out, /^No project\.godot at or above .*, but a Godot project is below it: one\. Run it on one: .* scan one\n\nunslop-godot \d/);
-  assert.match(below.out, /Commands:/, 'and then the help');
+  const below = await run([], { cwd: projects });
+  assert.equal(below.code, 2);
+  assert.match(below.err, /^unslop-godot: no project\.godot at or above .*, but a Godot project is below it: one\. Run it on one: .* scan one\n\nCommands:/);
 });
 
 test('a folder that holds Godot projects is not scanned as loose files: it names them and the command', async () => {

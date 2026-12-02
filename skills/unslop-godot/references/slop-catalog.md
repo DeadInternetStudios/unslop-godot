@@ -141,7 +141,7 @@ var target = None
 
 The scanner says: `True` is Python; GDScript spells it `true`.
 
-The automatic fix:
+The automatic fix for this case (other cases of the rule are review-tier):
 
 ```diff
 -var alive: bool = True
@@ -168,7 +168,7 @@ Severity error, confidence high, fix tier review: a fix exists, and it changes w
 
 The scanner says: `Debug.Log` is Unity, not GDScript.
 
-The automatic fix:
+The automatic fix for this case (other cases of the rule are review-tier):
 
 ```diff
 -	Debug.Log("ready")
@@ -1282,7 +1282,6 @@ A class or type Godot 4 renamed: Spatial, KinematicBody2D, Reference, PoolString
 **Example.**
 
 ```gdscript
-#! godot 4.3
 extends KinematicBody2D
 ```
 
@@ -1308,7 +1307,6 @@ export, onready, tool, setget, yield, class_name with an icon, and remote/puppet
 **Example.**
 
 ```gdscript
-#! godot 4.3
 tool
 extends Node
 ```
@@ -1592,7 +1590,7 @@ var scores: Dictionary[String, int] = {}
 
 The scanner says: Typed dictionaries (`Dictionary[K, V]`) need Godot 4.4; this project targets 4.0.
 
-The automatic fix:
+The automatic fix for this case (other cases of the rule are review-tier):
 
 ```diff
 -var scores: Dictionary[String, int] = {}
@@ -1625,7 +1623,7 @@ Severity warning, confidence medium, fix tier manual: it needs a decision, so th
 
 The scanner says: `set_collision_mask_value(i, true)` gets `i` as the layer number, and the loop counts from 0: the first round passes `0`, which the engine refuses ("Collision layer number must be between 1 and 32 inclusive.").
 
-The review-tier fix:
+The review-tier fix for this case (other cases of the rule are manual-tier):
 
 ```diff
 -		set_collision_mask_value(i, true)

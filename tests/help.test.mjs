@@ -12,7 +12,7 @@ import { lib, runCli } from './helpers.mjs';
 
 for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key]; // this file runs in its own process: no engine is looked for
 
-const { HELP, helpFor, optionRows } = await lib('cli/help.mjs');
+const { HELP, helpFor, optionRows, shortHelp } = await lib('cli/help.mjs');
 const { EVERYWHERE } = await lib('cli/args.mjs');
 const { dashed, optionsOf, SPECS } = await lib('cli/specs.mjs');
 
@@ -125,4 +125,19 @@ test('the whole help names the two ways to ask for one command, and an option a 
   assert.match(HELP, /unslop-godot <command> --help/);
   assert.match(HELP, /--only, --rules <ids>/, '--rules is another name for --only, and the row says so');
   for (const alias of ['--only', '--rules']) assert.ok(optionsOf('scan').includes(alias) && optionsOf('fix').includes(alias), alias);
+});
+
+test('the help says what `report` prints, and what the session is that `--keep` leaves open', () => {
+  assert.match(HELP, /^ {2}report \[path\] +Markdown summary to hand over: what changed, what needs you, how it was checked$/m);
+  assert.match(HELP, /^ {2}--keep +report: keep the session open \(a report ends it by default\)$/m);
+  assert.match(HELP.replace(/\s+/g, ' '), /a session runs from the first scan to the next report, which compares against it/, 'the word is explained where the folder it lives in is');
+});
+
+test('the short help is the command list and one line that points to the rest', () => {
+  const lines = shortHelp().split('\n');
+  assert.equal(lines[0], 'Commands:');
+  assert.deepEqual([...new Set(lines.slice(1, -3).map((l) => l.match(/^ {2}([a-z]+)\b/)?.[1]).filter(Boolean))].sort(), [...COMMANDS].sort(), 'every command, and nothing else');
+  assert.equal(lines.at(-2), 'unslop-godot --help has the examples and every option.');
+  assert.ok(lines.length < 30);
+  assert.ok(lines.every((l) => l.length <= 100));
 });

@@ -194,7 +194,7 @@ test('probe and the parts of it', { skip: !posix }, () => {
 
 test('report', () => {
   matches('report: report', [report.report]);
-  matches('report entry', [...report.report.needs_you, ...report.report.worth_knowing]);
+  matches('report entry', [...report.report.safe_fixes, ...report.report.needs_you, ...report.report.advisories]);
 });
 
 test('fix', () => {

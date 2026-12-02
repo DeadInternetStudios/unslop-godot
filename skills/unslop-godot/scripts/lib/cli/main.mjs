@@ -18,7 +18,7 @@ import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
 import { version } from './commands/version.mjs';
 import { noProjectNote, packageVersion } from './context.mjs';
-import { HELP, helpFor } from './help.mjs';
+import { HELP, helpFor, shortHelp } from './help.mjs';
 import { io } from './io.mjs';
 
 export { invocation, packageVersion } from './context.mjs';
@@ -51,8 +51,10 @@ export async function main(argv) {
   }
   if (!command || command.startsWith('-')) {
     if (findProjectRoot(process.cwd())) return scan(argv, { preview: true });
-    io.out(`${noProjectNote(process.cwd())}\n\n${HELP}`);
-    return 0;
+    // Nothing to scan here: say so as `scan` does, and show only the commands, not the whole help.
+    const note = noProjectNote(process.cwd());
+    io.err(`unslop-godot: ${note[0].toLowerCase()}${note.slice(1)}\n\n${shortHelp()}`);
+    return 2;
   }
   const run = COMMANDS[command];
   if (!run) return noSuchCommand(command);

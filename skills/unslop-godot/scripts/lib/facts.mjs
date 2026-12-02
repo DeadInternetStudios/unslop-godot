@@ -132,7 +132,7 @@ export class Facts {
       this.target = { label: this.versions[last].id, index: last, minor: this.versions[last].minor, known: true };
     } else {
       const parsed = parseVersion(target);
-      if (!parsed) throw new Error(`not a Godot version: ${target}`);
+      if (!parsed) throw new Error(`"${target}" is not a Godot version. Write the number, for example 4.3 or 4.2.2.`);
       const exact = parsed.text === `${parsed.major}.${parsed.minor}` ? null : this.versions.findIndex((v) => v.id === parsed.text);
       const minor = `${parsed.major}.${parsed.minor}`;
       let index = exact !== null && exact >= 0 ? exact : -1;

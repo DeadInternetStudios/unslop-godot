@@ -34,6 +34,15 @@ function unknownOption(key, options) {
   return `unknown option ${dashed(key)}${guess ? `. Did you mean ${dashed(guess)}?` : ''}`;
 }
 
+// An option that takes a value and gets none (`--godot` last, or `--only --json`) is refused with one sentence.
+// These four have their own sentence, written where the value is checked, that lists what they take.
+const OWN_REFUSAL = new Set(['log', 'min_confidence', 'fail_on', 'width']);
+const EXAMPLE = { godot: ' a Godot version, for example --godot 4.3', project: ' a folder, for example --project ../mygame' };
+
+function missingValue(key, spec) {
+  return `--${key.replace(/_/g, '-')} needs${EXAMPLE[key] ?? ' a value'}.${EXAMPLE[key] ? '' : ` ${spec.command} --help says what it takes.`}`;
+}
+
 /** How a list is written, for the word that follows the value of a list option (`--files a.gd b.gd`): the usual slip. */
 export function listHint(option) {
   return option ? ` Write a list as one value, with commas: --${option.replace(/_/g, '-')} a,b.` : '';
@@ -66,11 +75,18 @@ export function parseArgs(argv, spec = {}) {
       const eq = arg.indexOf('=');
       const key = (eq === -1 ? arg.slice(2) : arg.slice(2, eq)).replace(/-/g, '_');
       const refuseUnknown = () => { if (known && !known.includes(key) && !flags.has(key)) throw new Error(unknownOption(key, new Set([...known, ...flags]))); };
-      if (eq !== -1) { refuseUnknown(); set(key, arg.slice(eq + 1)); continue; }
+      const wantsValue = () => known && !flags.has(key) && !OWN_REFUSAL.has(key);
+      if (eq !== -1) {
+        refuseUnknown();
+        if (arg.length === eq + 1 && wantsValue()) throw new Error(missingValue(key, spec));
+        set(key, arg.slice(eq + 1));
+        continue;
+      }
       if (flags.has(key)) { out.opts[key] = true; continue; }
       refuseUnknown();
       const next = argv[i + 1];
       if (next === undefined || (next.startsWith('--') && next.length > 2)) {
+        if (wantsValue()) throw new Error(missingValue(key, spec));
         out.opts[key] = true;
         continue;
       }

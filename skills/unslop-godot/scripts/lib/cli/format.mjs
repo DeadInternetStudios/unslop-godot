@@ -4,6 +4,14 @@
 // the line of code, the exact fix, and (once per rule) what the player or the editor
 // would see. Errors and warnings are shown in full. Advisories are one line each, after
 // them, because they are things to know and not things that break.
+//
+// A sheet longer than a screen opens with what is in it: how many findings, what each fix label
+// means and how many of each there are, and the command to run next. A short sheet has no head.
+
+import { placesOf, unexplained } from '../unreadable.mjs';
+
+/** A sheet of more lines than this opens with a head. A screen holds about this many. */
+const LONG_SHEET = 30;
 
 function color(enabled) {
   const wrap = (code) => (s) => (enabled ? `\u001b[${code}m${s}\u001b[0m` : s);
@@ -83,12 +91,32 @@ export function summaryParts(findings) {
   return { counts, text: findings.length ? `${pluralize(findings.length, 'finding')} (${parts.join(', ')})` : 'no findings' };
 }
 
+/** `text` cut into rows of at most `room` characters, at a space when there is one, with every other character kept (a line of code is not reflowed). */
+function cutRows(text, room) {
+  const rows = [];
+  let rest = String(text);
+  while (rest.length > room) {
+    let at = rest.lastIndexOf(' ', room);
+    if (at < room / 2) at = room;
+    rows.push(rest.slice(0, at));
+    rest = rest.slice(at).replace(/^ /, '');
+  }
+  rows.push(rest);
+  return rows;
+}
+
+/** `16 scripts, 21 scenes and 1 shader`. */
+function inventory(stats) {
+  const parts = [pluralize(stats.files, 'script'), stats.scenes ? pluralize(stats.scenes, 'scene') : null, stats.shaders ? pluralize(stats.shaders, 'shader') : null].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+}
+
 /**
  * @param result      what scanProject returned
  * @param ctx         { targetLabel, targetNote, command, cmd } where `command` is how to call the tool again and `cmd(words)` writes the next command for what was scanned
- * @param options     { colorize, verbose, short }
+ * @param options     { colorize, verbose, short, width, preview } where `preview` says that the diff of the safe fixes follows the sheet
  */
-export function formatText(result, ctx, { colorize = false, verbose = false, short = false, width = null } = {}) {
+export function formatText(result, ctx, { colorize = false, verbose = false, short = false, width = null, preview = false } = {}) {
   const c = color(colorize);
   const lines = [];
   // With a `width` (a terminal), a long text goes on wrapped rows that line up under its first word.
@@ -114,10 +142,12 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     for (const f of result.findings) lines.push(`${f.file}:${f.line}:${f.col}: ${f.severity} ${f.id} ${f.message}`);
     return lines.join('\n');
   }
+  const run = (words) => ctx.cmd?.(words) ?? `${ctx.command ?? 'unslop-godot'} ${words}`;
 
   sentence(`Checking against Godot ${ctx.targetLabel}${ctx.targetNote ? ` ${ctx.targetNote}` : ''}.`, { paint: c.dim });
   for (const note of (ctx.scopeNote ?? '').split('\n').filter(Boolean)) sentence(note, { paint: c.dim });
   lines.push('');
+  const sheetStarts = lines.length;
 
   const loud = result.findings.filter((f) => f.severity !== 'advisory');
   const quiet = result.findings.filter((f) => f.severity === 'advisory');
@@ -141,7 +171,11 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
       } else {
         lines.push(`  ${c.dim(where)} ${sev} ${c.bold(f.id)}  ${f.message}${word ? c.dim(` (${word})`) : ''}`);
       }
-      if (f.evidence) lines.push(`  ${pad} ${c.dim(f.evidence)}`);
+      // The code line keeps its own spacing. On a narrow terminal it goes on more rows under its first character.
+      if (f.evidence) {
+        const rows = width ? cutRows(f.evidence, Math.max(30, width - pad.length - 3)) : [f.evidence];
+        rows.forEach((row) => lines.push(`  ${pad} ${c.dim(row)}`));
+      }
       // Wrapped, the fix and the reason start where the message does (column 24), so the eye runs down one edge.
       if (f.fix?.note) {
         const label = `fix [${f.fix.tier}]`;
@@ -156,23 +190,73 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   }
 
   if (quiet.length) {
-    lines.push(c.bold(`Worth knowing (${quiet.length})`));
+    lines.push(c.bold(`Advisories (${quiet.length})`));
     for (const f of quiet) flow(`  ${c.dim(`${f.file}:${f.line}`)}  ${c.cyan(f.id)}  `, `  ${f.file}:${f.line}  ${f.id}  `.length, f.message, { hang: 6 });
     lines.push('');
   }
 
-  const { text } = summaryParts(result.findings);
-  const scenes = result.stats.scenes ? ` ${c.dim('·')} ${pluralize(result.stats.scenes, 'scene')}` : '';
-  const shaders = result.stats.shaders ? ` ${c.dim('·')} ${pluralize(result.stats.shaders, 'shader')}` : '';
-  lines.push(`${c.bold('unslop-godot')} ${c.dim('·')} ${pluralize(result.stats.files, 'script')}${scenes}${shaders} ${c.dim('·')} ${text} ${c.dim(`· ${result.stats.ms} ms`)}`);
+  const fixes = fixCounts(result.findings);
+  // These sentences point at the fix line under a finding. An advisory is one line under "Advisories", with no fix line, so it is not counted.
+  const withLine = fixCounts(loud);
+  const stuck = unexplained(result);
+  const long = lines.length - sheetStarts > LONG_SHEET;
 
-  const run = (words) => ctx.cmd?.(words) ?? `${ctx.command ?? 'unslop-godot'} ${words}`;
-  const { hidden, minConfidence, config, excluded, unreadable = [] } = result.stats;
-  if (unreadable.length) {
-    const named = unreadable.slice(0, 3).map((u) => `${u.file}:${u.line} (${u.message})`).join(', ');
-    sentence(`${pluralize(unreadable.length, 'script')} did not read cleanly: ${named}${unreadable.length > 3 ? ` and ${unreadable.length - 3} more` : ''}. The scan cannot see the lines it could not read, so it may have missed findings there. ${run('check')} has Godot load the project and say what is wrong.`, { command: run('check'), paint: c.dim });
+  // A sheet longer than a screen says what is in it first: how many, what each label means, and what to type next.
+  if (long) {
+    const marked = Object.keys(CONFIDENCE_WORD).map((level) => [CONFIDENCE_WORD[level], loud.filter((f) => f.confidence === level).length]).filter(([, n]) => n);
+    const rows = [
+      [withLine.auto, c.green('fix') + c.dim(' [auto]'), 'fix [auto]', 'safe to apply on their own'],
+      [withLine.review, c.green('fix') + c.dim(' [review]'), 'fix [review]', 'change what the code does, so read each one first'],
+      [withLine.manual, c.green('fix') + c.dim(' [manual]'), 'fix [manual]', 'yours to decide: the fix line has the steps'],
+      [quiet.length, c.cyan('advisories'), 'advisories', 'notes with no fix, listed last'],
+      ...marked.map(([word, n]) => [n, c.dim(`(${word})`), `(${word})`, 'a lead to read, not a verdict']),
+    ].filter(([n]) => n > 0);
+    const numberWidth = String(Math.max(...rows.map(([n]) => n))).length;
+    const labelWidth = Math.max(...rows.map(([, , plain]) => plain.length));
+    const before = lines.length;
+    sentence(`${summaryParts(result.findings).text} in ${inventory(result.stats)}.`, { paint: c.bold });
+    for (const [n, styled, plain, meaning] of rows) {
+      const head = `  ${String(n).padStart(numberWidth)}  ${plain.padEnd(labelWidth)}  `;
+      flow(`  ${String(n).padStart(numberWidth)}  ${styled}${' '.repeat(labelWidth - plain.length)}  `, head.length, meaning);
+    }
+    if (fixes.auto) {
+      const them = fixes.auto === 1 ? 'it' : 'them';
+      if (preview) sentence(`The safe fixes are shown as a diff after the sheet. To make ${them} and keep a copy of every file first: ${run('fix --backup')}`, { command: run('fix --backup') });
+      else sentence(`To see the safe fixes as a diff before ${fixes.auto === 1 ? 'it is' : 'they are'} made: ${run('fix --dry-run')}`, { command: run('fix --dry-run') });
+    }
+    lines.splice(sheetStarts, 0, ...lines.splice(before), '');
   }
-  const foreign = [[result.stats.csharp, 'C# file'], [result.stats.gdextension, 'GDExtension file']].filter(([n]) => n > 0).map(([n, word]) => pluralize(n, word));
+
+  const stats = result.stats;
+  const pieces = [
+    [c.bold('unslop-godot'), 'unslop-godot'],
+    [pluralize(stats.files, 'script'), pluralize(stats.files, 'script')],
+    ...(stats.scenes ? [[pluralize(stats.scenes, 'scene'), pluralize(stats.scenes, 'scene')]] : []),
+    ...(stats.shaders ? [[pluralize(stats.shaders, 'shader'), pluralize(stats.shaders, 'shader')]] : []),
+    ...(() => { const text = !result.findings.length && stuck.length ? 'no findings in what it could read' : summaryParts(result.findings).text; return [[text, text]]; })(),
+    [c.dim(`${stats.ms} ms`), `${stats.ms} ms`],
+  ];
+  // The counts line is one line, unless a narrow terminal needs it on more: it breaks between its parts.
+  const dot = c.dim('·');
+  let row = [];
+  let rowLength = 0;
+  for (const [styled, plain] of pieces) {
+    if (width && row.length && rowLength + 3 + plain.length > width) {
+      lines.push(row.join(` ${dot} `));
+      row = [];
+      rowLength = 0;
+    }
+    rowLength += (row.length ? 3 : 0) + plain.length;
+    row.push(styled);
+  }
+  lines.push(row.join(` ${dot} `));
+
+  const { hidden, minConfidence, config, excluded } = stats;
+  if (stuck.length) {
+    const n = stuck.length;
+    sentence(`${pluralize(n, 'script')} did not read cleanly: ${placesOf(stuck)}. Some checks could not run on the part the scan could not read, so treat the findings for ${n === 1 ? 'it' : 'them'} as a minimum. ${run('check')} has Godot load the project and say what is wrong.`, { command: run('check'), paint: c.dim });
+  }
+  const foreign = [[stats.csharp, 'C# file'], [stats.gdextension, 'GDExtension file']].filter(([n]) => n > 0).map(([n, word]) => pluralize(n, word));
   if (foreign.length) {
     const only = foreign.length === 1 && /^1 /.test(foreign[0]);
     sentence(`${foreign.join(' and ')} ${only ? 'is' : 'are'} in this project. The scan reads GDScript, scenes and shaders, not C# or native code, so a clean scan covers less.`, { paint: c.dim });
@@ -182,14 +266,17 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     const parts = [config.ignore.length ? `ignoring ${config.ignore.join(', ')}` : null, config.paths_exclude.length ? `leaving out ${config.paths_exclude.join(', ')}${excluded ? ` (${pluralize(excluded, 'file')})` : ''}` : null].filter(Boolean);
     sentence(`.unslop.toml: ${parts.join('; ')}. --all sets this aside.`, { paint: c.dim });
   }
-  const fixes = fixCounts(result.findings);
   if (fixes.auto) {
     const one = fixes.auto === 1;
-    sentence(`${pluralize(fixes.auto, 'fix', 'fixes')} ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own. ${run('fix --dry-run')} previews the change.`, { command: run('fix --dry-run') });
+    const own = `${pluralize(fixes.auto, 'fix', 'fixes')} [auto] ${one ? 'is' : 'are'} safe to apply on ${one ? 'its' : 'their'} own.`;
+    if (preview) sentence(`${own} The diff below shows ${one ? 'it' : 'them'}.`);
+    else sentence(`${own} ${run('fix --dry-run')} previews the change.`, { command: run('fix --dry-run') });
   }
-  // These two sentences point at the fix line under a finding. An advisory is one line under "Worth knowing", with no fix line, so it is not counted.
-  const withLine = fixCounts(loud);
-  if (withLine.review) sentence(`${withLine.review}${fixes.auto ? ' more' : ''} need${withLine.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
-  if (withLine.manual) sentence(`${withLine.manual} need${withLine.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  if (withLine.review) sentence(`${withLine.review}${fixes.auto ? ' more' : ''} [review] need${withLine.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
+  if (withLine.manual) sentence(`${withLine.manual} [manual] need${withLine.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  if (!long) {
+    const words = Object.keys(CONFIDENCE_WORD).filter((level) => loud.some((f) => f.confidence === level)).map((level) => `(${CONFIDENCE_WORD[level]})`);
+    if (words.length) sentence(`${words.join(' and ')} after a message ${words.length === 1 ? 'marks' : 'mark'} a lead to read, not a verdict.`, { paint: c.dim });
+  }
   return lines.join('\n');
 }

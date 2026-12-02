@@ -441,7 +441,8 @@ test('unslop_report ends with the closing report and does not end the session wh
     const kept = await one(call(1, 'unslop_report', { project: t.root, keep: true }));
     assert.equal(kept.result.isError, false);
     assert.match(text(kept), /^## unslop-godot report: fixture · target Godot 4\.2\n/);
-    assert.match(text(kept), /\*\*Needs you \(2\)\*\*/);
+    assert.match(text(kept), /\*\*Safe fixes not made yet \(1\)\*\*/, 'the rename the tool makes by itself is listed apart');
+    assert.match(text(kept), /\*\*Needs you \(1\)\*\*/, 'and what is left is the one that needs a decision');
   } finally {
     t.cleanup();
   }

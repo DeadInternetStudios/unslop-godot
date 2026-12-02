@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 
 const KEEP = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cfg', '.gdextension']);
 const SKIP_DIRS = new Set(['.git', '.godot', '.unslop', '.import', 'node_modules', 'addons', '.mono', '.vs', '.idea', '.vscode']);
@@ -91,6 +91,7 @@ function writeAtomic(abs, data) {
 /** Put back every file whose bytes differ from the backup. Newer files stay. */
 export function restoreBackup(root, stamp = listBackups(root)[0]) {
   if (!stamp) throw new Error('there is no backup to restore');
+  if (stamp !== basename(stamp) || !existsSync(join(root, BACKUP_DIR, stamp, 'manifest.json'))) throw new Error(`there is no backup called ${stamp}`);
   const manifest = readManifest(root, stamp);
   const restored = [];
   for (const rel of Object.keys(manifest.files)) {

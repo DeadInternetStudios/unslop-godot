@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR } from '../../facts.mjs';
-import { pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
+import { fixHeading, pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
 import { allRules, idMatches } from '../../rules/registry.mjs';
 import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
@@ -117,7 +117,7 @@ export async function explain(argv) {
       for (const line of ex.code) out.push(`    ${line}`);
       if (ex.message) out.push('', wrapText(`The scanner says: ${ex.message}`, 92));
       if (ex.fix?.before?.length || ex.fix?.after?.length) {
-        out.push('', `The ${ex.fix.tier === 'auto' ? 'automatic' : 'review-tier'} fix:`);
+        out.push('', fixHeading(r.tier, ex.fix.tier));
         for (const line of ex.fix.before) out.push(`    - ${line}`);
         for (const line of ex.fix.after) out.push(`    + ${line}`);
       } else if (ex.fix?.note) {
