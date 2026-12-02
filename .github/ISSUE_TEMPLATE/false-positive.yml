@@ -1,0 +1,49 @@
+name: A finding that is wrong
+description: unslop-godot flagged code that is correct, or its fix broke working code.
+title: "[wrong finding] "
+labels: ["false-positive"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The ID in the report, for example D001.
+      placeholder: D001
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: The line of the report, copied as it is.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The code it flagged
+      description: As little as reproduces it. A script alone is enough unless the finding is about a scene.
+      render: gdscript
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the code is correct
+      description: What it does in the engine, and how you know. A run you made counts.
+    validations:
+      required: true
+  - type: input
+    id: godot
+    attributes:
+      label: Godot version
+      description: The one in project.godot. For example 4.3.
+    validations:
+      required: true
+  - type: checkboxes
+    id: fix
+    attributes:
+      label: Did a fix change the code?
+      options:
+        - label: Yes. `fix` changed this code and the result was worse or broken.

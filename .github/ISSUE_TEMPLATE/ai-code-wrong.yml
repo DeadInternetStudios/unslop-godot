@@ -1,0 +1,49 @@
+name: An AI wrote Godot code and it was wrong
+description: The code breaks or misbehaves, and unslop-godot did not catch it or fixed it badly.
+title: "[missed] "
+labels: ["missed-mistake"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Short and exact helps most. A ten-line script that shows the mistake is worth more than the whole project.
+  - type: textarea
+    id: code
+    attributes:
+      label: The code the AI wrote
+      description: As little as shows the problem. Add the scene file lines too if the mistake is in a scene.
+      render: gdscript
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The error text from Godot, copied as it is, or what the game did that it should not.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have been written
+      description: The correct code, if you know it. Say how you know (the Godot docs, you ran it).
+  - type: input
+    id: godot
+    attributes:
+      label: Godot version
+      description: The one in project.godot, or the one you ran. For example 4.3.
+    validations:
+      required: true
+  - type: textarea
+    id: tool
+    attributes:
+      label: What unslop-godot said
+      description: Paste the output of `node skills/unslop-godot/scripts/unslop.mjs scan --no-color` on that code, or write "nothing".
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Which model or agent wrote it
+      description: Optional. It helps to see which mistakes come from which tools.

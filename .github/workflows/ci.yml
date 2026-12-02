@@ -1,0 +1,132 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.experimental == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: ['20', '22', '24']
+        include:
+          - os: macos-latest
+            node: '22'
+          # Windows has not been tried yet. This row says what happens; it does not block a merge.
+          - os: windows-latest
+            node: '22'
+            experimental: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the tests
+        run: npm test
+
+  plan:
+    name: engines to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.engines.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/data
+      - id: engines
+        run: |
+          echo "matrix=$(jq -c '{include: .engines}' tools/data/engines.json)" >> "$GITHUB_OUTPUT"
+
+  engines:
+    name: engine ${{ matrix.tag }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A prerelease can break without the stable ones breaking. It is shown, and it does not block.
+    continue-on-error: ${{ matrix.prerelease == true }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Cache the engine download
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/godot-download
+          key: godot-${{ matrix.sha512 }}
+      - name: Download the engine
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          TAG: ${{ matrix.tag }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot-download"
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o "$RUNNER_TEMP/godot-download/godot.zip" \
+            "https://github.com/godotengine/godot-builds/releases/download/${TAG}/${ASSET}"
+      - name: Check the download against the checksum in the repository, and unpack it
+        env:
+          SHA512: ${{ matrix.sha512 }}
+        run: |
+          cd "$RUNNER_TEMP/godot-download"
+          echo "${SHA512}  godot.zip" | sha512sum -c -
+          rm -rf "$RUNNER_TEMP/godot"
+          mkdir -p "$RUNNER_TEMP/godot"
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          bin=$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*' ! -name '*.zip' | head -n 1)
+          test -n "$bin"
+          chmod +x "$bin"
+          echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Install the libraries the engine loads, if the runner lacks any
+        run: |
+          missing=$(ldd "$GODOT_BIN" | awk '/not found/ {print $1}')
+          if [ -n "$missing" ]; then
+            echo "missing: $missing"
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxrandr2 libxi6 libgl1 libxkbcommon0
+          fi
+          "$GODOT_BIN" --version
+      - name: The version the tool finds is the engine downloaded
+        env:
+          MINOR: ${{ matrix.minor }}
+        run: |
+          node skills/unslop-godot/scripts/unslop.mjs version | tee "$RUNNER_TEMP/version.txt"
+          grep -F "binary   $MINOR" "$RUNNER_TEMP/version.txt"
+      - name: The engine and the rules agree on the fixtures
+        env:
+          MINOR: ${{ matrix.minor }}
+        run: |
+          for rule in T001 A002 T009 T019 T027; do
+            node tools/engine-agree.mjs "$rule" --godot "$MINOR"
+          done
+      - name: The clean project loads without an error
+        run: node skills/unslop-godot/scripts/unslop.mjs check tests/fixtures/clean-project --binary "$GODOT_BIN"
+      - name: The tests that need an engine
+        env:
+          UNSLOP_ENGINE_TESTS: ${{ env.GODOT_BIN }}
+        run: node --test tests/probe.test.mjs tests/demo.test.mjs

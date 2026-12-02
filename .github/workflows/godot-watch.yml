@@ -1,0 +1,101 @@
+name: godot-watch
+
+# Looks for a stable Godot tag the facts do not cover. When there is one, tools/watch.mjs
+# rebuilds the facts, the version cheat sheet and the engine rows, and this opens a pull request
+# with what it did and what a person still has to do. Nothing is merged by itself.
+#
+# The repository setting "Allow GitHub Actions to create and approve pull requests" has to be on.
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: Treat these tags as new, comma separated. Empty means whatever the engine's repository has that the list lacks.
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: godot-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Look for new stable tags
+        id: check
+        env:
+          TAGS: ${{ inputs.tags }}
+        run: |
+          if [ -n "$TAGS" ]; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code=0
+          node tools/watch.mjs check || code=$?
+          if [ "$code" -ne 0 ] && [ "$code" -ne 10 ]; then
+            exit "$code"
+          fi
+
+      - name: Cache the engine source
+        if: steps.check.outputs.new == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unslop-godot/godot-src
+          key: godot-src-${{ hashFiles('tools/data/stable-tags.json') }}
+          restore-keys: godot-src-
+
+      - name: Rebuild what depends on the tag list
+        id: update
+        if: steps.check.outputs.new == 'true'
+        env:
+          TAGS: ${{ steps.check.outputs.tags }}
+        run: node tools/watch.mjs update --tags "$TAGS" --body "$RUNNER_TEMP/pr-body.md"
+
+      - name: Run the tests on the rebuilt facts
+        id: test
+        if: steps.check.outputs.new == 'true'
+        continue-on-error: true
+        run: npm test
+
+      - name: Open the pull request
+        if: steps.check.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.update.outputs.branch }}
+          TITLE: ${{ steps.update.outputs.title }}
+          TEST_RESULT: ${{ steps.test.outcome }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "$TITLE"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          {
+            cat "$RUNNER_TEMP/pr-body.md"
+            echo
+            echo "\`npm test\` in the job that made this: ${TEST_RESULT}."
+          } > "$RUNNER_TEMP/pr-final.md"
+          if [ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" = "OPEN" ]; then
+            gh pr edit "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-final.md"
+          else
+            gh pr create --head "$BRANCH" --base "$BASE" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-final.md"
+          fi
+          # A pull request opened with the workflow's own token does not start the other workflows.
+          gh workflow run ci.yml --ref "$BRANCH"

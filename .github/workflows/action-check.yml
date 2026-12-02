@@ -1,0 +1,83 @@
+name: action
+
+# The action is tried on the demo project, which has planted mistakes and has to fail it, and on a
+# project with none, which has to pass.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'action.yml'
+      - 'action/**'
+      - 'skills/**'
+      - 'examples/**'
+      - 'tests/fixtures/clean-project/**'
+      - '.github/workflows/action-check.yml'
+  pull_request:
+    paths:
+      - 'action.yml'
+      - 'action/**'
+      - 'skills/**'
+      - 'examples/**'
+      - 'tests/fixtures/clean-project/**'
+      - '.github/workflows/action-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo-must-fail:
+    name: the demo fails the action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the action on the demo
+        id: demo
+        uses: ./
+        continue-on-error: true
+        with:
+          path: examples/slop-arena
+      - name: The step has to have failed, with errors counted
+        env:
+          OUTCOME: ${{ steps.demo.outcome }}
+          CODE: ${{ steps.demo.outputs.exit-code }}
+          ERRORS: ${{ steps.demo.outputs.errors }}
+        run: |
+          echo "outcome=$OUTCOME exit-code=$CODE errors=$ERRORS"
+          test "$OUTCOME" = failure
+          test "$CODE" = 1
+          test "$ERRORS" -gt 0
+
+  clean-must-pass:
+    name: a clean project passes the action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the action on the clean project
+        id: clean
+        uses: ./
+        with:
+          path: tests/fixtures/clean-project
+      - name: It found nothing
+        env:
+          FINDINGS: ${{ steps.clean.outputs.findings }}
+        run: test "$FINDINGS" = 0

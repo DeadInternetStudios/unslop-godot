@@ -1,0 +1,49 @@
+name: It crashed, hung or printed a stack trace
+description: The tool stopped, took far too long, or the Godot it started crashed.
+title: "[crash] "
+labels: ["crash"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a Godot window opened, or you were asked to report a crash to Apple, say so. The tool is meant to run the engine headless, in a copy, and a window means it did not.
+  - type: textarea
+    id: command
+    attributes:
+      label: The command
+      description: Exactly what you ran, from which folder.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What it printed
+      description: The last lines are enough unless it is short. Take out anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `doctor`
+      description: Paste `node skills/unslop-godot/scripts/unslop.mjs doctor --no-color`.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, Node version, Godot version (the `version` command prints the last).
+      placeholder: macOS 15, Node 22.4, Godot 4.3
+    validations:
+      required: true
+  - type: checkboxes
+    id: engine
+    attributes:
+      label: Did the engine crash?
+      description: Do not run the command again if it did. A crashed Godot can make the next start show a dialog on macOS.
+      options:
+        - label: Godot itself crashed (a crash report, "unexpectedly quit", or a signal in the output).
+        - label: A window opened.

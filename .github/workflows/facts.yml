@@ -1,0 +1,59 @@
+name: facts
+
+# The facts are made from the engine's own source by tools/. This rebuilds them as if a new
+# stable tag had just appeared and fails when one committed file differs from what the tools
+# make. It runs when a tool or a fact changes, and once a week to catch a change on the
+# engine's side (a tag that was moved, a source file that was renamed).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/**'
+      - 'skills/unslop-godot/facts/**'
+      - 'skills/unslop-godot/references/version-cheatsheet.md'
+      - '.github/workflows/facts.yml'
+  pull_request:
+    paths:
+      - 'tools/**'
+      - 'skills/unslop-godot/facts/**'
+      - 'skills/unslop-godot/references/version-cheatsheet.md'
+      - '.github/workflows/facts.yml'
+  schedule:
+    - cron: '41 5 * * 3'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Pretend this tag is new (it has to be in tools/data/stable-tags.json)
+        required: false
+        default: 4.5.2-stable
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    name: rebuild the facts from the engine's source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Cache the engine source
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unslop-godot/godot-src
+          key: godot-src-${{ hashFiles('tools/data/stable-tags.json') }}
+          restore-keys: godot-src-
+      - name: Pretend a tag is new, rebuild, and compare every file with the committed one
+        env:
+          TAG: ${{ inputs.tag || '4.5.2-stable' }}
+        run: node tools/watch.mjs simulate "$TAG"
