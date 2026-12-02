@@ -2,13 +2,14 @@
 // or leave anything behind. These tests run `runGodot` against a stand-in program, never the engine.
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
-import { lib } from './helpers.mjs';
+import { CLI, lib } from './helpers.mjs';
 
 const { SAFE_FLAGS, findGodotBinaries, isolatedEnv, resetEngineHealth, runGodot } = await lib('engine/oracle.mjs');
 
@@ -160,6 +161,81 @@ test('a file that is not an engine is reported, not dropped without a word', { s
   assert.ok(!found.some((b) => b.path === bin));
   assert.deepEqual(skipped.filter(([p]) => p === bin).map(([, why]) => why), ['--version exited with 3']);
 });
+
+// The tool itself is stopped while the engine runs, the way a person ends it with Ctrl-C or a closed
+// terminal. The engine must go with it, and neither a copy of the project nor an override.cfg may stay.
+// The stand-in hangs in the checking run, after it has written its pid and said whether its folder
+// held an override.cfg (it does: `--strict` puts one into the copy).
+const treeOf = (root) => {
+  const out = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const abs = join(dir, name);
+      if (statSync(abs).isDirectory()) walk(abs);
+      else out.push(`${relative(root, abs)}:${createHash('sha1').update(readFileSync(abs)).digest('hex')}`);
+    }
+  };
+  walk(root);
+  return out;
+};
+
+const alive = (pid) => {
+  try { process.kill(pid, 0); return true; } catch { return false; }
+};
+
+const until = async (what, ms, ok) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (ok()) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  assert.fail(`timed out waiting for ${what}`);
+};
+
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+  test(`a check stopped with ${signal} leaves no engine, no copy of the project and no override.cfg`, { skip: !posix }, async () => {
+    const root = mkdtempSync(join(tmpdir(), 'unslop-kill-'));
+    dirs.push(root);
+    const project = join(root, 'game');
+    const scratch = join(root, 'tmp');
+    const marks = join(root, 'marks');
+    for (const d of [project, scratch, marks]) mkdirSync(d);
+    writeFileSync(join(project, 'project.godot'), 'config_version=5\n\n[application]\nconfig/name="kill"\nconfig/features=PackedStringArray("4.2")\n');
+    writeFileSync(join(project, 'a.gd'), 'extends Node\n');
+    const { bin } = standIn(`case "$*" in
+  *--version*) echo "4.2.2.stable.official.abc123"; exit 0;;
+  *--import*) exit 0;;
+esac
+[ -f override.cfg ] && echo yes > "${marks}/saw-override"
+sleep 60 &
+echo $! > "${marks}/grandchild.pid"
+echo $$ > "${marks}/engine.pid"
+wait`);
+    const before = treeOf(project);
+    const tool = spawn(process.execPath, [CLI, 'check', project, '--strict', '--binary', bin], {
+      env: { ...process.env, TMPDIR: scratch, UNSLOP_NO_STATE: '1' },
+      stdio: 'ignore',
+    });
+    const gone = new Promise((resolve) => tool.on('exit', (code, sig) => resolve({ code, sig })));
+    let pids = [];
+    try {
+      await until('the engine to start', 30_000, () => existsSync(join(marks, 'engine.pid')) && existsSync(join(marks, 'grandchild.pid')));
+      pids = ['engine', 'grandchild'].map((n) => Number(readFileSync(join(marks, `${n}.pid`), 'utf8')));
+      assert.ok(existsSync(join(marks, 'saw-override')), 'the engine ran in a folder with an override.cfg, so this test can fail');
+      tool.kill(signal);
+      const ended = await Promise.race([gone, new Promise((r) => setTimeout(() => r(null), 10_000))]);
+      assert.ok(ended, `the tool is still running ten seconds after ${signal}`);
+      assert.equal(ended.sig, signal, 'the tool ends by the signal it was sent');
+      await until('the engine and what it started to be gone', 5000, () => pids.every((p) => !alive(p)));
+    } finally {
+      if (tool.exitCode === null && tool.signalCode === null) tool.kill('SIGKILL');
+      for (const p of pids) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
+    }
+    assert.deepEqual(readdirSync(scratch), [], 'no copy of the project and no temporary home is left in the temp folder');
+    assert.deepEqual(treeOf(project), before, 'the project is byte for byte what it was, with no override.cfg');
+    assert.equal(existsSync(join(project, 'override.cfg')), false);
+  });
+}
 
 // The lesson of the "Godot quit unexpectedly" loop, kept in structure: an engine is started by
 // runGodot or by the version lookup next to it, so every start has the safe flags, a home of

@@ -108,15 +108,32 @@ export function pickGodot(binaries, want) {
 
 const SKIP = new Set(['.git', '.godot', '.import', '.mono', 'node_modules']);
 
-/** A throw-away copy of the project, without caches. */
+// The folders this process made for engine runs: the copy of a project (with its override.cfg) and
+// the home of each run. A run removes its own when it ends; the reaper below removes the rest when
+// the tool is stopped first, so a Ctrl-C does not leave a copy of somebody's project in the temp folder.
+const TEMP = new Set();
+
+function tempDir(prefix) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  TEMP.add(dir);
+  installReaper();
+  return dir;
+}
+
+function dropTemp(dir) {
+  TEMP.delete(dir);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+/** A throw-away copy of the project, without caches. `release()` hands the folder to a person to look at. */
 export function makeSandbox(root) {
-  const dir = mkdtempSync(join(tmpdir(), 'unslop-godot-'));
+  const dir = tempDir('unslop-godot-');
   const dest = join(dir, 'project');
   cpSync(root, dest, {
     recursive: true,
     filter: (src) => !SKIP.has(basename(src)),
   });
-  return { dir, root: dest, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, root: dest, cleanup: () => dropTemp(dir), release: () => TEMP.delete(dir) };
 }
 
 /**
@@ -175,11 +192,17 @@ function signalTree(child, signal) {
   }
 }
 
-/** An engine process must never outlive the tool that started it. */
+/** An engine process must never outlive the tool that started it, and neither may the folders it ran in. */
 function installReaper() {
   if (reaperInstalled) return;
   reaperInstalled = true;
-  const reap = () => { for (const child of LIVE) signalTree(child, 'SIGKILL'); };
+  const reap = () => {
+    for (const child of LIVE) signalTree(child, 'SIGKILL');
+    for (const dir of TEMP) {
+      try { rmSync(dir, { recursive: true, force: true }); } catch { /* the temp folder is the system's to clean */ }
+    }
+    TEMP.clear();
+  };
   process.on('exit', reap);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.once(sig, () => { reap(); process.kill(process.pid, sig); });
@@ -198,7 +221,7 @@ export function runGodot(bin, args, { cwd, timeoutMs = 120_000, env, isolate = t
       return;
     }
     installReaper();
-    const home = isolate ? mkdtempSync(join(tmpdir(), 'unslop-home-')) : null;
+    const home = isolate ? tempDir('unslop-home-') : null;
     const childEnv = { ...process.env, ...(home ? isolatedEnv(home) : {}), ...env };
     const child = spawn(bin, [...SAFE_FLAGS, ...args], { cwd, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
     LIVE.add(child);
@@ -220,7 +243,7 @@ export function runGodot(bin, args, { cwd, timeoutMs = 120_000, env, isolate = t
       LIVE.delete(child);
       child.stdout.destroy();
       child.stderr.destroy();
-      if (home) rmSync(home, { recursive: true, force: true });
+      if (home) dropTemp(home);
       const crashed = !failure && (CRASH_RE.test(out) || (!!signal && !timedOut));
       if (crashed) health.crashes++;
       resolve({ code, signal, out: failure ?? out, timedOut, crashed, refused: false });
@@ -241,9 +264,9 @@ export function runGodot(bin, args, { cwd, timeoutMs = 120_000, env, isolate = t
 
 /** An empty project in a temp folder, for probes that need an engine but not the user's code. */
 export function makeEmptyProject(name = 'probe') {
-  const dir = mkdtempSync(join(tmpdir(), 'unslop-godot-empty-'));
+  const dir = tempDir('unslop-godot-empty-');
   writeFileSync(join(dir, 'project.godot'), `config_version=5\n\n[application]\nconfig/name="${name}"\n`);
-  return { root: dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return { root: dir, cleanup: () => dropTemp(dir) };
 }
 
 const ERROR_RE = /SCRIPT ERROR: ([^\n]*?)\n\s+at: GDScript::reload \((res:\/\/[^:)]+):(\d+)\)/g;
@@ -379,6 +402,7 @@ export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000
       sandbox: keep ? sandbox.root : null,
     };
   } finally {
-    if (!keep) sandbox.cleanup();
+    if (keep) sandbox.release();
+    else sandbox.cleanup();
   }
 }
