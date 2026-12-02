@@ -265,10 +265,11 @@ function noiseReason(message, autoloads) {
 
 // What the engine prints about itself while it shuts down or when the machine has no graphics:
 // it says nothing about the project.
-const HOST_NOISE = /resources still in use at exit|ObjectDB instances were leaked|leaked at exit|RID allocations of type|\bVulkan\b|\bOpenGL\b|audio driver|\bOpenXR\b/i;
+export const HOST_NOISE = /resources still in use at exit|ObjectDB instances were leaked|leaked at exit|RID allocations of type|\bVulkan\b|\bOpenGL\b|audio driver|\bOpenXR\b/i;
 
 // Printed after a script fails to load, and always about an error that is reported on its own.
-const CONSEQUENCE = /^Failed to load script ".*" with error "(?:Parse error|Compilation failed)"|^Failed loading resource: res:\/\/\S+\.gd\b/;
+// Group 1 or 2 is the script the line is about.
+const CONSEQUENCE = /^Failed to load script "res:\/\/([^"]+)" with error "(?:Parse error|Compilation failed)"|^Failed loading resource: res:\/\/(\S+\.gd)\b/;
 
 /**
  * Messages the engine prints for a file that are not script errors: a scene that names a file
@@ -288,7 +289,8 @@ function genericProblems(body, scriptErrorFiles) {
     if (!m || !file) continue;
     const message = m[2].trim();
     if (HOST_NOISE.test(message)) continue;
-    if (CONSEQUENCE.test(message) && scriptErrorFiles.has(file)) continue;
+    const consequence = CONSEQUENCE.exec(message);
+    if (consequence && (scriptErrorFiles.has(file) || scriptErrorFiles.has(consequence[1] ?? consequence[2]))) continue;
     const at = /^\s+at: (.*)$/.exec(lines[i + 1] ?? '');
     problems.push({ file, level: m[1] === 'ERROR' ? 'error' : 'warning', message, where: at ? at[1].trim() : null });
   }
@@ -328,7 +330,8 @@ export function parseOracleOutput(raw, { autoloads = new Set() } = {}) {
   const unloaded = [...out.matchAll(/@@UNSLOP_UNLOADED@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
   const unbuilt = [...out.matchAll(/@@UNSLOP_UNBUILT@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
   const checked = [...out.matchAll(/@@UNSLOP_FILE@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
-  const problems = genericProblems(body, new Set(errors.map((e) => e.file)));
+  // a script whose only error was set aside (an autoload name) fails to load all the same, and that is not news either
+  const problems = genericProblems(body, new Set([...errors, ...suppressed].map((e) => e.file)));
   return { errors, warnings, problems, suppressed, unloaded, unbuilt, checked, finished };
 }
 

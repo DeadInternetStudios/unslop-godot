@@ -39,3 +39,30 @@ test('an autoload name the check cannot know is set aside with its reason', () =
   assert.equal(r.errors.length, 0);
   assert.match(r.suppressed[0].reason, /Game is an autoload/);
 });
+
+test('a script that fails to load only because it names an autoload adds no failure line of its own', () => {
+  const out = [
+    '@@UNSLOP_FILE@@ res://c.gd',
+    'SCRIPT ERROR: Parse Error: Identifier "Game" not declared in the current scope.',
+    '          at: GDScript::reload (res://c.gd:4)',
+    'ERROR: Failed to load script "res://c.gd" with error "Compilation failed".',
+    '   at: load (modules/gdscript/gdscript_resource_format.cpp:46)',
+    '@@UNSLOP_UNLOADED@@ res://c.gd',
+    '@@UNSLOP_FILE@@ res://d.gd',
+    'ERROR: Failed to load script "res://c.gd" with error "Compilation failed".',
+    '   at: load (modules/gdscript/gdscript_resource_format.cpp:46)',
+    '@@UNSLOP_DONE@@',
+    '',
+  ].join('\n');
+  const r = parseOracleOutput(out, { autoloads: new Set(['Game']) });
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.suppressed.length, 1);
+  assert.deepEqual(r.problems, [], 'neither the line under c.gd nor the one that came out under d.gd');
+});
+
+test('a failed load with no error behind it is still reported', () => {
+  const out = '@@UNSLOP_FILE@@ res://e.gd\nERROR: Failed to load script "res://e.gd" with error "Compilation failed".\n   at: load (modules/gdscript/gdscript_resource_format.cpp:46)\n@@UNSLOP_DONE@@\n';
+  const r = parseOracleOutput(out, { autoloads: new Set(['Game']) });
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0].message, /Failed to load script "res:\/\/e\.gd"/);
+});
