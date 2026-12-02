@@ -32,7 +32,7 @@ function changedScope(project, args, scope) {
 }
 
 export async function scan(argv, { preview = false } = {}) {
-  const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color', 'all', 'changed'], multi: ['only', 'rules', 'skip', 'files'] });
+  const args = parseArgs(argv, { flags: ['json', 'verbose', 'short', 'preview', 'no_color', 'color', 'all', 'changed'], multi: ['only', 'rules', 'skip', 'files'], known: ['godot', 'project', 'min_confidence', 'fail_on'] });
   const { project, ctx, scope } = openFromArgs(args, { loose: true });
   const minConfidence = choice(args, 'min_confidence', CONFIDENCE);
   const failOn = choice(args, 'fail_on', FAIL_ON, project.userConfig?.failOn ?? 'error');

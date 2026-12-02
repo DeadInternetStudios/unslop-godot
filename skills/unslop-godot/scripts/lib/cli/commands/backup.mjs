@@ -12,7 +12,7 @@ function root(args) {
 }
 
 export async function backup(argv) {
-  const args = parseArgs(argv, { flags: [] });
+  const args = parseArgs(argv, { flags: [], known: ['project'] });
   const dir = root(args);
   const made = createBackup(dir);
   io.out(`Saved ${pluralize(made.count, 'file')} to .unslop/backups/${made.stamp}/\nPut them back with: ${invocation()} restore ${made.stamp}\n`);
@@ -20,7 +20,7 @@ export async function backup(argv) {
 }
 
 export async function restore(argv) {
-  const args = parseArgs(argv, { flags: ['list'] });
+  const args = parseArgs(argv, { flags: ['list'], known: ['project'] });
   const positional = args._.filter((a) => /^\d{4}-/.test(a));
   const dir = root({ _: args._.filter((a) => !/^\d{4}-/.test(a)) });
   if (args.opts.list) {

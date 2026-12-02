@@ -4,9 +4,34 @@
 // Every command takes these, so a model that adds `--no-color` to any of them is not refused.
 const EVERYWHERE = ['no_color', 'color'];
 
+/** The nearest option the command has, when the typo is a letter or two off. */
+function nearest(key, options) {
+  const distance = (a, b) => {
+    const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let diagonal = row[0];
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const above = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diagonal = above;
+      }
+    }
+    return row[b.length];
+  };
+  const best = [...options].map((o) => ({ o, d: distance(key, o) })).sort((x, y) => x.d - y.d)[0];
+  return best && best.d <= 2 ? best.o : null;
+}
+
+function unknownOption(key, options) {
+  const dashed = (k) => `--${k.replace(/_/g, '-')}`;
+  const guess = nearest(key, options);
+  return `unknown option ${dashed(key)}${guess ? `. Did you mean ${dashed(guess)}?` : ''}`;
+}
+
 export function parseArgs(argv, spec = {}) {
   const flags = new Set([...(spec.flags ?? []), ...EVERYWHERE]);
-  const known = spec.known ? [...spec.known, ...EVERYWHERE] : null;
+  const known = spec.known ? [...spec.known, ...(spec.multi ?? []), ...EVERYWHERE] : null;
   const multi = new Set(spec.multi ?? []);
   const short = spec.short ?? {};
   const out = { _: [], opts: {} };
@@ -20,15 +45,15 @@ export function parseArgs(argv, spec = {}) {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const key = (eq === -1 ? arg.slice(2) : arg.slice(2, eq)).replace(/-/g, '_');
-      if (eq !== -1) { set(key, arg.slice(eq + 1)); continue; }
+      const refuseUnknown = () => { if (known && !known.includes(key) && !flags.has(key)) throw new Error(unknownOption(key, new Set([...known, ...flags]))); };
+      if (eq !== -1) { refuseUnknown(); set(key, arg.slice(eq + 1)); continue; }
       if (flags.has(key)) { out.opts[key] = true; continue; }
+      refuseUnknown();
       const next = argv[i + 1];
       if (next === undefined || (next.startsWith('--') && next.length > 2)) {
-        if (known && !known.includes(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
         out.opts[key] = true;
         continue;
       }
-      if (known && !known.includes(key) && !flags.has(key)) throw new Error(`unknown option --${key.replace(/_/g, '-')}`);
       set(key, next);
       i++;
       continue;
