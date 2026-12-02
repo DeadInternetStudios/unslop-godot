@@ -16,3 +16,9 @@ func _on_area_2d_body_entered(body):
 
 func _on_area_2d_area_exited(area):
 	area.monitoring = false  #~ R001
+
+func _on_body_entered(body):
+	$CollisionShape2D.disabled = true  #~ R001
+
+func _on_body_shape_exited(body_rid, body, body_shape_index, local_shape_index):
+	monitoring = false  #~ R001

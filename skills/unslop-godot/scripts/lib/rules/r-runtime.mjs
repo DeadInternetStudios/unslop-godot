@@ -11,7 +11,7 @@ const PHYSICS_SIGNALS = new Set([
   'body_entered', 'body_exited', 'area_entered', 'area_exited',
   'body_shape_entered', 'body_shape_exited', 'area_shape_entered', 'area_shape_exited',
 ]);
-const HANDLER_NAME = /^_on_.*_(?:body|area)(?:_shape)?_(?:entered|exited)$/;
+const HANDLER_NAME = /^_on_(?:.*_)?(?:body|area)(?:_shape)?_(?:entered|exited)$/;
 const STATE_PROPS = new Set(['monitoring', 'monitorable']);
 const SHAPE_TYPES = ['CollisionShape2D', 'CollisionShape3D', 'CollisionPolygon2D', 'CollisionPolygon3D'];
 

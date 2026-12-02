@@ -18,3 +18,9 @@ func _on_area_2d_body_entered(body):
 func disable_all():
 	monitoring = false
 	shape.disabled = true
+
+func _on_body_entered(body):
+	$CollisionShape2D.set_deferred("disabled", true)
+
+func _on_online_body_count_changed():
+	monitoring = false

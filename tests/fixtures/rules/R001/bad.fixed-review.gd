@@ -16,3 +16,9 @@ func _on_area_2d_body_entered(body):
 
 func _on_area_2d_area_exited(area):
 	area.set_deferred("monitoring", false)
+
+func _on_body_entered(body):
+	$CollisionShape2D.set_deferred("disabled", true)
+
+func _on_body_shape_exited(body_rid, body, body_shape_index, local_shape_index):
+	set_deferred("monitoring", false)
