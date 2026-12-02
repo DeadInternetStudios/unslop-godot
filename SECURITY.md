@@ -15,7 +15,7 @@ Say which command you ran, what you expected and what happened. A project folder
 | `fix` | the same | the files it fixes, `.unslop/state.json`, and `.unslop/backups/` | `git`, to see whether the tree is clean |
 | `backup`, `restore` | the files a fix may change, or a backup | `.unslop/backups/`, or the files put back | nothing |
 | `check`, `probe` | a copy of the project | a temporary copy, deleted afterwards, and `.unslop/state.json` | one Godot engine, headless, on the copy |
-| `version`, `doctor` | the folders where Godot is usually kept | nothing | each Godot binary it finds, once, with `--version`, and `doctor` also asks `git` |
+| `version`, `doctor` | the folders where people usually keep Godot | nothing | each Godot binary it finds, once, with `--version`, and `doctor` also asks `git` |
 | `init` | the project's settings and agent files | `.unslop.toml`, and for the agents you pick their settings, hooks and a copy of the skill, in the project or the git repository around it | nothing |
 | `hook` | what the host sends on standard input | a small file in the host's plugin data folder, or the temp folder | nothing |
 | `mcp` | what the host sends on standard input | what the commands above write | what the commands above start |
