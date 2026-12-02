@@ -1,0 +1,103 @@
+// The README is a promise: every command in it is a command, takes the flags it shows, and the
+// output it prints is what the tool prints. These tests read the README and hold it to that.
+// Commands that start an engine (`check`, `probe`, `version`, `doctor`) are checked against
+// the help text only; the engine tests run them for real.
+
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { ROOT, runCli } from './helpers.mjs';
+
+const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+const BARE = 'node skills/unslop-godot/scripts/unslop.mjs';
+
+const blocks = [...readme.matchAll(/```(\w*)\n([\s\S]*?)```/g)].map((m) => ({ lang: m[1], text: m[2] }));
+const prose = readme.replace(/```[\s\S]*?```/g, '');
+
+/** The text after the command name: `scan examples/slop-arena --short`, or null for any other line. */
+function unslopCommand(text) {
+  const t = text.trim();
+  if (t.startsWith(`${BARE} `)) return t.slice(BARE.length + 1);
+  if (t.startsWith('unslop ')) return t.slice('unslop '.length);
+  return null;
+}
+
+const fromBlocks = blocks.filter((b) => b.lang === 'sh').flatMap((b) => b.text.split('\n')).map(unslopCommand).filter(Boolean);
+const fromProse = [...prose.matchAll(/`([^`\n]+)`/g)].map((m) => unslopCommand(m[1])).filter(Boolean);
+const commands = [...new Set([...fromBlocks, ...fromProse])].map((line) => line.split(/\s+/));
+
+const help = (await runCli(['--help'])).out;
+const known = new Set([...help.matchAll(/^  ([a-z]+)\b/gm)].map((m) => m[1]));
+const flags = new Set(help.match(/--[a-z][a-z-]*/g));
+
+test('the README has commands to hold it to', () => {
+  assert.ok(fromBlocks.length >= 3, `${fromBlocks.length} commands in code blocks`);
+  assert.ok(commands.length >= 10, `${commands.length} commands in all`);
+});
+
+test('every command in the README is a command, and every flag it shows is one the help lists', () => {
+  for (const args of commands) {
+    assert.ok(known.has(args[0]), `\`unslop ${args.join(' ')}\`: ${args[0]} is not in --help`);
+    for (const flag of args.filter((a) => a.startsWith('--'))) assert.ok(flags.has(flag), `\`unslop ${args.join(' ')}\`: ${flag} is not in --help`);
+  }
+});
+
+const RUNS_FREE = new Set(['scan', 'fix', 'explain', 'lookup', 'rules', 'facts', 'init']);
+
+test('the commands that need no engine run, on the demo or in a small project, and do not fail', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-readme-'));
+  try {
+    mkdirSync(join(dir, '.claude'));
+    mkdirSync(join(dir, '.cursor'));
+    writeFileSync(join(dir, 'project.godot'), 'config_version=5\n\n[application]\n\nconfig/name="readme"\nconfig/features=PackedStringArray("4.3")\n');
+    let ran = 0;
+    for (const args of commands.filter((a) => RUNS_FREE.has(a[0]))) {
+      if (args[0] === 'fix' || args[0] === 'init') assert.ok(args.includes('--dry-run'), `\`unslop ${args.join(' ')}\` writes: the README must show it with --dry-run`);
+      const inRepo = args.some((a) => !a.startsWith('--') && existsSync(join(ROOT, a)));
+      const r = await runCli(args, { cwd: inRepo ? ROOT : dir });
+      assert.ok(r.code === 0 || (r.code === 1 && args[0] === 'scan'), `\`unslop ${args.join(' ')}\` exited ${r.code}: ${r.err}${r.out.slice(0, 300)}`);
+      ran++;
+    }
+    assert.ok(ran >= 5, `${ran} commands ran`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** The lines of the first output block that holds `needle`. */
+function outputBlock(needle) {
+  const block = blocks.find((b) => b.lang === '' && b.text.includes(needle));
+  assert.ok(block, `no output block with ${needle}`);
+  return block.text.split('\n').filter(Boolean);
+}
+
+test('the scan lines the README shows are lines of the real scan', async () => {
+  const real = (await runCli(['scan', 'examples/slop-arena', '--short', '--no-color'], { cwd: ROOT })).out.split('\n');
+  const shown = outputBlock('KinematicBody2D');
+  assert.equal(shown.length, 5);
+  for (const line of shown) assert.ok(real.includes(line), `not in the scan output: ${line}`);
+});
+
+test('the init output the README shows is what init says in a project with .claude and .cursor', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-readme-init-'));
+  try {
+    mkdirSync(join(dir, '.claude'));
+    mkdirSync(join(dir, '.cursor'));
+    writeFileSync(join(dir, 'project.godot'), 'config_version=5\n\n[application]\n\nconfig/name="readme"\nconfig/features=PackedStringArray("4.3")\n');
+    const real = (await runCli(['init', '--copy', '--mcp', '--dry-run', '--no-color'], { cwd: dir })).out.split('\n');
+    const shown = outputBlock('would create  .unslop.toml');
+    assert.equal(shown.length, 8);
+    for (const line of shown) assert.ok(real.includes(line), `not in the init output: ${line}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the number of planted mistakes the README gives is the demo\'s', async () => {
+  const claimed = Number(/with (\d+) planted mistakes/.exec(readme)?.[1]);
+  assert.ok(claimed > 0, 'the README says how many mistakes the demo has');
+  const found = JSON.parse((await runCli(['scan', 'examples/slop-arena', '--json'], { cwd: ROOT })).out);
+  assert.equal((found.findings ?? found).length, claimed);
+});

@@ -1,0 +1,156 @@
+# unslop-godot
+
+Finds and fixes the mistakes AI assistants make in Godot code. It checks each claim against the Godot version your project uses, and it can ask a real Godot to confirm.
+
+It repairs code. It does not write new features.
+
+More and more people build Godot games by asking an AI to write the code, with little Godot knowledge of their own. The assistant mixes Godot 3 with Godot 4 and makes up methods. It adds a `* delta` the engine already applied. It connects a signal to a function that is not there. The game breaks in ways the person cannot read.
+
+This tool reads the project for them. It says what is wrong, why it breaks and what to write instead.
+
+It is a skill that an AI agent loads, a command line that anyone can run, and an MCP server. It needs Node 20 or newer and nothing else. A Godot program is optional.
+
+## Try it
+
+```sh
+git clone <this repository>
+cd unslop-godot
+node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena --short
+```
+
+`examples/slop-arena` is a small game with 64 planted mistakes, written in the shapes AI assistants give them. The scan prints a line for each. These are five of them:
+
+```
+scripts/spider.gd:1:9: error V001 `KinematicBody2D` is the Godot 3 name; Godot 4 calls it `CharacterBody2D` (extends).
+scripts/hud.gd:16:14: error V003 `add_color_override` is the Godot 3 name; Godot 4 calls it `add_theme_color_override`.
+scripts/main.gd:25:8: error A003 An f-string is Python. GDScript formats with `%`: `"score: %d" % score`, or `"{x}".format({"x": x})`.
+scripts/bat.gd:18:3: warning D001 `position.x` changes by a fixed amount every frame, so it runs faster at higher frame rates.
+scripts/bullet.gd:22:20: error R001 `disabled` is changed inside `_on_body_entered`, which runs while physics is flushing queries. Godot rejects the change.
+```
+
+Leave out `--short` and each finding comes with its fix and the reason. The scan reads files and starts nothing. To see what the safe fixes would change:
+
+```sh
+node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
+```
+
+[`examples/slop-arena`](examples/slop-arena/README.md) walks through the whole demo, with the output of a real Godot next to it.
+
+In the rest of this file, `unslop` means `node skills/unslop-godot/scripts/unslop.mjs`. From another folder, use the full path to that file.
+
+## Use it with an agent
+
+`skills/unslop-godot/` is the skill: `SKILL.md`, the scripts, the facts and the reference pages. An agent that reads skills loads it when you ask it to check, review or fix Godot code. It also loads it when an error such as "Identifier not declared in the current scope" shows up. This repository is also a Claude Code and Cursor plugin: `.claude-plugin/` and `.cursor-plugin/` hold the manifests.
+
+To set a project up, run `init` in the project folder. In a project that has `.claude/` and `.cursor/` folders, this is what it would do:
+
+```sh
+unslop init --copy --mcp --dry-run
+```
+
+```
+would create  .unslop.toml  every setting is commented out except the hook
+would create  .agents/skills/unslop-godot  the skill, version 0.1.0
+would create  .claude/skills/unslop-godot  a link to .agents/skills/unslop-godot
+would create  .claude/settings.json  SessionStart and PostToolUse hooks
+would create  .cursor/hooks.json  sessionStart and postToolUse hooks
+would create  .cursor/rules/unslop-godot.mdc  a rule for Cursor, read when a Godot file is in play
+would create  .mcp.json  the server that starts with "mcp"
+would create  .cursor/mcp.json  the server that starts with "mcp"
+```
+
+Take off `--dry-run` to write them. `--claude`, `--cursor` and `--codex` set up an agent whose folder is not there yet. The hooks tell the agent, right after it edits a file, about the mistakes the scan is sure of. `--copy` puts the skill inside the project, so everyone who clones the project has the same one. `--mcp` adds the server for a host that has no shell. `init` never overwrites a file it cannot read, and a second run changes nothing.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `scan` | Checks the project and lists what is wrong. Exit code 1 means errors. |
+| `fix` | Applies the safe fixes, or shows them as a diff with `--dry-run`. |
+| `check` | Has a real Godot load every script and scene, on a copy, and says what it printed. |
+| `probe` | Plays a scene at two frame rates and two physics rates, on a copy, and says what moves differently. |
+| `report` | The fixes it made, what needs a person, and how it checked. |
+| `lookup` | Does this class, method, property or annotation exist, and since which version? |
+| `explain` | Why a rule exists, with an example and its fix. |
+| `rules`, `facts`, `version`, `doctor` | The rule list, the Godot versions the facts cover, the project's version and the engines found, and a check that the tool is ready. |
+| `backup`, `restore` | Copy the files a fix may change, and put them back. |
+| `init`, `hook`, `mcp` | Set a project up for an agent, answer an agent hook, and serve all of this over MCP. |
+
+## What it checks
+
+60 rules in 15 families scan your code, scenes, resources and shaders.
+
+| Family | What it finds | Example |
+|---|---|---|
+| V | Godot 3 names and syntax in a Godot 4 project, and names newer than your version | `export var`, `rect_min_size`, `AudioStreamPlayer.volume_linear` in a 4.2 project |
+| A | Names that exist in no version, and code from other languages | `QueueFree()`, `Debug.Log`, an f-string |
+| D | Speed that depends on the frame rate | `position.x += 2`, `lerp(a, b, 0.1)` in `_process` |
+| T | Typing and script structure | `:=` on a value with no type, a node looked up before the scene tree has it |
+| R | References to things that are missing | node paths, input actions, signal handlers, files |
+| F, P | Scene structure and project settings | a scene whose parent path points at nothing, a main scene that does not exist |
+| I, U | Input and clicks | a transparent full-screen control that takes every click |
+| G, K, L, N, S, Y | Audio, shared resources, node lifetime, navigation, structure and physics | sounds that cut each other off, a removed child nobody frees |
+
+[`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 222 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
+
+Names, signatures and the version a name appeared in come from the Godot source: 26 versions, 4.0 to 4.7.2 (`unslop facts`). A project that names a newer Godot than that gets advice that says so, and the engine check tells more. `unslop lookup move_and_slide` answers for the project's version. An agent should ask it, not trust its memory.
+
+## Fixing
+
+Fixes come in three tiers. `auto` is mechanical and keeps behavior, like `KinematicBody2D` to `CharacterBody2D`, and `fix` applies it. `review` changes behavior (a `delta`, a `set_deferred`), and `--tier review` applies it on request. `manual` needs a person to decide, and nothing applies it.
+
+- `fix` refuses to write when git has uncommitted changes and no backup exists. `--backup` copies the files first and prints the undo command, and `restore` puts them back.
+- It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`.
+- It checks the result. When a fix makes a file worse, the tool puts the file back and says so.
+
+## The engine check
+
+With a Godot binary on the machine, `unslop check` has the real engine load every script and scene. It finds the binary the way `unslop version` shows: `--binary`, the variables `UNSLOP_GODOT`, `GODOT_BIN`, `GODOT` and `GODOT4`, `godot` on the path, and the usual install folders.
+
+- It works on a copy of the project in a temporary folder. No engine ever opens your folder.
+- It starts Godot headless, with audio and OpenXR off, a time limit and a home folder of its own, which it deletes afterwards. Your editor settings stay as they are.
+- If a run crashes, no more engine runs start. On macOS a crashed launch makes the next launch of any Godot show a "quit unexpectedly" dialog, so the tool never retries.
+
+`unslop probe` plays the main scene four times for three seconds of game time. Two runs use 30 and 144 frames per second, and two use 30 and 120 physics ticks per second. It lists every node that ended up somewhere else, and the rule that likely explains it.
+
+## In CI
+
+```yaml
+jobs:
+  unslop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: <owner>/unslop-godot@<tag>
+        with:
+          path: .
+          fail-on: error
+```
+
+The action puts an annotation on each error and fails the job when there is one. `fail-on` takes `error`, `warning`, `advisory` or `never`. [`action.yml`](action.yml) lists the other inputs and the outputs.
+
+## What it cannot do
+
+These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`docs/phase0.md`](docs/phase0.md) has what the engine does.
+
+- **Wrong findings.** On the official demo projects, three branches, every one of 66 errors and warnings was checked against the code and none was wrong. On 14 real projects, 56 of 57 errors and warnings were right. The wrong one has a fix and a test now. Rules that raised no error or warning there have no test on real code.
+- **Missed mistakes.** Against a 4.7.2 engine on the 132 projects of the official demo repository, the engine printed 133 errors and the scanner reported 12 of them. Every other one came from the sparse copy the comparison used (missing pictures and sounds, autoloads that script mode does not start, a plugin class). It does not say how many mistakes neither side sees.
+- **What it cannot read.** It does not read C#. It cannot see nodes made while the game runs, or names built in strings. A class that comes from a plugin whose folder is not in the project gets advice that names the plugin, not an error.
+- **Godot 3 projects.** It lists the Godot 3 names and does not port the project. There is no engine check for Godot 3.
+- **Platforms.** macOS is the only platform it has run on. The workflows cover Linux and macOS, and Windows is an experimental row that has not run.
+- **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.
+- **Weak models.** Nothing here measures how often a weak model makes each mistake. Hand-written mistakes make up the demo.
+
+`unslop scan` writes `.unslop/state.json` into the project it scans, which is how `report` knows what was there before. `UNSLOP_NO_STATE=1` stops it.
+
+## Develop
+
+```sh
+npm test
+```
+
+There is nothing to install. The suite runs about 1,270 tests in a few minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
