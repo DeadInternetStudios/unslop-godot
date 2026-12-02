@@ -57,6 +57,16 @@ test('the refusal names the option that is a letter or two away', async () => {
   assert.doesNotMatch(far.message, /Did you mean/, 'a guess that is nowhere near is not offered');
 });
 
+test('a name for the Godot version that is not an option is answered with --godot', async () => {
+  for (const [command, typo] of [['lookup', '--version'], ['scan', '--godot-version'], ['check', '--target'], ['scan', '--engine'], ['lookup', '--target-version']]) {
+    const r = await run([command, ...(command === 'lookup' ? ['Node.queue_free'] : []), typo, '4.2']);
+    assert.match(r.message, new RegExp(`^unknown option ${typo}\\. Did you mean --godot\\? It sets the Godot version to answer for`), `${command} ${typo}: ${r.message}`);
+    assert.equal(r.code, 2);
+  }
+  const no = await run(['backup', '--version', '4.2']);
+  assert.doesNotMatch(no.message, /--godot/, 'a command that has no --godot does not point at it');
+});
+
 test('the refusal holds for --option=value and for an option left at the end', async () => {
   assert.match((await run(['scan', '--jsonn=1'])).message, /unknown option --jsonn\. Did you mean --json\?/);
   assert.match((await run(['fix', '--dry-run', '--tir'])).message, /unknown option --tir\. Did you mean --tier\?/);

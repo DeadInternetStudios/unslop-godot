@@ -23,8 +23,13 @@ function nearest(key, options) {
   return best && best.d <= 2 ? best.o : null;
 }
 
+// Names a person or a model reaches for when the option is --godot. They are refused like any other
+// unknown option, but the refusal says which one to use (`--version` alone prints the tool's own version).
+const MEANT_GODOT = new Set(['version', 'godot_version', 'target', 'target_version', 'engine', 'engine_version']);
+
 function unknownOption(key, options) {
   const dashed = (k) => `--${k.replace(/_/g, '-')}`;
+  if (MEANT_GODOT.has(key) && new Set(options).has('godot')) return `unknown option ${dashed(key)}. Did you mean --godot? It sets the Godot version to answer for, for example --godot 4.3.`;
   const guess = nearest(key, options);
   return `unknown option ${dashed(key)}${guess ? `. Did you mean ${dashed(guess)}?` : ''}`;
 }

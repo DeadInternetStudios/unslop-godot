@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
-import { ROOT, runCli } from './helpers.mjs';
+import { ROOT, runCli, withState } from './helpers.mjs';
 
 const DEMO = join(ROOT, 'examples', 'slop-arena');
 const expected = JSON.parse(readFileSync(join(DEMO, 'expected.json'), 'utf8'));
@@ -147,6 +147,20 @@ test('a second run of the fix changes nothing', async () => {
   assert.equal(doc.applied.length, 0);
   assert.equal(doc.passes, 0);
   assert.deepEqual(snapshot(dir), before);
+});
+
+test('the report of the whole demo fits in 40 lines and names what was fixed, what needs a person and how it was checked', async () => {
+  const dir = copyDemo();
+  const { out, code } = await withState(async () => {
+    await fix(dir);
+    return runCli(['report', dir, '--keep', '--no-color']);
+  });
+  assert.equal(code, 0);
+  const lines = out.trimEnd().split('\n');
+  assert.ok(lines.length <= 40, `${lines.length} lines`);
+  assert.match(lines[0], /^## unslop-godot report: Slop Arena/);
+  for (const head of [/^\*\*Fixed \(\d+\)\*\*$/, /^\*\*Needs you \(\d+\)\*\*$/, /^\*\*Worth knowing \(\d+\)\*\*$/, /^\*\*How this was checked:\*\* statically-verified\./]) assert.ok(lines.some((l) => head.test(l)), String(head));
+  assert.equal(Number(/Fixed \((\d+)\)/.exec(out)[1]), expected.fix.applied, 'the report counts the fixes the list expects');
 });
 
 test('the fix leaves the pictures, the sounds and the music alone', async () => {
