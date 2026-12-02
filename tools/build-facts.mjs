@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build skills/unslop-godot/facts/ from the engine's own class reference.
 //
-//   node tools/build-facts.mjs                 all stable 4.x tags
+//   node tools/build-facts.mjs                 every tag in tools/data/stable-tags.json
 //   node tools/build-facts.mjs --tags 4.2-stable,4.3-stable --out /tmp/facts
 //
 // Nothing here is typed in by hand: every symbol, signature and deprecation
@@ -17,20 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { compatCounts, readAllClasses } from './lib/class-docs.mjs';
 import { EngineSource } from './lib/engine-source.mjs';
+import { readStableTags } from './lib/tags.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 
-export const STABLE_TAGS = [
-  '4.0-stable', '4.0.1-stable', '4.0.2-stable', '4.0.3-stable', '4.0.4-stable',
-  '4.1-stable', '4.1.1-stable', '4.1.2-stable', '4.1.3-stable', '4.1.4-stable',
-  '4.2-stable', '4.2.1-stable', '4.2.2-stable',
-  '4.3-stable',
-  '4.4-stable', '4.4.1-stable',
-  '4.5-stable', '4.5.1-stable', '4.5.2-stable',
-  '4.6-stable', '4.6.1-stable', '4.6.2-stable', '4.6.3-stable',
-  '4.7-stable', '4.7.1-stable', '4.7.2-stable',
-];
+export const STABLE_TAGS = readStableTags();
 
 const KINDS = ['methods', 'props', 'signals', 'consts', 'annotations'];
 const KEY_OF = { methods: 'm', props: 'p', signals: 's', consts: 'c', annotations: 'a' };
@@ -150,16 +142,15 @@ export function buildFacts({ tags, src, log = () => {} }) {
   return { versions, classes: out, sourceCommits, counts, problems };
 }
 
-function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  const log = opts.quiet ? () => {} : (m) => console.error(m);
-  const built = buildFacts({ tags: opts.tags, src: opts.src, log });
+/** Build the facts for `tags` and write symbols.json.gz and manifest.json into `out`. */
+export function writeFacts({ tags, out, src, log = () => {} }) {
+  const built = buildFacts({ tags, src, log });
 
   const data = { schema: 1, versions: built.versions, classes: built.classes };
   const json = JSON.stringify(data);
   const gz = gzipSync(Buffer.from(json), { level: 9 });
-  mkdirSync(opts.out, { recursive: true });
-  writeFileSync(join(opts.out, 'symbols.json.gz'), gz);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'symbols.json.gz'), gz);
 
   const manifest = {
     schema: 1,
@@ -177,9 +168,16 @@ function main() {
       classes: Object.keys(built.classes).length,
     },
   };
-  writeFileSync(join(opts.out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  for (const p of built.problems) console.error(`problem: ${p}`);
-  console.error(`wrote ${Object.keys(built.classes).length} classes, ${(json.length / 1024).toFixed(0)} KB json, ${(gz.length / 1024).toFixed(0)} KB gzipped, to ${opts.out}`);
+  writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  return { classes: Object.keys(built.classes).length, bytesJson: Buffer.byteLength(json), bytesGzip: gz.length, problems: built.problems };
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const log = opts.quiet ? () => {} : (m) => console.error(m);
+  const result = writeFacts({ tags: opts.tags, out: opts.out, src: opts.src, log });
+  for (const p of result.problems) console.error(`problem: ${p}`);
+  console.error(`wrote ${result.classes} classes, ${(result.bytesJson / 1024).toFixed(0)} KB json, ${(result.bytesGzip / 1024).toFixed(0)} KB gzipped, to ${opts.out}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

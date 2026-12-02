@@ -23,7 +23,9 @@
     "versions": "node tools/build-versions.mjs",
     "godot3-pages": "node tools/build-godot3-sheet.mjs",
     "catalog": "node tools/build-catalog.mjs",
-    "build:skill": "node tools/build-skill.mjs"
+    "build:skill": "node tools/build-skill.mjs",
+    "watch": "node tools/watch.mjs",
+    "watch:simulate": "node tools/watch.mjs simulate 4.5.2-stable"
   },
   "engines": {
     "node": ">=20"

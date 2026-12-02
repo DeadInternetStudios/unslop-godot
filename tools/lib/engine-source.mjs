@@ -8,7 +8,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const ENGINE_REMOTE = 'https://github.com/godotengine/godot';
@@ -34,6 +34,11 @@ export function cacheRoot() {
 /** Run git in `cwd`; throws when it fails. */
 export function git(cwd, args, opts = {}) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...opts });
+}
+
+/** The text of `git ls-remote --tags --refs` for the engine's repository: one `<sha> TAB refs/tags/<name>` line per tag. */
+export function listRemoteTags(remote = ENGINE_REMOTE) {
+  return git(tmpdir(), ['ls-remote', '--tags', '--refs', remote]);
 }
 
 export class EngineSource {

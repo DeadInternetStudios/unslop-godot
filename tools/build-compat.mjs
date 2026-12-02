@@ -12,16 +12,17 @@
 // Only a handful of files carry these calls (register_*types.cpp), so this reads those, one
 // tag per minor version, from the same sparse clone the other generators use.
 //
-//   node tools/build-compat.mjs [tag ...]     default: the last stable of every 4.x minor
+//   node tools/build-compat.mjs [--tags a,b | tag ...] [--out dir]
+//   default: the last stable tag of every minor in tools/data/stable-tags.json
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EngineSource } from './lib/engine-source.mjs';
+import { lastOfEachMinor, parseBuildArgs, readStableTags } from './lib/tags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'skills', 'unslop-godot', 'facts', 'compat_classes.json');
-const DEFAULT_TAGS = ['4.0.4-stable', '4.1.4-stable', '4.2.2-stable', '4.3-stable', '4.4.1-stable', '4.5.2-stable', '4.6.3-stable', '4.7.2-stable'];
+const FACTS = join(ROOT, 'skills', 'unslop-godot', 'facts');
 const REGISTER_FILES = /register[a-z_]*types\.cpp$/;
 const CALL = /^\s*ClassDB::add_compatibility_class\(\s*"([A-Za-z0-9_]+)"\s*,\s*"([A-Za-z0-9_]+)"\s*\)\s*;/;
 
@@ -38,9 +39,8 @@ export function parseCompat(files) {
 
 const minorOf = (tag) => /^(\d+\.\d+)/.exec(tag)[1];
 
-async function main() {
-  const tags = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_TAGS;
-  const source = new EngineSource();
+/** Read the compatibility aliases of every tag and write compat_classes.json into `out`. */
+export function writeCompat({ tags = lastOfEachMinor(readStableTags()), out = FACTS, source = new EngineSource(), log = () => {} } = {}) {
   source.ensureRepo();
   const classes = {};
   const versions = [];
@@ -52,18 +52,25 @@ async function main() {
     versions.push(minor);
     tagged[minor] = { tag, commit };
     for (const [from, to] of map) ((classes[from] ??= {})[to] ??= []).push(minor);
-    console.log(`${tag}: ${map.size} aliases`);
+    log(`${tag}: ${map.size} aliases`);
   }
   const sorted = Object.fromEntries(Object.keys(classes).sort().map((k) => [k, classes[k]]));
-  mkdirSync(dirname(OUT), { recursive: true });
-  writeFileSync(OUT, `${JSON.stringify({
+  const file = join(out, 'compat_classes.json');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(file, `${JSON.stringify({
     schema: 1,
     about: 'Class names the engine still creates through ClassDB::add_compatibility_class, by minor version. Read from the register_*types.cpp files of each tag.',
     versions,
     tags: tagged,
     classes: sorted,
   }, null, 1)}\n`);
-  console.log(`wrote ${OUT}: ${Object.keys(sorted).length} names`);
+  return { file, names: Object.keys(sorted).length };
+}
+
+async function main() {
+  const opts = parseBuildArgs(process.argv.slice(2));
+  const { file, names } = writeCompat({ tags: opts.tags ?? undefined, out: opts.out ?? FACTS, log: console.log });
+  console.log(`wrote ${file}: ${names} names`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

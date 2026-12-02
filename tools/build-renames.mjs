@@ -2,6 +2,8 @@
 // Build skills/unslop-godot/facts/renames_3to4.json from the engine's own
 // project converter: editor/project_upgrade/renames_map_3_to_4.cpp.
 //
+//   node tools/build-renames.mjs [tag] [--out dir]     default: the newest tag in tools/data/stable-tags.json
+//
 // Active entries are `confidence: high`. Entries the engine commented out
 // because they are ambiguous (`// { "instance", "instantiate" }, // PackedScene`)
 // are kept as `confidence: context`: they may only fire when the receiver is
@@ -11,6 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EngineSource } from './lib/engine-source.mjs';
+import { newestTag, parseBuildArgs, readStableTags } from './lib/tags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -63,10 +66,8 @@ export function parseRenames(text) {
   return tables;
 }
 
-function main() {
-  const tag = process.argv[2] ?? '4.7.2-stable';
-  const out = process.argv[3] ? resolve(process.argv[3]) : join(ROOT, 'skills/unslop-godot/facts');
-  const engine = new EngineSource();
+/** Read the rename tables of `tag` and write renames_3to4.json into `out`. */
+export function writeRenames({ tag = newestTag(readStableTags()), out = join(ROOT, 'skills/unslop-godot/facts'), engine = new EngineSource() } = {}) {
   const commit = engine.checkout(tag);
   const rel = engine.exists('editor/project_upgrade/renames_map_3_to_4.cpp') ? 'editor/project_upgrade/renames_map_3_to_4.cpp' : 'editor/renames_map_3_to_4.cpp';
   const tables = parseRenames(engine.read(rel));
@@ -75,6 +76,12 @@ function main() {
   mkdirSync(out, { recursive: true });
   const data = { schema: 1, source: `https://github.com/godotengine/godot/blob/${tag}/${rel}`, tag, commit, counts, tables };
   writeFileSync(join(out, 'renames_3to4.json'), `${JSON.stringify(data)}\n`);
+  return counts;
+}
+
+function main() {
+  const opts = parseBuildArgs(process.argv.slice(2));
+  const counts = writeRenames({ tag: opts.tags?.[0], out: opts.out ?? undefined });
   console.error(`wrote ${Object.values(counts).reduce((a, c) => a + c.high + c.context, 0)} entries`);
   console.table(counts);
 }
