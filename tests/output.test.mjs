@@ -43,6 +43,40 @@ async function run(argv, options) {
   }
 }
 
+test('the bare run in a project, and scan --preview, end on the command that makes the safe fixes', async () => {
+  const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
+  for (const [argv, options] of [[['scan', root, '--preview', '--no-color'], {}], [['--no-color'], { cwd: root }]]) {
+    const r = await runCli(argv, options);
+    const lines = r.out.trimEnd().split('\n');
+    assert.match(lines.at(-1), /^To make these \d+ changes and keep a copy of every file first: .* fix --backup$/, `${argv.join(' ')}: the last line is the next step`);
+    assert.match(r.out, /would change this \(nothing is written\):\n\n/, 'the diff comes before it');
+  }
+  const shortRun = await runCli(['scan', root, '--preview', '--short']);
+  assert.doesNotMatch(shortRun.out, /fix --backup/, '--short is the findings and nothing else');
+  const nothing = make({ 'project.godot': projectGodot('4.3'), 'player.gd': 'extends Node\n' });
+  assert.doesNotMatch((await runCli(['scan', nothing, '--preview', '--no-color'])).out, /fix --backup/, 'no safe fix, no line about making one');
+});
+
+test('a project with C# or a GDExtension says that a clean scan covers less; addons and build folders are not counted', async () => {
+  const root = make({
+    'project.godot': projectGodot('4.3'),
+    'player.gd': 'extends Node\n',
+    'Game.cs': 'public partial class Game {}\n',
+    'src/Enemy.cs': 'public partial class Enemy {}\n',
+    'obj/Debug/AssemblyInfo.cs': '// generated\n',
+    'addons/tool/Plugin.cs': 'public class Plugin {}\n',
+  });
+  const text = await runCli(['scan', root, '--no-color']);
+  assert.match(text.out, /\n2 C# files are in this project\. The scan reads GDScript, scenes and shaders, not C# or native code, so a clean scan covers less\.\n?/);
+  const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
+  assert.deepEqual([json.stats.csharp, json.stats.gdextension], [2, 0]);
+  writeFileSync(join(root, 'native.gdextension'), '[configuration]\n');
+  assert.match((await runCli(['scan', root, '--no-color'])).out, /\n2 C# files and 1 GDExtension file are in this project\./);
+  const gd = make({ 'project.godot': projectGodot('4.3'), 'player.gd': 'extends Node\n' });
+  assert.doesNotMatch((await runCli(['scan', gd, '--no-color'])).out, /C# file|GDExtension file/, 'a GDScript project gets no such sentence');
+  assert.doesNotMatch((await runCli(['scan', root, '--short'])).out, /C# file/, '--short is the findings and nothing else');
+});
+
 test('on a terminal a long text wraps under its first word, and only the spaces between words change', () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
   const project = openProject(root);

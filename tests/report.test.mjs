@@ -2,7 +2,7 @@
 // does not. No engine runs here.
 
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, test } from 'node:test';
@@ -47,6 +47,33 @@ const OLD = 'extends KinematicBody2D\nfunc f(data):\n\tvar x := data.value\n\tre
 const OLD_PLUS = `${OLD}func g():\n\treturn Input.is_action_pressed("fire")\n`;
 const state = (root) => readState(root);
 const scan = async (root, ...args) => runCli(['scan', root, '--no-color', ...args]);
+
+test('the first scan that keeps a note says so on standard error, once, and not in JSON or with UNSLOP_NO_STATE', async () => {
+  const root = project({ 'a.gd': OLD });
+  const first = await runCli(['scan', root, '--no-color']);
+  assert.match(first.err, /^Kept a note of this run in \.unslop\/state\.json \(git ignores it\), so `.* report` can say what a fix changed\. UNSLOP_NO_STATE=1 stops it\.\n$/);
+  assert.ok(!first.out.includes('Kept a note'), 'the findings on standard output are only the findings');
+  assert.equal((await runCli(['scan', root, '--no-color'])).err, '', 'the file is there now, so there is nothing to announce');
+  const json = project({ 'a.gd': OLD });
+  assert.equal((await runCli(['scan', json, '--json'])).err, '', 'a document on standard output is not followed by a note');
+  assert.ok(existsSync(join(json, '.unslop', 'state.json')), 'the note is kept all the same');
+  const partial = project({ 'a.gd': OLD });
+  assert.equal((await runCli(['scan', partial, '--only', 'V001'])).err, '', 'a scan of some rules keeps nothing, so it says nothing');
+  process.env.UNSLOP_NO_STATE = '1';
+  const off = project({ 'a.gd': OLD });
+  assert.equal((await runCli(['scan', off, '--no-color'])).err, '');
+  assert.ok(!existsSync(join(off, '.unslop')), 'UNSLOP_NO_STATE leaves the project exactly as it was');
+});
+
+test('the first check says it too', { skip: !posix }, async () => {
+  const bin = temp('unslop-fake-');
+  const godot = fakeGodot(bin, { output: '' });
+  const root = project({ 'a.gd': 'extends Node\n' });
+  const first = await runCli(['check', root, '--binary', godot]);
+  assert.equal(first.code, 0, first.err);
+  assert.match(first.err, /^Kept a note of this run in \.unslop\/state\.json /);
+  assert.equal((await runCli(['check', root, '--binary', godot])).err, '');
+});
 
 test('the first full scan starts the session and keeps what it found', async () => {
   const root = project({ 'a.gd': OLD });
@@ -172,6 +199,32 @@ test('a file put back by restore has nothing fixed in it, even a fix that was ne
   assert.equal(readFileSync(join(root, 'a.gd'), 'utf8'), CASCADE);
   const r2 = await runCli(['report', root]);
   assert.ok(!r2.out.includes('**Fixed'), r2.out);
+});
+
+test('backup and restore take the project from --project, from any folder', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  const elsewhere = project({ 'b.gd': 'extends Node\n' }, '"4.3"');
+  const made = await runCli(['backup', '--project', root], { cwd: elsewhere });
+  assert.equal(made.code, 0, made.err);
+  const [stamp] = readdirSync(join(root, '.unslop', 'backups'));
+  assert.ok(!existsSync(join(elsewhere, '.unslop', 'backups')), 'the folder the person stood in got no backup');
+  assert.ok(made.out.includes(`restore ${stamp} ${root}\n`), `the hint names the project, so it works from here too:\n${made.out}`);
+  writeFileSync(join(root, 'a.gd'), 'extends Node\n');
+  const listed = await runCli(['restore', '--list', '--project', root], { cwd: elsewhere });
+  assert.equal(listed.out, `${stamp}\n`);
+  const back = await runCli(['restore', stamp, '--project', root], { cwd: elsewhere });
+  assert.equal(back.code, 0, back.err);
+  assert.equal(readFileSync(join(root, 'a.gd'), 'utf8'), CASCADE);
+  await assert.rejects(runCli(['backup', '--project', join(root, 'nope')], { cwd: elsewhere }), /nope is not a file or folder/);
+  await assert.rejects(runCli(['restore', '--list', '--project', temp()], { cwd: elsewhere }), /no project\.godot at or above/);
+});
+
+test('the restore hint puts a path with a space in quotes', async () => {
+  const root = project({ 'a.gd': CASCADE }, '"4.3"');
+  mkdirSync(join(root, 'my game'));
+  const made = await runCli(['backup', join(root, 'my game')]);
+  assert.equal(made.code, 0, made.err);
+  assert.ok(made.out.includes(` "${join(root, 'my game')}"\n`), made.out);
 });
 
 test('a file edited after the fix is judged by the first scan again', async () => {

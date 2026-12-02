@@ -28,7 +28,7 @@ scripts/bat.gd:18:3: warning D001 `position.x` changes by a fixed amount every f
 scripts/bullet.gd:22:20: error R001 `disabled` is changed inside `_on_body_entered`, which runs while physics is flushing queries. Godot rejects the change.
 ```
 
-Leave out `--short` and each finding comes with its fix and the reason. The scan reads files and starts nothing. To see what the safe fixes would change:
+Leave out `--short` and each finding comes with its fix and the reason. The scan reads your files and starts no program. It keeps a note of the run in `.unslop/state.json`, which git ignores, and `UNSLOP_NO_STATE=1` stops that. To see what the safe fixes would change:
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
@@ -164,7 +164,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 - **What it cannot read.** It does not read C#. It cannot see nodes made while the game runs, or names built in strings. A class that comes from a plugin whose folder is not in the project gets advice that names the plugin, not an error.
 - **Godot 3 projects.** It lists the Godot 3 names and does not port the project. There is no engine check for Godot 3.
 - **Messages.** `explain` can only read what Godot printed. Eight of the 116 cases print nothing on any of the five engines. The decoder reads the lines of the editor's debugger and Output panel by their format, and none came from a running editor.
-- **Platforms.** macOS is the only platform it has run on. The workflows cover Linux and macOS, and Windows is an experimental row that has not run.
+- **Platforms.** macOS is the only platform it has run on. The GitHub workflows and the Action have never run on GitHub: their tests read the YAML and run the same command lines here. They cover Linux and macOS, and Windows is an experimental row.
 - **Engines.** The 84 tests of the engine files pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
 - **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.
 - **Weak models.** Nothing here measures how often a weak model makes each mistake, or how a weak model does with the skill. Both evals used one strong model, and hand-written mistakes make up the demo and the test projects.

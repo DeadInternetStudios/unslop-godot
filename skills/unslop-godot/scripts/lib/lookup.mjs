@@ -6,6 +6,7 @@
 // (`clamp`, `PI`), a Godot 3 name (`KinematicBody2D`, `instance`), or a bare member name
 // (`move_and_slide`), which is looked for on every class.
 
+import { beyondFacts } from './rules/beyond.mjs';
 import { adviceFor } from './rules/godot3-advice.mjs';
 import { godot3Classes, loadRenames } from './rules/renames-data.mjs';
 import { EXTRA } from './rules/renames-extra.mjs';
@@ -115,10 +116,18 @@ function historyView(facts, symbol) {
  * @returns {{ query: string, kind: string, found: boolean, ... }} a plain object, the same
  * for every query shape: `kind`, `symbol`, `existsInTarget`, `addedIn`, `removedIn`, `deprecatedIn`,
  * `signature`, `replacements`, `godot3`, `didYouMean`, `classes`, `sentence`.
+ * `answeredFor` is the version the facts spoke for. It is `target` unless the target is newer than
+ * the facts, and then a name the facts lack gets a sentence that says the target may have added it.
  */
 export function lookup(query, { facts }) {
-  const q = String(query).trim();
-  const base = { query: q, target: facts.target.label, found: false, godot3: [], didYouMean: [] };
+  const answer = lookupFacts(String(query).trim(), facts);
+  const beyond = beyondFacts(facts);
+  if (answer.found || answer.kind === 'empty' || !beyond) return answer;
+  return { ...answer, sentence: `${answer.sentence}${beyond.note}` };
+}
+
+function lookupFacts(q, facts) {
+  const base = { query: q, target: facts.target.label, answeredFor: facts.answeredFor, found: false, godot3: [], didYouMean: [] };
 
   if (!q) return { ...base, kind: 'empty', sentence: 'Give a name to look up: a class (Node2D), a member (Node2D.position), an annotation (@export) or a function (clamp).' };
 
@@ -172,11 +181,11 @@ export function lookup(query, { facts }) {
     const first = facts.resolve(sorted[0], q);
     return {
       ...base, kind: 'member-name', found: true, symbol: q, classes: sorted, existsInTarget: true, signature: signature(first),
-      sentence: `${q} is a member of ${sorted.length > 8 ? `${sorted.slice(0, 8).join(', ')} and ${sorted.length - 8} more classes` : sorted.join(', ')} in Godot ${facts.target.label}. Name the class to get its history: ${sorted[0]}.${q}`,
+      sentence: `${q} is a member of ${sorted.length > 8 ? `${sorted.slice(0, 8).join(', ')} and ${sorted.length - 8} more classes` : sorted.join(', ')} in Godot ${facts.answeredFor}. Name the class to get its history: ${sorted[0]}.${q}`,
     };
   }
   if (facts.memberKnown(q)) {
-    return { ...base, kind: 'member-name', found: true, existsInTarget: false, symbol: q, sentence: `${q} is a member in some Godot 4 versions, but no class has it in ${facts.target.label}. Name the class to see when it was added or removed.` };
+    return { ...base, kind: 'member-name', found: true, existsInTarget: false, symbol: q, sentence: `${q} is a member in some Godot 4 versions, but no class has it in ${facts.answeredFor}. Name the class to see when it was added or removed.` };
   }
 
   const old = removedAnswer(facts, base, { cls: null, name: q });
@@ -254,6 +263,6 @@ function godot3Answer(name, rows, { facts, base, member }) {
     if (r.kind === 'class' || r.kind === 'builtin_type') return facts.hasClass(r.to);
     return facts.memberExists(r.to) || !!facts.resolveGlobal(r.to);
   });
-  const sentence = `${name} is a Godot 3 name (${chosen.map((r) => r.kind.replace('_', ' ')).join('/')}). Godot 4 calls it ${target.join(' or ')}${exists.length === chosen.length ? '' : `; ${chosen.length - exists.length} of those do not exist in ${facts.target.label}`}.`;
+  const sentence = `${name} is a Godot 3 name (${chosen.map((r) => r.kind.replace('_', ' ')).join('/')}). Godot 4 calls it ${target.join(' or ')}${exists.length === chosen.length ? '' : `; ${chosen.length - exists.length} of those do not exist in ${facts.answeredFor}`}.`;
   return { ...base, kind: 'godot3', found: true, symbol: member ? `${name}.${member}` : name, godot3: rows, replacements: target, existsInTarget: false, sentence };
 }

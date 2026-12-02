@@ -89,6 +89,40 @@ test('the command prints the sentence and exits 1 when nothing was found', async
   assert.equal(none.code, 2);
 });
 
+test('a target newer than the facts is answered for the newest version they cover, and no sentence claims more', () => {
+  const r = lookup('CharacterBody2D.get_gravity', at('4.8'));
+  assert.equal(r.target, '4.8');
+  assert.equal(r.answeredFor, '4.7.2');
+  assert.match(r.sentence, /^CharacterBody2D\.get_gravity: exists in Godot 4\.7\.2; added in 4\.3/);
+  for (const name of ['TileMapLayer', 'clamp', '@export', 'get_node', 'Node2D.position', 'KinematicBody2D.move_and_slide']) {
+    const answer = lookup(name, at('4.8'));
+    assert.equal(answer.answeredFor, '4.7.2', name);
+    assert.doesNotMatch(answer.sentence, /Godot 4\.8/, `${name}: ${answer.sentence}`);
+  }
+  assert.equal(lookup('TileMapLayer', at('4.3')).answeredFor, '4.3', 'a covered target answers for itself');
+});
+
+test('a name the facts lack is not called missing from a newer Godot, which may have added it', () => {
+  const newer = lookup('Input.get_joy_num_touchpads', at('4.8'));
+  assert.equal(newer.found, false);
+  assert.match(newer.sentence, /is not in any Godot 4\.0 to 4\.7 class reference\. Godot 4\.8 is newer than the facts, which end at 4\.7\.2, so it may have added this\. Run `check` with a 4\.8 engine to settle it\.$/);
+  for (const name of ['Nod2D', 'Node2D.nothing_like_this', '@exports', 'nothing_like_this']) {
+    assert.match(lookup(name, at('4.8')).sentence, /Godot 4\.8 is newer than the facts/, name);
+    assert.doesNotMatch(lookup(name, at('4.7.2')).sentence, /newer than the facts/, `${name}: a covered target gets no such sentence`);
+  }
+  assert.doesNotMatch(lookup('', at('4.8')).sentence, /newer than the facts/, 'an empty question is not a name the facts lack');
+  assert.doesNotMatch(lookup('KinematicBody2D', at('4.8')).sentence, /newer than the facts/, 'a Godot 3 name was found, so nothing is missing');
+});
+
+test('the header says whether the version asked about is newer or older than the facts', async () => {
+  const newer = await runCli(['lookup', 'Input.get_joy_num_touchpads', '--godot', '4.8']);
+  assert.match(newer.out, /^Godot 4\.8 \(newer than the facts: answering for 4\.7\.2\)\n/);
+  assert.equal(newer.code, 1, 'the facts do not have the name, which is what the exit code says');
+  assert.match((await runCli(['lookup', 'Node2D.position', '--godot', '3.5'])).out, /^Godot 3\.5 \(older than the facts: answering for 4\.0\)\n/);
+  const json = JSON.parse((await runCli(['lookup', 'Node2D.position', '--godot', '4.8', '--json'])).out);
+  assert.deepEqual([json.target, json.answered_for], ['4.8', '4.7.2']);
+});
+
 test('--json gives one object for one name and a list for several', async () => {
   const one = JSON.parse((await runCli(['lookup', 'Node2D', '--godot', '4.3', '--json'])).out);
   assert.equal(one.kind, 'class');

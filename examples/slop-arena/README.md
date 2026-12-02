@@ -10,7 +10,7 @@ Everything below runs from the root of this repository. The output comes from re
 
 ## Scan
 
-`scan` only reads files. It starts no program.
+`scan` reads files and starts no program. It keeps a note of the run in `.unslop/state.json` (git ignores it), so `report` can say later what a fix changed. `UNSLOP_NO_STATE=1` stops that.
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena

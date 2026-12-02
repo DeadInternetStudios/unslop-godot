@@ -9,7 +9,7 @@ import { recordCheck, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { checkedFiles, openFromArgs, packageVersion } from '../context.mjs';
+import { checkedFiles, noStateYet, openFromArgs, packageVersion, stateNote } from '../context.mjs';
 import { pluralize, useColor, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -97,7 +97,8 @@ export async function check(argv) {
     return 2;
   }
   const scan = scanProject(project);
-  recordScan(project, scan);
+  const first = noStateYet(project);
+  const kept = recordScan(project, scan);
   const result = await checkProject(project, {
     binary: found.chosen,
     relation: found.relation,
@@ -142,6 +143,7 @@ export async function check(argv) {
   } else {
     say(renderText(result, scan, paint(useColor(process.stdout, args.opts))));
   }
+  if (kept && first && !args.opts.json) io.err(stateNote());
   if (result.crashed || result.timedOut || result.refused || (result.ran && !result.complete)) return 2;
   return s.errors ? 1 : 0;
 }

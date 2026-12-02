@@ -26,6 +26,10 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `fix` says why it refused before anything else, and prints no diff of a change it did not make.
 - A folder that is not a project but holds Godot projects is no longer scanned as loose files. With nothing else in it, the scan names the projects and the command that scans one. With loose files next to them, it scans those and lists the projects it left out.
 - `lookup` offers the nearest member, function or class for a name that does not exist.
+- `lookup` for a Godot newer than the facts answers for the newest version the facts cover (`answered_for` in `--json`) and says that the newer Godot may have added a name the facts lack. The header says whether the version is newer or older than the facts.
+- A scan of a project with C# or GDExtension files of its own says that a clean scan covers less. `--json` counts them in `stats.csharp` and `stats.gdextension`.
+- The first `scan`, `check` or `probe` that writes `.unslop/state.json` into a project says so once on standard error. `UNSLOP_NO_STATE=1` stops the file and the line.
+- `backup` and `restore` take the project from `--project`, as every other command does, and the restore line that `backup` prints names the project.
 
 ### Fix
 
@@ -57,7 +61,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 
 - `SKILL.md` and the scripts in `skills/unslop-godot/` form a skill for any agent that reads skills. The repository is also a Claude Code and Cursor plugin.
 - `init` sets a project up: settings, session and post-edit hooks for Claude Code and Cursor, a copy of the skill and, with `--mcp`, the MCP server. A second run changes nothing.
-- `mcp` serves eight tools over the Model Context Protocol: version, scan, fix, check, probe, lookup, explain and report.
+- `mcp` serves eight tools over the Model Context Protocol: version, scan, fix, check, probe, lookup, explain and report. Only version, lookup and explain are marked read-only. Scan, check and probe leave the code alone but write `.unslop/state.json`, and their descriptions say so.
 - `report` lists the fixes it made, what needs a person and how it checked each one.
 - Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
 - A mistyped option stops the run and names the nearest real one.
@@ -77,4 +81,4 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 
 ### Known limits
 
-The README and [`docs/proofs.md`](docs/proofs.md) list them. The tool does not read C# and does not port Godot 3 projects. It has only run on macOS. Nothing measures how often a weak model makes each mistake.
+The README and [`docs/proofs.md`](docs/proofs.md) list them. The tool does not read C# and does not port Godot 3 projects. It has only run on macOS, and the GitHub workflows and the Action have never run on GitHub. Nothing measures how often a weak model makes each mistake.

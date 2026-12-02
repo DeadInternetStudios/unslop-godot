@@ -302,6 +302,18 @@ export class Project {
     return (this._foreign ??= this.allFiles.some((f) => f.endsWith('.cs') || f.endsWith('.gdextension')));
   }
 
+  /**
+   * How many C# and GDExtension files are the project's own: not in `addons/`, and not in the build folders `bin` and `obj`.
+   * The scan reads neither, so a project that has some is only partly covered by a clean scan. Worked out once.
+   */
+  get foreignFiles() {
+    return (this._foreignFiles ??= (() => {
+      const own = (abs) => !/^addons\/|(^|\/)(bin|obj)\//.test(this.rel(abs));
+      const count = (ext) => this.allFiles.filter((f) => f.endsWith(ext) && own(f)).length;
+      return { csharp: count('.cs'), gdextension: count('.gdextension') };
+    })());
+  }
+
   rel(abs) {
     return relative(this.root, abs).split(sep).join('/');
   }

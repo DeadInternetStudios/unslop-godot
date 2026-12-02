@@ -3,7 +3,7 @@ import { lookup as lookupName } from '../../lookup.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { quickTarget } from '../context.mjs';
+import { factsNote, quickTarget } from '../context.mjs';
 import { io } from '../io.mjs';
 
 const USAGE = 'Usage: unslop-godot lookup <name>... [--godot <ver>] [--json]\n  Names: Node2D, Node2D.position, @export, clamp, move_and_slide, or a Godot 3 name such as KinematicBody2D.\n';
@@ -21,8 +21,7 @@ export function lookup(argv) {
     io.out(`${JSON.stringify(snakeKeys(results.length === 1 ? results[0] : results), null, 2)}\n`);
     return results.every((r) => r.found) ? 0 : 1;
   }
-  const note = facts.target.known === false ? ` (newer than the facts: answering for ${facts.target.nearest})` : '';
-  io.out(`Godot ${facts.target.label}${note}${target.source === 'none' ? ' (no project: the newest version)' : ''}\n`);
+  io.out(`Godot ${facts.target.label}${factsNote(facts)}${target.source === 'none' ? ' (no project: the newest version)' : ''}\n`);
   for (const r of results) {
     io.out(`\n${r.sentence}\n`);
     if (r.signature) io.out(`  ${r.signature}\n`);

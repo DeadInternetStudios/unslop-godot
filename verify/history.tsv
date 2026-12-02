@@ -257,3 +257,5 @@ ts	id	event	commit	hash	note	result
 2026-12-02T18:45:21Z	engine-stopped	run	7714021	7da15e5b4f22dd52	exit 0, 39.5 s	holds
 2026-12-02T18:46:01Z	fix-git-rail	run	7714021	69419847ad6f63bd	exit 0, 17.7 s	holds
 2026-12-02T18:46:18Z	scan-control	run	7714021	c05a4af95eb489ce	exit 0, 9 s	holds
+2026-12-02T19:59:49Z	scan-control	run	2481149	2075ad5caf0035f1	exit 0, 32.1 s	holds
+2026-12-02T20:00:27Z	scan-control	sync	2481149	2075ad5caf0035f1	Read the one changed line of engine/scan.mjs: the stats object gains the csharp and gdextension counts from project.foreignFiles. It touches no finding, so the control corpus is unaffected, and the row's check passes on the changed code.	holds

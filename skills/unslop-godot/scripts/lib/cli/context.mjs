@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { readProject } from '../project/godot-config.mjs';
 import { findProjectRoot, openProject, projectsUnder } from '../project/project.mjs';
 import '../rules/index.mjs';
+import { STATE_FILE } from '../state.mjs';
 import { editDistance, nearest } from '../util/distance.mjs';
 import { listHint } from './args.mjs';
 
@@ -37,6 +38,24 @@ function sourceNote(project) {
     case 'godot3': return '(a Godot 3 project: checked against the newest Godot 4)';
     default: return '(project.godot names no version: newest facts)';
   }
+}
+
+/** True while the project has no `.unslop/state.json`: the first command that keeps a note of its run creates it. */
+export const noStateYet = (project) => !existsSync(join(project.root, STATE_FILE));
+
+/**
+ * What to tell a person the first time `scan`, `check` or `probe` writes into a project they asked it to read:
+ * what file, why, and how to stop it. It goes to standard error, after the command's own output.
+ */
+export function stateNote() {
+  return `Kept a note of this run in .unslop/state.json (git ignores it), so \`${invocation()} report\` can say what a fix changed. UNSLOP_NO_STATE=1 stops it.\n`;
+}
+
+/** ` (newer than the facts: answering for 4.7.2)` when the version asked about is outside what the facts cover, else nothing. */
+export function factsNote(facts) {
+  const target = facts.target;
+  if (target.known !== false) return '';
+  return ` (${target.beyond ? 'newer' : 'older'} than the facts: answering for ${target.nearest})`;
 }
 
 export function targetNote(project) {

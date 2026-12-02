@@ -5,7 +5,7 @@ import { recordScan } from '../../state.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
 import { renderChanges } from '../changes.mjs';
-import { checkedFiles, openFromArgs, packageVersion } from '../context.mjs';
+import { checkedFiles, noStateYet, openFromArgs, packageVersion, stateNote } from '../context.mjs';
 import { formatText, pluralize, terminalWidth, useColor } from '../format.mjs';
 import { checkRuleFilters } from '../rule-filter.mjs';
 import { previewEntries } from './fix.mjs';
@@ -55,7 +55,8 @@ export async function scan(argv, { preview = false } = {}) {
   const files = changed ?? (args.opts.files?.length ? checkedFiles(project, args.opts.files) : scope);
   const only = [...(args.opts.only ?? []), ...(args.opts.rules ?? [])];
   const result = scanProject(project, { only, skip: args.opts.skip, files, minConfidence, all: !!args.opts.all });
-  recordScan(project, result, { full: !only.length && !args.opts.skip && !files && !minConfidence });
+  const first = noStateYet(project);
+  const kept = recordScan(project, result, { full: !only.length && !args.opts.skip && !files && !minConfidence });
   const colorize = useColor(process.stdout, args.opts);
   if (args.opts.json) {
     const doc = documentJson({ tool: packageVersion(), project, scan: result, verification: 'statically-verified', extra: { internal_errors: result.internalErrors.map((e) => ({ rule: e.rule, file: e.file, message: e.message })), unused_suppressions: result.unusedSuppressions } });
@@ -68,9 +69,11 @@ export async function scan(argv, { preview = false } = {}) {
       const n = entries.reduce((sum, e) => sum + e.labels.length, 0);
       if (n) {
         io.out(`\nThe ${pluralize(n, 'safe fix', 'safe fixes')} would change this (nothing is written):\n\n${renderChanges(entries, { colorize })}\n`);
+        io.out(`\nTo make ${n === 1 ? 'this change' : `these ${n} changes`} and keep a copy of every file first: ${ctx.command} fix --backup\n`);
       }
     }
   }
   for (const e of result.internalErrors.slice(0, 5)) io.err(`internal error in ${e.rule}${e.file ? ` on ${e.file}` : ''}: ${e.message}\n`);
+  if (kept && first && !args.opts.json) io.err(stateNote());
   return failOn !== 'never' && result.findings.some((f) => SEVERITY_RANK[f.severity] <= SEVERITY_RANK[failOn]) ? 1 : 0;
 }

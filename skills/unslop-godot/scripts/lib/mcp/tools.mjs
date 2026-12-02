@@ -81,6 +81,8 @@ function tool(spec, build, command) {
 }
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+// Scan, check and probe leave the code alone, and each writes `.unslop/state.json` into the project for `unslop_report`.
+const KEEPS_NOTES = { ...READ_ONLY, readOnlyHint: false };
 
 export function buildTools() {
   return [
@@ -111,7 +113,7 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: READ_ONLY,
+      annotations: KEEPS_NOTES,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip),
       ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
@@ -146,13 +148,13 @@ export function buildTools() {
     tool({
       name: 'unslop_check',
       title: 'Have a real Godot load the project',
-      description: 'Copy the project, let a real Godot engine load every script and scene of the copy, and report what the engine said. No window opens and the project is not touched. Needs a Godot binary (unslop_version says whether one was found). strict turns on the warnings that catch typed-code mistakes; deep also builds each scene.',
+      description: 'Copy the project, let a real Godot engine load every script and scene of the copy, and report what the engine said. No window opens and the code is not touched; the notes go in the project\'s .unslop folder. Needs a Godot binary (unslop_version says whether one was found). strict turns on the warnings that catch typed-code mistakes; deep also builds each scene.',
       inputSchema: {
         type: 'object',
         properties: { project: PROJECT, strict: { type: 'boolean' }, deep: { type: 'boolean' }, files: { type: 'array', items: { type: 'string' } }, binary: BINARY, timeout: TIMEOUT, godot: GODOT, format: FORMAT },
         additionalProperties: false,
       },
-      annotations: READ_ONLY,
+      annotations: KEEPS_NOTES,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...flag('strict', a.strict), ...flag('deep', a.deep), ...csv('files', a.files),
       ...option('binary', str(a.binary)), ...option('timeout', a.timeout), ...option('godot', str(a.godot)),
@@ -161,7 +163,7 @@ export function buildTools() {
     tool({
       name: 'unslop_probe',
       title: 'Play a scene at other frame rates',
-      description: 'Play a scene on a copy of the project for a few seconds of game time, four times: at two frame rates and at two physics tick rates, with scripted key presses. It reports each node that ended up somewhere else, which means its speed depends on the frame rate or the tick rate, and names the rule that likely explains it. Use it when a game feels faster or slower on another computer. Needs a Godot binary.',
+      description: 'Play a scene on a copy of the project for a few seconds of game time, four times: at two frame rates and at two physics tick rates, with scripted key presses. It reports each node that ended up somewhere else, which means its speed depends on the frame rate or the tick rate, and names the rule that likely explains it. Use it when a game feels faster or slower on another computer. The code is not touched; the notes go in the project\'s .unslop folder. Needs a Godot binary.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -179,7 +181,7 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: READ_ONLY,
+      annotations: KEEPS_NOTES,
     }, (a) => {
       const two = (name, value) => (Array.isArray(value) && value.length === 2 ? [`--${name}`, value.join(',')] : []);
       return [

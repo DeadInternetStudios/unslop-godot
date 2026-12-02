@@ -47,7 +47,7 @@ const delay = (ms) => new Promise((done) => setTimeout(done, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 const lines = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
 
-// ---- The stand-in engine. Every start is logged to a folder of marks; every script ends on its own within 12 seconds. ----
+// ---- The stand-in engine. Every start is logged to a folder of marks, and the last mark says the others are written; every script ends on its own within 12 seconds. ----
 function writeEngine(name, marks, body) {
   const file = join(WORK, `${name}.sh`);
   writeFileSync(file, `#!/bin/sh
@@ -60,6 +60,7 @@ pwd > "${marks}/cwd"
 echo "$XDG_DATA_HOME $XDG_CONFIG_HOME $XDG_CACHE_HOME" >> "${marks}/xdg"
 ls -A > "${marks}/listing"
 [ -f override.cfg ] && cp override.cfg "${marks}/override"
+echo ready >> "${marks}/ready"
 if [ "$HOME" = "${REAL_HOME}" ]; then echo seen >> "${marks}/real-home"; exit 0; fi
 ${body}
 `);
@@ -149,12 +150,13 @@ async function calibrate() {
 }
 const SLACK = await calibrate();
 
-async function play(kase) {
+async function playOnce(kase, attempt, timeoutMs) {
   resetEngineHealth();
-  const marks = join(WORK, `${kase.name}-marks`);
+  const tag = `${kase.name}-${attempt}`;
+  const marks = join(WORK, `${tag}-marks`);
   mkdirSync(marks);
-  const engine = kase.missing ? join(WORK, 'there-is-no-engine-here') : writeEngine(kase.name, marks, kase.body(marks));
-  const project = join(WORK, `${kase.name}-project`);
+  const engine = kase.missing ? join(WORK, 'there-is-no-engine-here') : writeEngine(tag, marks, kase.body(marks));
+  const project = join(WORK, `${tag}-project`);
   mkdirSync(project);
   writeFileSync(join(project, 'project.godot'), 'config_version=5\n\n[application]\nconfig/name="verify"\n');
   writeFileSync(join(project, 'a.gd'), 'extends Node\n');
@@ -166,11 +168,11 @@ async function play(kase) {
   }
   if (kase.ownOverride) writeFileSync(join(project, 'override.cfg'), '[application]\nconfig/name="mine"\n');
   const before = treeOf(project);
-  const outcome = { name: kase.name, how: kase.how, limitMs: kase.budgetMs + SLACK, ended: false, tookMs: null, result: null, second: null };
+  const outcome = { name: kase.name, how: kase.how, limitMs: kase.budgetMs + SLACK + 2 * (timeoutMs - kase.timeoutMs), attempt, ended: false, tookMs: null, result: null, second: null };
   const started = Date.now();
   const call = kase.how === 'ask'
-    ? askEngine(project, ['a.gd'], { godot: engine, timeoutMs: kase.timeoutMs, override: kase.override ? ENTRIES : null, ...(kase.askOptions ?? {}) })
-    : runGodot(engine, ['--path', project, '--script', 'x.gd'], { cwd: project, timeoutMs: kase.timeoutMs, killGraceMs: kase.killGraceMs });
+    ? askEngine(project, ['a.gd'], { godot: engine, timeoutMs, override: kase.override ? ENTRIES : null, ...(kase.askOptions ?? {}) })
+    : runGodot(engine, ['--path', project, '--script', 'x.gd'], { cwd: project, timeoutMs, killGraceMs: kase.killGraceMs });
   const result = await Promise.race([call, new Promise((done) => { setTimeout(() => done(null), 40000).unref(); })]);
   outcome.tookMs = Date.now() - started;
   outcome.ended = result !== null;
@@ -178,7 +180,7 @@ async function play(kase) {
   outcome.kept = Boolean(result?.sandbox) && existsSync(join(String(result?.sandbox), 'project.godot'));
   outcome.printed = result ? (kase.printed ?? []).map((text) => String(result.out).includes(text)) : [];
   if (result && kase.then === 'run-again') {
-    const again = await runGodot(engine, ['--path', project, '--script', 'x.gd'], { cwd: project, timeoutMs: kase.timeoutMs });
+    const again = await runGodot(engine, ['--path', project, '--script', 'x.gd'], { cwd: project, timeoutMs });
     outcome.second = { refused: again.refused, crashed: again.crashed, timedOut: again.timedOut, code: again.code, said: String(again.out) };
   }
   // What the stand-in engine saw, and what is left of it.
@@ -189,6 +191,7 @@ async function play(kase) {
   const homes = lines(join(marks, 'home'));
   const cffixed = lines(join(marks, 'cffixed'));
   outcome.starts = lines(join(marks, 'pids')).length;
+  outcome.began = lines(join(marks, 'ready')).length;
   outcome.argsFirst = lines(join(marks, 'args')).map((line) => line.startsWith(`${EXPECTED_FLAGS.join(' ')} `));
   outcome.shapes = lines(join(marks, 'args')).map(shapeOf);
   outcome.home = {
@@ -216,6 +219,19 @@ async function play(kase) {
   };
   for (const name of outcome.left) rmSync(join(PRIVATE, name), { recursive: true, force: true });
   for (const pid of pids) { try { process.kill(-pid, 'SIGKILL'); } catch { /* it is gone */ } }
+  return outcome;
+}
+
+// A hang is judged on a run in which the stand-in began. On a busy machine the runner can stop a stand-in with a short timeout before it has
+// written its marks, and such a run shows nothing about the runner. A case whose stand-in did not get through its preamble is played again with
+// twice the timeout, up to four plays, and is judged on the last. A runner that never lets a stand-in begin fails all four and is reported.
+async function play(kase) {
+  const plays = kase.timeoutMs < 20000 ? 4 : 1;
+  let outcome;
+  for (let attempt = 0; attempt < plays; attempt++) {
+    outcome = await playOnce(kase, attempt, kase.timeoutMs * 2 ** attempt);
+    if (outcome.began >= kase.starts) break;
+  }
   return outcome;
 }
 
@@ -254,6 +270,7 @@ const model = {
     'the operating system delivers a kill to a process group. Nothing in the tool can stop a kill of the tool itself, so a test stops it with SIGTERM, SIGINT and SIGHUP instead (tests/engine-safety.test.mjs)',
     'a stand-in ends on its own within 12 seconds, so a runner that fails to stop it cannot leave it running for good. The model ends any that is left once it has looked',
     'a busy machine slows a run by less than the slack measured from one run of a stand-in that finishes (8 times that run, between 2.5 and 8 seconds), and a process that has been killed is gone within 5 seconds',
+    'a stand-in that the runner stopped before it had written its marks is played again with twice the timeout, up to four plays, because a hang can only be judged on a run that began',
     'the real engine is not started here. What it prints and whether the project loads is asked in the engine-agree run, and the runner is asked here only about its own behaviour',
   ],
   refuses: 'throw',

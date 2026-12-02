@@ -9,7 +9,7 @@ import { recordProbe, recordScan } from '../../state.mjs';
 import { resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { openFromArgs, packageVersion } from '../context.mjs';
+import { noStateYet, openFromArgs, packageVersion, stateNote } from '../context.mjs';
 import { pluralize, useColor, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -222,7 +222,8 @@ export async function probe(argv) {
   }
 
   // The closing report compares with the first scan of the session, so a probe that starts one makes it a full scan.
-  recordScan(project, scanProject(project));
+  const first = noStateYet(project);
+  const kept = recordScan(project, scanProject(project));
   const progress = process.stderr.isTTY && !args.opts.json;
   const result = await probeProject(project, {
     binary: found.chosen,
@@ -260,6 +261,7 @@ export async function probe(argv) {
     say(renderText(result, paint(useColor(process.stdout, args.opts))));
   }
 
+  if (kept && first && !args.opts.json) io.err(stateNote());
   if (!result.ran || result.crashed || result.timedOut || result.refused || !result.complete) return 2;
   const failOn = args.opts.fail_on ?? 'fail';
   const s = result.summary;

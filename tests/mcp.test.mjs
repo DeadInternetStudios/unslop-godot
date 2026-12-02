@@ -83,8 +83,12 @@ test('tools/list names the tools the instructions mention, each with a schema a 
   assert.equal(byName.unslop_explain.inputSchema.required, undefined, 'a rule or a message: neither is required alone');
   assert.deepEqual(Object.keys(byName.unslop_explain.inputSchema.properties).sort(), ['format', 'godot', 'message', 'project', 'rule'], 'no file name: a model cannot ask the server to read a file of its choice');
   const hints = (name) => { const { title, ...rest } = byName[name].annotations; assert.equal(title, byName[name].title, `${name} has the title it lists`); return rest; };
-  for (const name of ['unslop_version', 'unslop_scan', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain']) {
-    assert.deepEqual(hints(name), { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} changes nothing of the code and reaches nothing outside`);
+  for (const name of ['unslop_version', 'unslop_lookup', 'unslop_explain']) {
+    assert.deepEqual(hints(name), { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} changes nothing and reaches nothing outside`);
+  }
+  for (const name of ['unslop_scan', 'unslop_check', 'unslop_probe']) {
+    assert.deepEqual(hints(name), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} leaves the code alone but writes .unslop/state.json into the project, so it is not read-only`);
+    assert.match(byName[name].description, /\.unslop folder/, `${name} says where its notes go`);
   }
   assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, 'a fix writes, can be undone, and does the same the second time');
   assert.deepEqual(hints('unslop_report'), { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, 'a report ends the session, so asking twice is not the same');

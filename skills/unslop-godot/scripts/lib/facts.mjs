@@ -172,6 +172,9 @@ export class Facts {
 
   get index() { return this.target.index; }
 
+  /** The version the facts can speak for: the target itself, or the nearest version they cover when the target is outside them. */
+  get answeredFor() { return this.target.known ? this.target.label : this.target.nearest; }
+
   /** The Godot 3.6 class reference (names only), or null when the facts folder has no godot3.json.gz. */
   get godot3() {
     const shared = this._shared;
@@ -599,12 +602,12 @@ export class Facts {
       // An old name the engine takes, not a member of the class: "added in" would say it is new.
       const span = h.removedAfter ? `Godot ${h.addedIn} to ${h.removedAfter}` : `Godot ${h.addedIn} and later`;
       parts.push(`${symbol}: an old name that ${span} still take for old projects`);
-      parts.push(h.presentAtTarget ? `Godot ${this.target.label} takes it` : `Godot ${this.target.label} does not`);
+      parts.push(h.presentAtTarget ? `Godot ${this.answeredFor} takes it` : `Godot ${this.answeredFor} does not`);
       const use = (h.replacements ?? []).map((r) => r.name);
       if (use.length) parts.push(`use ${use.join(' or ')}`);
       return parts.join('; ');
     }
-    parts.push(h.presentAtTarget ? `${symbol}: exists in Godot ${this.target.label}` : `${symbol}: does not exist in Godot ${this.target.label}`);
+    parts.push(h.presentAtTarget ? `${symbol}: exists in Godot ${this.answeredFor}` : `${symbol}: does not exist in Godot ${this.answeredFor}`);
     parts.push(`added in ${h.addedIn}`);
     if (h.removedIn) parts.push(`removed in ${h.removedIn}`);
     if (h.deprecatedIn) parts.push(`deprecated since ${h.deprecatedIn}${h.note ? `: ${plainNote(h.note)}` : ''}`);

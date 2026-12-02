@@ -11,7 +11,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { decodeText } from '../../decode/index.mjs';
 import { Facts } from '../../facts.mjs';
 import { snakeKeys } from '../../schema.mjs';
-import { quickTarget } from '../context.mjs';
+import { factsNote, quickTarget } from '../context.mjs';
 import { pluralize, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -141,8 +141,7 @@ export async function decode(args, request) {
     io.out(`\n${wrapText(`A message from Godot starts with ERROR:, SCRIPT ERROR: or WARNING:. ${invoke} lookup <name> says whether Godot has a function or class, and ${invoke} scan reads the code.${words}`, WIDTH)}\n`);
     return 1;
   }
-  const note = facts.target.known === false ? ` (newer than the facts: answering for ${facts.target.nearest})` : '';
   const from = { none: ' (no project: the newest version)', flag: ' (from --godot)', 'project.godot': ' (from project.godot)' }[target.source] ?? '';
-  io.out(`${decodedText(result, { heading: `Godot ${facts.target.label}${note}${from}`, invoke })}\n`);
+  io.out(`${decodedText(result, { heading: `Godot ${facts.target.label}${factsNote(facts)}${from}`, invoke })}\n`);
   return 0;
 }

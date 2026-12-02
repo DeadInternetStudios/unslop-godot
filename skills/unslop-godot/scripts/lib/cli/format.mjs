@@ -168,6 +168,11 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
 
   const call = ctx.command ?? 'unslop-godot';
   const { hidden, minConfidence, config, excluded } = result.stats;
+  const foreign = [[result.stats.csharp, 'C# file'], [result.stats.gdextension, 'GDExtension file']].filter(([n]) => n > 0).map(([n, word]) => pluralize(n, word));
+  if (foreign.length) {
+    const only = foreign.length === 1 && /^1 /.test(foreign[0]);
+    sentence(`${foreign.join(' and ')} ${only ? 'is' : 'are'} in this project. The scan reads GDScript, scenes and shaders, not C# or native code, so a clean scan covers less.`, { paint: c.dim });
+  }
   if (hidden) sentence(`${pluralize(hidden, 'finding')} below "${minConfidence}" confidence ${hidden === 1 ? 'is' : 'are'} hidden. --min-confidence judgment shows every one.`, { paint: c.dim });
   if (config && (config.ignore.length || config.paths_exclude.length)) {
     const parts = [config.ignore.length ? `ignoring ${config.ignore.join(', ')}` : null, config.paths_exclude.length ? `leaving out ${config.paths_exclude.join(', ')}${excluded ? ` (${pluralize(excluded, 'file')})` : ''}` : null].filter(Boolean);

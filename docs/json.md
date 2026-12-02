@@ -10,7 +10,7 @@
 - A line or a column starts at 1. A field that does not apply is `null`, never left out.
 - `file` is how Godot names the file (`res://scripts/player.gd`). `path` is the same file relative to the project folder, for a tool that opens it.
 - `schema` is `1`. A new field does not change it. Renaming a field, dropping it or giving it another meaning raises it.
-- Exit codes: `scan` returns 1 when a finding reaches `--fail-on` (default `error`). `check` returns 1 when the engine printed an error, and `probe` returns 1 when a node ran differently. All three return 2 when the run did not happen or did not finish. `fix` returns 2 when it refused to write. `lookup` returns 1 when it does not know a name, and `explain` returns 1 when a text of Godot's holds no message it knows. A command that could not start (a bad option, no project) returns 2 and prints one line on standard error, with no document.
+- Exit codes: `scan` returns 1 when a finding reaches `--fail-on` (default `error`). `check` returns 1 when the engine printed an error, and `probe` returns 1 when a node ran differently. All three return 2 when the run did not happen or did not finish. `fix` returns 2 when it refused to write. `lookup` returns 1 when the facts do not have a name (for a target newer than the facts, that does not mean Godot lacks it, and the sentence says so), and `explain` returns 1 when a text of Godot's holds no message it knows. A command that could not start (a bad option, no project) returns 2 and prints one line on standard error, with no document.
 
 ## The envelope
 
@@ -40,7 +40,7 @@
 | `godot` | string | The version the facts answered for, like `4.3`. |
 | `source` | string | Where it came from: `flag` (`--godot`), `unslop.toml`, `project.godot`, `godot3` or `default`. |
 | `inferred` | boolean | `true` when nothing in the project named a version (`default`, or a Godot 3 project). |
-| `known` | boolean | `false` when the version is newer than the facts. The nearest older one answered. |
+| `known` | boolean | `false` when the facts do not cover the version. The nearest one they cover answered. |
 
 ### binary
 
@@ -66,6 +66,8 @@
 | `files` | number | Scripts read. |
 | `scenes` | number | Scenes and resources read. |
 | `shaders` | number | Shaders read. |
+| `csharp` | number | C# files of the project's own (not in `addons/`, `bin/` or `obj/`). The scan does not read them. |
+| `gdextension` | number | GDExtension files of the project's own. The scan does not read them. |
 | `rules` | number | Rules that ran. |
 | `ms` | number | The time the scan took. |
 | `excluded` | number | Files left out by `.unslop.toml`. |
@@ -494,7 +496,8 @@ One document for one name, and an array of them for several names. Which fields 
 | Field | Type | Meaning |
 |---|---|---|
 | `query` | string | What you asked. |
-| `target` | string | The version the answer is for. |
+| `target` | string | The version you asked about. |
+| `answered_for` | string | The version of the facts that answered. It is `target`, unless the facts do not cover `target` (newer than 4.7.2, say). Then it is the nearest version they do cover. |
 | `found` | boolean | The tool knows the name, from Godot 4 or from Godot 3. |
 | `kind` | string | What you asked about: `class`, `member` (`Class.member`), `member-name` (a member name with no class), `global` (a global function or constant), `annotation`, `godot3` (a Godot 3 name), `unknown` or `empty`. |
 | `member_kind` | string | For a `member`: `method`, `property`, `signal` or `constant`. |
@@ -502,7 +505,7 @@ One document for one name, and an array of them for several names. Which fields 
 | `owner` | string or null | The class it belongs to. |
 | `classes` | array | The classes that have a member of this name. |
 | `inherits` | array | The classes a class inherits from. |
-| `exists_in_target` | boolean | It exists in the target version. |
+| `exists_in_target` | boolean | It exists in the version in `answered_for`. |
 | `added_in` | string or null | The first version that has it. |
 | `removed_in` | string or null | The first version that does not. |
 | `deprecated_in` | string or null | The version that deprecated it. |

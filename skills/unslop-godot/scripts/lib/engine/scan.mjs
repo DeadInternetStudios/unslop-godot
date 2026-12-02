@@ -275,7 +275,7 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
+      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, ...this.project.foreignFiles, rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
     };
   }
 }

@@ -766,6 +766,20 @@ test('the report says what the probe found, and says so when the files changed a
   }
 }));
 
+test('the first probe in a project says once that it keeps a note, and not when asked for JSON', { skip: !posix }, () => withState(async () => {
+  const t = setup();
+  try {
+    const json = await runCli(['probe', t.project, '--binary', t.engine.path, '--json']);
+    assert.equal(json.err, '', 'a document on standard output is not followed by a note on standard error');
+    rmSync(join(t.project, '.unslop'), { recursive: true, force: true });
+    const first = await runCli(['probe', t.project, '--binary', t.engine.path, '--no-color']);
+    assert.match(first.err, /^Kept a note of this run in \.unslop\/state\.json \(git ignores it\), so `.* report` can say what a fix changed\. UNSLOP_NO_STATE=1 stops it\.\n$/);
+    assert.equal((await runCli(['probe', t.project, '--binary', t.engine.path, '--no-color'])).err, '', 'the file is there now');
+  } finally {
+    t.cleanup();
+  }
+}));
+
 test('a probe where nothing moved leaves nothing in the report', { skip: !posix }, async () => {
   const idle = { nodes: [{ path: '/root/Main/Idle', class: 'Node2D', script: 'res://good_delta.gd', start: [1, 1], model: 'still' }] };
   const t = setup({ world: idle });
