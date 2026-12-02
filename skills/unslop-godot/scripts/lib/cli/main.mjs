@@ -104,8 +104,9 @@ Files and variables:
 
 What it cannot do: it reads GDScript, scenes, resources, shaders and project.godot of Godot 4. It does
 not read C#, nodes the game makes while it runs, or names built in strings, and it does not port a
-Godot 3 project. A finding marked (likely) or (unsure) is a lead to read, not a verdict. scan needs no
-Godot binary; check and probe need one.
+Godot 3 project. A class from an addon whose folder is not in the project gets advice, not an error.
+It has run on macOS only. A finding marked (likely) or (unsure) is a lead to read, not a verdict. scan
+needs no Godot binary; check and probe need one.
 `;
 
 const HELP_WORDS = new Set(['help', '--help', '-h']);
