@@ -157,7 +157,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 - **Godot 3 projects.** It lists the Godot 3 names and does not port the project. There is no engine check for Godot 3.
 - **Messages.** `explain` can only read what Godot printed. Eight of the 116 cases print nothing on any of the five engines. The decoder reads the lines of the editor's debugger and Output panel by their format, and none came from a running editor.
 - **Platforms.** macOS is the only platform it has run on. The workflows cover Linux and macOS, and Windows is an experimental row that has not run.
-- **Engines.** The 82 engine tests pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
+- **Engines.** The 83 engine tests pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
 - **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.
 - **Weak models.** Nothing here measures how often a weak model makes each mistake. Hand-written mistakes make up the demo.
 

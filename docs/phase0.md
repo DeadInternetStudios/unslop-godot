@@ -364,15 +364,15 @@ Every class the engine has and the reference lacks is an internal one. They are 
 
 **The tests.** One command runs the engine tests: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, and the message table. They also compare the classes and the messages of a running game. Without the variable, seven of their tests skip.
 
-The last full run used the tree of commit `c8176c5`, one engine at a time. The wall times depend on the machine: the load average was 57 to 90 because other jobs ran on it.
+The last full run used the tree of commit `ea1af5f`, one engine at a time. The wall times depend on the machine: the load average was 25 to 50 because other jobs ran on it.
 
 | Engine | Tests | Passed | Failed | Wall time |
 | --- | --- | --- | --- | --- |
-| 4.2.2 | 82 | 82 | 0 | 201 s |
-| 4.4.1 | 82 | 82 | 0 | 351 s |
-| 4.6.3 | 82 | 82 | 0 | 135 s |
-| 4.7.2 | 82 | 82 | 0 | 206 s |
-| 4.8-rc1 | 82 | 82 | 0 | 148 s |
+| 4.2.2 | 83 | 83 | 0 | 67 s |
+| 4.4.1 | 83 | 83 | 0 | 63 s |
+| 4.6.3 | 83 | 83 | 0 | 49 s |
+| 4.7.2 | 83 | 83 | 0 | 43 s |
+| 4.8-rc1 | 83 | 83 | 0 | 44 s |
 
 ## 7. Not settled yet
 
