@@ -2,7 +2,7 @@
 
 The spec had a list of things marked [VERIFY]. This file settles each one against the real thing: the class reference at every stable tag, and a real Godot binary. Where the spec was wrong or too coarse, it says so.
 
-You can run everything here again. The facts rows are `npm test`. The engine rows come from the probes in `tools/probes/` (`node tools/run-probe.mjs <probe> --godot 4.2`), from `tools/engine-agree.mjs` and `tools/engine-messages.mjs`, and from the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs`).
+You can run everything here again. The facts rows are `npm test`. The engine rows come from three kinds of run. The probes in `tools/probes/` are one (`node tools/run-probe.mjs <probe> --godot 4.2`). `tools/engine-agree.mjs`, `tools/engine-messages.mjs` and `tools/engine-classes.mjs` are another. The third is the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs`).
 
 Engine: Godot 4.7.2 official macOS build unless a row names another. Section 6 lists the other four builds and what ran on each.
 
@@ -335,9 +335,43 @@ The fourth was wrong. The scanner said `StandardMaterial3D.flags_unshaded` does 
 | 4.7.2 | `4.7.2.stable.official.ed1daf0bf` | yes |
 | 4.8-rc1 (arm64) | `4.8.rc1.official.7c97c2977` | no tag: the binary comes from the `godot-builds` release |
 
-All four older builds know `--xr-mode`. The 4.6.3 commit difference is why the engine matrix compares each binary's own class list (`--dump-extension-api`) with the facts for its version before it trusts the binary.
+All four older builds know `--xr-mode`. The 4.6.3 commit difference is why `tools/build-runtime.mjs` asks each binary what it registers. It compares the answer with the class reference of the binary's own version before it writes `facts/runtime.json`. `tools/engine-classes.mjs` does the same for the list of classes alone (section 6b).
+
+## 6b. Five engines against the facts and the tests
+
+**The classes.** `node tools/engine-classes.mjs` has each engine print the classes it registers (`tools/probes/class-list.gd`, which instantiates nothing) and puts the list next to the facts for the engine's own version.
+
+| Engine | Classes in the engine | Classes in the facts | Only in the engine | Only in the facts | Documented and missing | Undocumented and not listed |
+|---|---|---|---|---|---|---|
+| 4.2.2 | 892 | 918 | 16 | 42 | 0 | 0 |
+| 4.4.1 | 968 | 994 | 16 | 42 | 0 | 0 |
+| 4.6.3 | 1040 | 1065 | 17 | 42 | 0 | 0 |
+| 4.7.2 | 1054 | 1078 | 18 | 42 | 0 | 0 |
+| 4.8-rc1 | 1086 | 1078 (the 4.7.2 facts) | 50 | 42 | 0 | not judged |
+
+The facts and the engines agree. Every class the reference documents is in the engine, apart from 42 names that are not classes to the engine:
+
+- the Variant types (`Vector2`, `String`, `int` and the rest)
+- `@GDScript` and `@GlobalScope`, two pages that document functions and constants
+- `CSharpScript` and `GodotSharp`, which a Mono build has
+- `TextServerFallback`, which the official builds leave out
+
+Every class the engine has and the reference lacks is an internal one. They are 16 to 18 servers, importers and movie writers that no script needs (`UNDOCUMENTED` in `tools/lib/class-compare.mjs`). The 4.8-rc1 engine has 34 more classes that the 4.7.2 facts lack, among them `FuzzySearch`, `Trail3D`, `ShaderGraph` and the `Physics...Result2D` and `3D` classes. The test `tests/engine-classes.test.mjs` fails when an engine and the facts disagree about anything else.
+
+**The tests.** One command runs the four engine test files: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, the message table and the class comparison. Without the variable, six of their tests skip.
+
+The last full run used the tree of commit `c8176c5`, one engine at a time. The wall times depend on the machine: the load average was 57 to 90 because other jobs ran on it.
+
+| Engine | Tests | Passed | Failed | Wall time |
+| --- | --- | --- | --- | --- |
+| 4.2.2 | 82 | 82 | 0 | 201 s |
+| 4.4.1 | 82 | 82 | 0 | 351 s |
+| 4.6.3 | 82 | 82 | 0 | 135 s |
+| 4.7.2 | 82 | 82 | 0 | 206 s |
+| 4.8-rc1 | 82 | 82 | 0 | 148 s |
 
 ## 7. Not settled yet
 
-- The 4.8 overlay: probing the 4.8-rc1 binary for what 4.7.2 facts lack.
-- Whether the editor-only class heuristic in the facts agrees with `--dump-extension-api` on every version.
+- **Godot 4.8.** The facts end at 4.7.2, and the class reference of 4.8 has no tag yet. A project that names 4.8 gets advice, not an error, for a name the facts lack. The 4.8-rc1 engine has 34 classes the facts lack (section 6b), and the joypad calls of section 3e are one case. `tools/watch.mjs` reports the tag when it appears.
+- **What the runtime probe skips.** `facts/runtime.json` lists 121 classes that the probe never instantiated: engine singletons, editor classes and XR classes. The static half of the probe still reads what every class registers, so the facts know their undocumented members. Nobody tried the old names that their `_set` functions take on a live instance.
+- **Other platforms.** Every engine run happened on macOS with the standard builds. The Linux and Windows rows of the workflows, the Windows search paths and the Windows home variables follow each platform's documented layout and have not run.
