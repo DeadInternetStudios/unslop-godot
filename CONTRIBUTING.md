@@ -1,0 +1,115 @@
+# Contributing
+
+The most useful thing you can send is a mistake an AI wrote in Godot code that this tool did not catch. Open an issue with the template "An AI wrote Godot code and it was wrong". Ten lines of script are enough.
+
+The second most useful is a finding that was wrong. A wrong finding costs more than a missed one, because people stop reading a report that cries wolf. Use "A finding that is wrong", and say how you know the code is correct.
+
+## Set up
+
+You need Node 20 or newer. There is nothing to install: the skill has no dependencies, and `npm test` needs none either.
+
+```sh
+git clone <this repository>
+cd unslop-godot
+npm test
+```
+
+In this file, `unslop-godot` means `node skills/unslop-godot/scripts/unslop.mjs`.
+
+The suite has about 1,200 tests and takes about three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
+
+Where things are:
+
+| Folder | What is in it |
+|---|---|
+| `skills/unslop-godot/` | The skill itself: `SKILL.md`, the scripts, the facts from the Godot source, the reference pages. This folder is what gets installed. |
+| `tests/` | Tests, and `tests/fixtures/rules/<ID>/` for each rule. |
+| `tools/` | Maintainer tools: build the facts, run a probe, scan a corpus, watch for new Godot tags. |
+| `examples/slop-arena/` | A small game with 64 planted mistakes, and the list of them. |
+| `docs/` | `phase0.md` (what the engine does, measured), `json.md` (the `--json` output). |
+
+## Add a rule
+
+Fixtures come first, and you watch them fail before you write the rule. A fixture that passes without the rule proves nothing.
+
+### 1. Pick an ID
+
+`unslop-godot rules --status planned` lists the mistakes we have written down and not built, 170 at the moment, each with an ID, a severity and a tier. Take one of those. A rule that the list does not name gets a new ID, and goes in `OWN` in `tests/rule-index.test.mjs` with a reason.
+
+### 2. Write the fixtures
+
+Put them in `tests/fixtures/rules/<ID>/`.
+
+- `bad.gd` holds code the scanner must report. Put `#~ <ID>` at the end of each line that must raise the rule. Several rules on one line: `#~ D001, V012`.
+- `good.gd` is code that must stay silent. Put the correct version of the same thing here, and the nearby patterns a rule could mistake for it. Most of the work in a rule is in this file.
+- `bad.fixed.gd` is what `fix --tier auto` makes of `bad.gd`, and `bad.fixed-review.gd` is what `--tier review` makes of it. Skip them if the rule has no fix. A second run of `fix` must change nothing.
+- Scenes, resources and `project.godot` use `;~`, shaders `//~`. `#! godot 4.2` on a line of its own sets the project's version, and 4.3 is the default. A folder, such as `bad-menu/`, holds a fixture that needs more than one file.
+
+### 3. Watch them fail
+
+```sh
+node --test tests/rules.test.mjs
+```
+
+Each marker must come back as `missing <ID> at bad.gd:12`. If the test passes, the fixture does not test the rule.
+
+### 4. Write the rule
+
+Rules live in `skills/unslop-godot/scripts/lib/rules/`. A rule is a call to `defineRule`. It takes an ID, a family, a title, a severity, a confidence, a tier, a one-line summary, a `why` and a `check` function. The comment at the top of `registry.mjs` shows the shape, and `k-json.mjs` is a short rule to start from. Import your module from `rules/index.mjs`.
+
+Say what is wrong, in what the engine does, and what to write instead, in the words of the project's Godot version. The reader may know no Godot. A message that names the thing and the line is better than one that explains the engine.
+
+### 5. Check it against code written by people who know Godot
+
+```sh
+node tools/fetch-corpus.mjs
+node tools/scan-corpus.mjs ~/.cache/unslop-godot/corpus --only <ID> --list
+```
+
+This fetches the official demo projects and lists every finding your rule makes in them. Each error or warning there needs a reason, because those projects are mostly correct. A wrong finding becomes a `good` fixture and a change to the rule, then you scan again.
+
+### 6. Prove a claim about the engine
+
+If your rule says "Godot 4.4 does X", something must have run. Write a probe in `tools/probes/`, a script that extends `SceneTree`, prints what the engine does and quits, and run it:
+
+```sh
+node tools/run-probe.mjs tools/probes/<name>.gd --godot 4.2
+```
+
+For a rule that Godot itself can confirm, `node tools/engine-agree.mjs <ID> --godot 4.2,4.7` compares the rule with what the engine refuses, line by line. Say in the comment above the rule which versions you ran and what came back. Write a claim you did not measure as unmeasured.
+
+### 7. Rebuild and run everything
+
+```sh
+node tools/build-catalog.mjs
+npm test
+```
+
+`build-catalog` writes the catalog (`references/slop-catalog.md`) and the examples for `explain` from the rules and their fixtures. The test suite fails when they are out of date.
+
+## What to leave alone
+
+- **Correct code.** `move_and_collide(velocity * delta)`, `velocity += gravity * delta`, `connect("pressed", _f)` and `emit_signal` are right. A rule that changes them is the bug.
+- **Dependencies.** The skill folder imports Node's built-ins and nothing else. A test fails if it does not.
+- **Text from the Godot documentation.** Paraphrase it and link to the page. Credit goes in `skills/unslop-godot/facts/NOTICE`.
+- **Version claims without a source.** A statement about a version needs a facts file or an engine run behind it.
+- **Starting the engine.** Every engine run goes through `runGodot` in `scripts/lib/engine/oracle.mjs`. It runs headless with no sound and no XR. It gives the engine a home folder of its own and a timeout, and it never retries a crash. A crashed Godot makes macOS show a dialog at every later start. Only that module may import `child_process`, and a test fails if another file does.
+- **Singletons.** Never instantiate one in a probe. `ProjectSettings.new()` crashes the engine on 4.2.2 and 4.7.2.
+
+## The facts and the watcher
+
+`tools/` generates the facts in `skills/unslop-godot/facts/` from the Godot source, one tag at a time. `tools/data/stable-tags.json` lists the tags, and `tools/watch.mjs` does the upkeep:
+
+```sh
+node tools/watch.mjs check                    # is there a new stable tag? (exit 10 means yes)
+node tools/watch.mjs update --dry-run         # rebuild in a temp folder, write nothing
+node tools/watch.mjs simulate 4.5.2-stable    # rebuild as if this tag were new; the result must equal the committed files
+```
+
+The GitHub workflow `godot-watch` runs `update` every Monday and opens a pull request when it finds a new tag. It needs the repository setting "Allow GitHub Actions to create and approve pull requests". A pull request made with the default token does not start other workflows, so the watcher starts `ci` on its branch itself. The `facts` workflow runs `simulate`. It fails when a committed fact differs from what the tools make, so a hand edit to a generated file does not get through.
+
+`manifest.json` holds a hash of `tools/build-facts.mjs` and everything in `tools/lib/`. After you change either, run `node tools/build-facts.mjs --quiet`. If you forget, `simulate` prints `DIFFERENT` next to `manifest.json`.
+
+## Commits and pull requests
+
+Small commits with plain messages say what changed and why. The pull request template has a short checklist, and most of it is the steps above. Say in the pull request what you ran, and what it printed.
