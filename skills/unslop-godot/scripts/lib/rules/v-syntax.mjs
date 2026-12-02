@@ -1,6 +1,7 @@
 // V002 (Godot 3 keyword syntax), V020 (syntax newer than the project's Godot)
 // and A007 (annotation that does not exist).
 
+import { reportMissing } from './beyond.mjs';
 import { annotationSuggestions } from './hints.mjs';
 import { defineRule } from './registry.mjs';
 import { classDocsUrl, tokenGroup, tokenIndexAt } from './util.mjs';
@@ -371,7 +372,7 @@ defineRule({
       if (h.known) continue; // V020 reports it
       if (PYTHON_DECORATORS.has(name)) continue; // A003 reports it
       const near = annotationSuggestions(facts, name);
-      ctx.report(rule, {
+      reportMissing(ctx, rule, {
         s: a.s, e: a.s + name.length,
         message: `${tick(name)} is not a Godot annotation in any version.${near.length ? ` Did you mean ${near.map(tick).join(', ')}?` : ''}`,
         fix: { tier: 'review', note: near.length ? `Did you mean ${near.map(tick).join(', ')}?` : 'Check the list of annotations in the GDScript reference.' },

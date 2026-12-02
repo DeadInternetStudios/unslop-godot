@@ -44,7 +44,7 @@ function nameInGodot4(cls) {
   return (tables.class.get(cls) ?? tables.builtin_type.get(cls))?.high?.to ?? cls;
 }
 
-test('every advice row is about a name Godot 3.6 had and Godot 4 has in no version', () => {
+test('every advice row is about a name Godot 3.6 had and Godot 4 has in no version, apart from old names it only takes', () => {
   const problems = [];
   for (const { key } of ADVICE_ROWS) {
     const dot = key.indexOf('.');
@@ -58,7 +58,9 @@ test('every advice row is about a name Godot 3.6 had and Godot 4 has in no versi
     if (!g3.member(owner, name)) { problems.push(`${key}: Godot 3.6 has no such member`); continue; }
     const cls = nameInGodot4(owner);
     if (!facts.classInfo(cls) && !cls.startsWith('@')) continue; // the class is gone too
-    if (facts.history(`${cls}.${name}`).known) problems.push(`${key}: Godot 4 has ${cls}.${name} in some version`);
+    // A name the engine only takes for old projects (Label.align from 4.3) is not a member of the Godot 4 class.
+    const h = facts.history(`${cls}.${name}`);
+    if (h.known && !h.keptOnly) problems.push(`${key}: Godot 4 has ${cls}.${name} in some version`);
   }
   assert.deepEqual(problems, []);
 });

@@ -95,6 +95,10 @@ Godot 3.6 had these. Godot 4 has no name to swap in, so the fix is a different c
 | `SceneTree.get_rpc_sender_id()` | Use `multiplayer.get_remote_sender_id()`. |
 | `SceneTree.is_network_server()` | Use `multiplayer.is_server()`. |
 | `SceneTree.network_peer`, `SceneTree.get_network_peer()`, `SceneTree.set_network_peer()` | Set `multiplayer.multiplayer_peer`. |
+| `SpatialMaterial.flags_transparent`, `Material3D.flags_transparent` | Set `transparency = BaseMaterial3D.TRANSPARENCY_ALPHA`. |
+| `SpatialMaterial.flags_unshaded`, `Material3D.flags_unshaded` | Set `shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED`. `SHADING_MODE_PER_PIXEL` is the normal lit mode. |
+| `SpatialMaterial.flags_vertex_lighting`, `Material3D.flags_vertex_lighting` | Set `shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX`. |
+| `SpatialMaterial.params_use_alpha_scissor`, `Material3D.params_use_alpha_scissor` | Set `transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR`. |
 | `Transform2D.xform()`, `Transform2D.xform_inv()`, `Transform.xform()`, `Transform.xform_inv()`, `Basis.xform()`, `Basis.xform_inv()`, `Quat.xform()` | Multiply instead: `transform * vector` is what `transform.xform(vector)` was, and `vector * transform` is `transform.xform_inv(vector)`. |
 | `Tween.start()` | Remove it. A `Tween` made with `create_tween()` starts by itself. |
 | `Tween.stop_all()`, `Tween.remove_all()`, `Tween.reset_all()` | Keep the `Tween` you made with `create_tween()` in a variable and call `kill()` on it before making the next one. |

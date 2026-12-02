@@ -26,7 +26,7 @@ export function packageVersion() {
   }
 }
 
-export function targetNote(project) {
+function sourceNote(project) {
   if (project.loose && project.target.source !== 'flag') return '(no project.godot here and no --godot: the newest Godot; pass --godot 4.3 if the code is for that version)';
   switch (project.target.source) {
     case 'project.godot': return '(from project.godot)';
@@ -35,6 +35,13 @@ export function targetNote(project) {
     case 'godot3': return '(a Godot 3 project: checked against the newest Godot 4)';
     default: return '(project.godot names no version: newest facts)';
   }
+}
+
+export function targetNote(project) {
+  const note = sourceNote(project);
+  const target = project.facts.target;
+  if (!target.beyond) return note;
+  return `${note.slice(0, -1)}; the facts end at ${target.nearest}, so a name missing from them is advice, not an error)`;
 }
 
 /**

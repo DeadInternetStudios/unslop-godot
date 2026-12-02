@@ -436,16 +436,16 @@ One AudioStreamPlayer that is handed a different `stream` before each `play()` (
 **Example.**
 
 ```gdscript
-	sfx.position = where
+func play_sfx(sound: AudioStream) -> void:
 	sfx.stream = sound
 	sfx.play()
 ```
 
-The scanner says: `sfx` is one AudioStreamPlayer2D that is handed a different `stream` before `play()` (`play_at()` plays whatever sound it is given). A new stream cuts the sound that is still playing, whatever `max_polyphony` is, so two sounds close together cut each other off.
+The scanner says: `sfx` is one AudioStreamPlayer that is handed a different `stream` before `play()` (`play_sfx()` plays whatever sound it is given). A new stream cuts the sound that is still playing, whatever `max_polyphony` is, so two sounds close together cut each other off.
 
 The fix: Do not send sounds that can overlap through one player. Give each its own AudioStreamPlayer node, keep a small pool of players and play on one that is not `playing`, or make a player when the sound starts, `add_child()` it, and free it when its `finished` signal comes. One player can also take an `AudioStreamPolyphonic` stream: call `play()` on the player once, then `play_stream()` on its `get_stream_playback()` for each sound. Raising `max_polyphony` does not help here, it only lets the same sound overlap itself. A player for music or speech, where the new sound is meant to replace the old one, can stay as it is.
 
-Docs: https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer2d.html#class-audiostreamplayer2d-property-stream
+Docs: https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer.html#class-audiostreamplayer-property-stream
 
 ### G021
 
@@ -460,14 +460,14 @@ A script calls `play()` on an audio player that belongs to the node and then fre
 **Example.**
 
 ```gdscript
-func open() -> void:
-	%Creak.play()
-	owner.queue_free()
+func die() -> void:
+	death_sound.play()
+	queue_free()
 ```
 
-The scanner says: `%Creak.play()` starts a sound that is cut off at once: `owner.queue_free()` on line 6 frees a node above the player, in the same frame, and an audio player that leaves the tree stops.
+The scanner says: `death_sound.play()` starts a sound that is cut off at once: `queue_free()` on line 16 frees the node the player belongs to, in the same frame, and an audio player that leaves the tree stops.
 
-The fix: Let the sound finish before the node goes: hide the node and switch off what it does (collision, processing), then `await %Creak.finished` and free it. Or play the sound from something that stays, such as a player in an autoload or in the level.
+The fix: Let the sound finish before the node goes: hide the node and switch off what it does (collision, processing), then `await death_sound.finished` and free it. Or play the sound from something that stays, such as a player in an autoload or in the level.
 
 Docs: https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-queue-free https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer.html#class-audiostreamplayer-signal-finished
 
@@ -1048,20 +1048,20 @@ Severity error, confidence high, fix tier review: a fix exists, and it changes w
 **Example.**
 
 ```gdscript
-class Marker extends Node2D:
-	var position = Vector2.ZERO
-	var hp = 3
+var velocity = Vector2.ZERO
+var position: Vector2 = Vector2.ZERO
 ```
 
-The scanner says: `position` is already a property of `Node2D`, so this script cannot declare it again. Godot says "Member "position" redefined (original in native class 'Node2D')" and the script does not load.
+The scanner says: `velocity` is already a property of `CharacterBody2D`, so this script cannot declare it again. Godot says "Member "velocity" redefined (original in native class 'CharacterBody2D')" and the script does not load. In Godot 4 `CharacterBody2D` has a built-in `velocity` that `move_and_slide()` reads and writes.
 
 The review-tier fix:
 
 ```diff
--	var position = Vector2.ZERO
+-var velocity = Vector2.ZERO
+-var position: Vector2 = Vector2.ZERO
 ```
 
-Docs: https://docs.godotengine.org/en/4.3/classes/class_node2d.html#class-node2d-property-position
+Docs: https://docs.godotengine.org/en/4.3/classes/class_characterbody2d.html#class-characterbody2d-property-velocity
 
 ### T012
 
@@ -1131,25 +1131,28 @@ Severity error, confidence high, fix tier review: a fix exists, and it changes w
 **Example.**
 
 ```gdscript
-	var item = "sword"
-	assert(inventory.remove_item(item), "item missing")
-	assert(other_inventory.remove_item(item))
+	var sword := "sword"
+	assert(remove_item(sword), "item missing")
+	assert(take_damage(3))
 ```
 
-The scanner says: An exported game skips `assert()` completely, so `inventory.remove_item(item)` never runs there. `remove_item()` (inventory.gd:13) calls `items.erase()`: the game works in the editor and breaks once exported.
+The scanner says: An exported game skips `assert()` completely, so `remove_item(sword)` never runs there. `remove_item()` (line 16) calls `items.erase()`: the game works in the editor and breaks once exported.
 
 The review-tier fix:
 
 ```diff
--	assert(inventory.remove_item(item), "item missing")
--	assert(other_inventory.remove_item(item))
--	assert(target.consume_ammo() > 0)
-+	var result = inventory.remove_item(item)
+-	assert(remove_item(sword), "item missing")
+-	assert(take_damage(3))
+-	assert(queue.pop_front() == null)
+-	assert(scores.erase("alice"))
+-	assert(connect("finished", _on_finished) == OK)
+-	assert(config.load("user://save.cfg") == OK)
++	var result = remove_item(sword)
 +	assert(result, "item missing")
-+	var result2 = other_inventory.remove_item(item)
++	var result2 = take_damage(3)
 +	assert(result2)
-+	var result3 = target.consume_ammo()
-+	assert(result3 > 0)
++	var result3 = queue.pop_front()
++	assert(result3 == null)
 ```
 
 Docs: https://docs.godotengine.org/en/4.3/classes/class_@gdscript.html#class-gdscript-method-assert
@@ -1167,16 +1170,15 @@ Severity error, confidence high, fix tier review: a fix exists, and it changes w
 **Example.**
 
 ```gdscript
-class Client:
-	func connect(host: String, port: int, name: String) -> void:
-		pass
+func get_name() -> String:
+	return "enemy"
 ```
 
-The scanner says: `connect()` is already a method of `Object`. A script cannot replace it: Godot says "This won't be called by the engine and may not work as expected", and by default that stops the script from loading.
+The scanner says: `get_name()` is already a method of `Node`. A script cannot replace it: Godot says "This won't be called by the engine and may not work as expected", and by default that stops the script from loading.
 
-The fix: Rename it (and the calls to it) to a name of your own, for example `client_connect`. Keep the engine's `connect()` for the engine.
+The fix: Rename it (and the calls to it) to a name of your own, for example `bad_name`. Keep the engine's `get_name()` for the engine.
 
-Docs: https://docs.godotengine.org/en/4.4/classes/class_object.html#class-object-method-connect
+Docs: https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-get-name
 
 ### T027
 

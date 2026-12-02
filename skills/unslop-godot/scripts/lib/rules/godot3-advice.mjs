@@ -62,6 +62,14 @@ add(['Label.valign', 'Label.set_valign', 'Label.get_valign'], 'Use `vertical_ali
 add(['Label.ALIGN_LEFT', 'Label.ALIGN_CENTER', 'Label.ALIGN_RIGHT', 'Label.ALIGN_FILL'], 'Use the global `HORIZONTAL_ALIGNMENT_LEFT`, `HORIZONTAL_ALIGNMENT_CENTER`, `HORIZONTAL_ALIGNMENT_RIGHT` or `HORIZONTAL_ALIGNMENT_FILL`, and assign it to `horizontal_alignment`.');
 add(['Label.VALIGN_TOP', 'Label.VALIGN_CENTER', 'Label.VALIGN_BOTTOM', 'Label.VALIGN_FILL'], 'Use the global `VERTICAL_ALIGNMENT_TOP`, `VERTICAL_ALIGNMENT_CENTER`, `VERTICAL_ALIGNMENT_BOTTOM` or `VERTICAL_ALIGNMENT_FILL`, and assign it to `vertical_alignment`.');
 
+// ---- materials: a StandardMaterial3D still takes these names when a script sets them (docs/phase0.md 3e) ----
+// Each is keyed twice: by Material3D, the Godot 3.6 class that declares it (what the lookup finds),
+// and by SpatialMaterial, the class a script names (what a reader of the sheet searches for).
+add(['SpatialMaterial.flags_unshaded', 'Material3D.flags_unshaded'], 'Set `shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED`. `SHADING_MODE_PER_PIXEL` is the normal lit mode.');
+add(['SpatialMaterial.flags_transparent', 'Material3D.flags_transparent'], 'Set `transparency = BaseMaterial3D.TRANSPARENCY_ALPHA`.');
+add(['SpatialMaterial.flags_vertex_lighting', 'Material3D.flags_vertex_lighting'], 'Set `shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX`.');
+add(['SpatialMaterial.params_use_alpha_scissor', 'Material3D.params_use_alpha_scissor'], 'Set `transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR`.');
+
 // ---- networking ----------------------------------------------------------------------------------
 add(['SceneTree.network_peer', 'SceneTree.get_network_peer', 'SceneTree.set_network_peer'], 'Set `multiplayer.multiplayer_peer`.');
 add('SceneTree.get_network_unique_id', 'Use `multiplayer.get_unique_id()`.');

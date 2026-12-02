@@ -12,6 +12,7 @@
 
 import { plainNote } from '../facts.mjs';
 import { defineRule } from './registry.mjs';
+import { reportMissing } from './beyond.mjs';
 import { adviceFor } from './godot3-advice.mjs';
 import { hintFor } from './hints.mjs';
 import { godot3Classes, isKnownRename } from './renames-data.mjs';
@@ -79,6 +80,19 @@ function projectHasForeignClasses(ctx) {
   return p._foreign;
 }
 
+/** `a.b = value`: the one use of a name that the engine only takes when it is set. */
+function isPlainAssignTarget(node) {
+  const parent = node._p;
+  return parent?.type === 'Assign' && parent.op === '=' && parent.target === node;
+}
+
+/** What to write instead of a Godot 3 name the engine still takes, when the table of advice has the Godot 3 row for it. */
+function keptAdvice(facts, ref) {
+  if (!ref.cls || !ref.member) return '';
+  const g3 = godot3Evidence(facts, { kind: 'member', cls: ref.cls, name: ref.member });
+  return (g3 && adviceFor(g3.owner, ref.member)) || '';
+}
+
 function describeSince(facts, h) {
   return facts.versionLabel(h.firstIndex);
 }
@@ -143,11 +157,13 @@ function collectRefs(ctx) {
     const recv = n._recv;
     if (!hit || !recv) continue;
     const tok = n.nameTok;
-    if (hit.source === 'native' && hit.kind) {
-      if (hit.deprecated !== undefined) refs.push({ status: 'deprecated', kind: 'member', cls: hit.owner, member: n.name, symbol: `${hit.owner}.${n.name}`, note: hit.deprecated, s: tok.s, e: tok.e });
+    // A name the engine only takes when it is set, for old projects (`material.flags_unshaded = true`): reading it fails.
+    const unreadable = hit.source === 'native' && hit.compat && hit.readable === false && !isPlainAssignTarget(n);
+    if (hit.source === 'native' && hit.kind && !unreadable) {
+      if (hit.deprecated !== undefined) refs.push({ status: 'deprecated', kind: 'member', cls: hit.owner, member: n.name, symbol: `${hit.owner}.${n.name}`, note: hit.deprecated, compat: hit.compat, s: tok.s, e: tok.e });
       continue;
     }
-    if (hit.kind) continue; // found on a script
+    if (hit.kind && !unreadable) continue; // found on a script
     // `Object` is the type of anything a plugin or singleton hands back; its members are not knowable.
     if (recv.k === 'inst' && !recv.model && DYNAMIC_CLASSES.has(recv.name)) continue;
     // `dict.key` reads a key; only a call on it is a method that has to exist.
@@ -175,7 +191,7 @@ function collectRefs(ctx) {
       refs.push({ ...judged, kind: 'member', cls, member: n.name, symbol: `${cls}.${n.name}`, s: tok.s, e: tok.e, flags });
       continue;
     }
-    if (h.known) continue; // present at the target through some path we did not resolve
+    if (h.known && !unreadable) continue; // present at the target through some path we did not resolve
     // Nothing named this on that class, in any version.
     const g3 = godot3Evidence(facts, { kind: 'member', cls, name: n.name, loose: flags.open || flags.weak || flags.fromPath });
     if (g3 ? ownedByRenames(n.name, g3) : isKnownRename(n.name)) continue;
@@ -195,7 +211,7 @@ function collectRefs(ctx) {
       if (/^[A-Z][A-Za-z0-9]*[a-z]/.test(n.name)) continue; // PascalCase: C# or GDExtension, see A005
       if ((flags.weak || flags.fromPath) && facts.memberExists(n.name)) continue;
     }
-    refs.push({ status: g3 ? 'godot3' : 'missing', g3, kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags, called: n._p?.type === 'Call' && n._p.callee === n, argc: n._p?.type === 'Call' && n._p.callee === n ? n._p.args.length : undefined });
+    refs.push({ status: g3 ? 'godot3' : 'missing', g3, setOnly: unreadable || undefined, kind: 'member', cls, scriptName, model: scriptModel, member: n.name, symbol: `${scriptName ?? cls}.${n.name}`, s: tok.s, e: tok.e, flags, called: n._p?.type === 'Call' && n._p.callee === n, argc: n._p?.type === 'Call' && n._p.callee === n ? n._p.args.length : undefined });
   }
 
   // ---- bare names ---------------------------------------------------------------
@@ -295,12 +311,17 @@ defineRule({
       if (ref.status !== 'tooNew') continue;
       const { since, target } = newerOrOlder(ctx, ref);
       const weak = ref.flags?.weak || ref.flags?.fromPath;
+      // A name the class reference never lists, which later versions only take for old projects (Label.align).
+      const old = ref.h?.keptOnly;
+      const use = old ? keptAdvice(ctx.facts, ref) || fixNote(ctx, ref) : '';
       ctx.report(rule, {
         s: ref.s, e: ref.e,
         confidence: weak ? 'medium' : 'high',
-        message: `${tick(ref.symbol)} was added in Godot ${since}; this project targets ${target}.`,
-        fix: { tier: 'review', note: `Use an equivalent that exists in ${target}, or raise the project's Godot version.` },
-        facts: { symbol: ref.symbol, addedIn: since, target },
+        message: old
+          ? `${tick(ref.symbol)} is an old name that Godot ${since} and later still take; Godot ${target} does not, so the line fails there.`
+          : `${tick(ref.symbol)} was added in Godot ${since}; this project targets ${target}.`,
+        fix: { tier: 'review', note: use || `Use an equivalent that exists in ${target}, or raise the project's Godot version.` },
+        facts: { symbol: ref.symbol, addedIn: since, target, ...(old ? { keptOnly: true } : {}) },
         docs: ref.cls ? [classDocsUrl(since, ref.cls.replace(/^@/, ''))] : undefined,
       });
     }
@@ -350,10 +371,11 @@ defineRule({
       if (seen.has(ref.symbol)) continue; // once per file
       seen.add(ref.symbol);
       const note = plainNote(ref.note);
+      const advice = ref.compat ? keptAdvice(ctx.facts, ref) : '';
       ctx.report(rule, {
         s: ref.s, e: ref.e,
         message: `${tick(ref.symbol)} is deprecated in Godot ${ctx.facts.target.label}${note ? `: ${note}` : '.'}`,
-        fix: { tier: 'manual', note: note || 'See the class reference for the replacement.' },
+        fix: { tier: 'manual', note: advice || note || 'See the class reference for the replacement.' },
         facts: { symbol: ref.symbol, note },
       });
     }
@@ -396,7 +418,9 @@ defineRule({
       ctx.report(rule, {
         s: ref.s, e: ref.e,
         confidence: sure ? 'high' : 'medium',
-        message: `${tick(symbol)} is a Godot 3 ${noun} that Godot 4 does not have.${more}`,
+        message: ref.setOnly
+          ? `${tick(symbol)} is a Godot 3 property that Godot 4 only takes when it is set, for old projects. Reading it fails.`
+          : `${tick(symbol)} is a Godot 3 ${noun} that Godot 4 does not have.${more}`,
         fix: { tier: 'review', note },
         facts: { symbol, godot3: { owner, kind, tag: facts.godot3?.tag }, suggestions: near },
         docs: docsClass ? [classDocsUrl(facts.target.label, docsClass)] : undefined,
@@ -416,6 +440,7 @@ defineRule({
   why: 'Models invent plausible names. Godot reports them only when the line runs, as a crash or a silent null.',
   check(ctx, rule) {
     const { facts } = ctx;
+    const label = facts.target.beyond ? facts.target.nearest : facts.target.label; // the newest version the facts can speak for
     const uses = new Map();
     for (const ref of collectRefs(ctx)) if (ref.status === 'missing' && (ref.kind === 'class' || ref.kind === 'name')) uses.set(ref.symbol, (uses.get(ref.symbol) ?? 0) + 1);
     const reported = new Set();
@@ -427,9 +452,9 @@ defineRule({
       }
       const more = ref.kind === 'class' || ref.kind === 'name' ? (uses.get(ref.symbol) > 1 ? ` It is used ${uses.get(ref.symbol)} times in this file.` : '') : '';
       if (ref.kind === 'class') {
-        ctx.report(rule, {
+        reportMissing(ctx, rule, {
           s: ref.s, e: ref.e, confidence: 'medium',
-          message: `${tick(ref.symbol)} is not a class in Godot ${facts.target.label} or in this project's scripts.${more}`,
+          message: `${tick(ref.symbol)} is not a class in Godot ${label} or in this project's scripts.${more}`,
           fix: { tier: 'review', note: 'Check the spelling against the class reference, or create the class with class_name.' },
           facts: { symbol: ref.symbol },
         });
@@ -440,9 +465,9 @@ defineRule({
         const own = [...ctx.model.funcs.keys(), ...ctx.model.vars.keys(), ...ctx.model.consts.keys()].filter((n) => n !== ref.member);
         const close = own.filter((n) => editDistance(n.toLowerCase(), ref.member.toLowerCase()) <= Math.max(1, Math.floor(ref.member.length / 4)));
         const sugg = [...close, ...near].slice(0, 3);
-        ctx.report(rule, {
+        reportMissing(ctx, rule, {
           s: ref.s, e: ref.e, confidence: 'medium',
-          message: `${tick(ref.member)} is not declared in this script, in what it extends, or in the Godot ${facts.target.label} API.${sugg.length ? ` Did you mean ${sugg.map(tick).join(', ')}?` : ''}${more}`,
+          message: `${tick(ref.member)} is not declared in this script, in what it extends, or in the Godot ${label} API.${sugg.length ? ` Did you mean ${sugg.map(tick).join(', ')}?` : ''}${more}`,
           fix: { tier: 'review', note: sugg.length ? `Did you mean ${sugg.map(tick).join(', ')}?` : 'Declare it, or use the real API name.' },
           facts: { symbol: ref.member, base: ref.cls ?? null },
         });
@@ -459,20 +484,22 @@ defineRule({
         message = `${tick(ref.member)} is not a member of ${tick(ref.scriptName)}, of what it extends (${ref.cls}), or of any script that extends it.`;
       } else {
         const last = facts.versionLabel(facts.versions.length - 1);
-        message = `${tick(`${ref.cls}.${ref.member}`)} is not in the Godot API (checked 4.0 to ${last}).`;
+        message = ref.setOnly
+          ? `${tick(`${ref.cls}.${ref.member}`)} is an old name that Godot ${label} only takes when it is set. Reading it fails.`
+          : `${tick(`${ref.cls}.${ref.member}`)} is not in the Godot API (checked 4.0 to ${last}).`;
       }
       const sure = flags.final && !flags.weak && !flags.fromPath;
       const fitting = near.filter((name) => acceptsArgs(facts, ref.cls, name, ref.argc));
       const edits = fitting.length && (near.length === 1 || hint?.use.length) ? [{ s: ref.s, e: ref.e, text: fitting[0] }] : undefined;
       const mismatch = near.length && !fitting.length ? ` Its arguments differ: check ${tick(near[0])} in the class reference.` : '';
       const noteText = hint?.note ?? (near.length ? `Use ${near.map(tick).join(' or ')}.${mismatch}` : ref.scriptName ? `Declare it in ${ref.scriptName}, or use a member it has.` : 'Check the class reference for the real name.');
-      ctx.report(rule, {
+      reportMissing(ctx, rule, {
         s: ref.s, e: ref.e,
         confidence: sure || ref.scriptName ? 'high' : 'medium',
         message,
         fix: { tier: 'review', note: noteText, edits },
         facts: { symbol: ref.symbol, suggestions: near },
-        docs: ref.scriptName ? undefined : [classDocsUrl(facts.target.label, ref.cls)],
+        docs: ref.scriptName ? undefined : [classDocsUrl(label, ref.cls)],
       });
     }
   },

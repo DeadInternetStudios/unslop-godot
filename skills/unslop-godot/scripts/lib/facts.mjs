@@ -99,6 +99,10 @@ function withoutPrototypes(data) {
     data.runtime.compat = bare(data.runtime.compat);
   }
   if (data.compat?.classes) data.compat.classes = bare(data.compat.classes);
+  if (data.compat?.setters) {
+    data.compat.setters = bare(data.compat.setters);
+    for (const cls of Object.keys(data.compat.setters)) data.compat.setters[cls] = bare(data.compat.setters[cls]);
+  }
   return data;
 }
 
@@ -139,7 +143,7 @@ export class Facts {
         // Newer (or older) than the facts. Use the nearest and say so.
         const newer = compareVersions(parsed.text, this.versions[last].id) > 0;
         index = newer ? last : 0;
-        this.target = { label: parsed.text, index, minor, known: false, nearest: this.versions[index].id };
+        this.target = { label: parsed.text, index, minor, known: false, nearest: this.versions[index].id, beyond: newer };
       } else {
         this.target = { label: parsed.text, index, minor, known: true };
       }
@@ -292,7 +296,7 @@ export class Facts {
           return { owner, kind: 'method', name: member, via: 'property', property: acc.property, role: acc.role, returns: acc.role === 'getter' ? acc.type : 'void', params: acc.role === 'setter' ? [{ name: 'value', type: acc.type }] : [], flags: '', deprecated: acc.deprecated };
         }
       }
-      const live = this._runtimeMember(owner, member, kinds);
+      const live = this._runtimeMember(owner, member, kinds) ?? this._setterMember(owner, member, kinds, idx);
       if (live) return { owner, name: member, ...live };
       if (kinds.includes('property')) {
         // The class reference leaves out some stored properties (NavigationPolygon.vertices);
@@ -322,6 +326,27 @@ export class Facts {
       return { kind, type: 'Variant', returns: 'Variant', params: [], flags: '', compat: true, deprecated: 'The engine still accepts this for old projects, but the class reference no longer lists it.' };
     }
     return null;
+  }
+
+  /**
+   * A property the class still takes by name, for projects made before it was renamed
+   * (`material.flags_unshaded = true`). The class reference does not list it; the engine's source
+   * says which versions take it, and whether a script can read it as well as set it
+   * (facts/compat_classes.json, `setters`).
+   */
+  _setterMember(owner, member, kinds, idx) {
+    if (!kinds.includes('property')) return null;
+    const entry = this.data.compat?.setters?.[owner]?.[member];
+    if (!entry) return null;
+    const minor = this.versions[idx].minor;
+    const writable = !!entry.set?.includes(minor);
+    const readable = !!entry.get?.includes(minor);
+    if (!writable && !readable) return null;
+    const when = readable ? '' : ' when you set it (reading it fails)';
+    const note = entry.to
+      ? `Renamed to [member ${entry.to}]; the engine still takes the old name for old projects${when}.`
+      : `The engine still takes it for old projects${when}, but the class reference no longer lists it.`;
+    return { kind: 'property', type: 'Variant', compat: true, writable, readable, to: entry.to, deprecated: note };
   }
 
   /** A property the reference does not list, but whose accessor methods it does. */
@@ -521,7 +546,7 @@ export class Facts {
         rows.push(info ? { owner: cls, kind: 'class', deprecated: info.deprecated } : null);
       } else {
         const hit = this.resolve(cls, member, { idx });
-        rows.push(hit ? { owner: hit.owner, kind: hit.kind, deprecated: hit.deprecated, via: hit.via } : null);
+        rows.push(hit ? { owner: hit.owner, kind: hit.kind, deprecated: hit.deprecated, via: hit.via, compat: hit.compat } : null);
       }
     }
     const present = rows.map((r) => r !== null);
@@ -532,6 +557,8 @@ export class Facts {
     out.firstIndex = first;
     out.lastIndex = last;
     out.kind = rows[last].kind;
+    // The class reference never lists it: the engine only takes the name, for old projects.
+    if (rows.every((r) => !r || r.compat)) out.keptOnly = true;
     out.addedIn = this.versionLabel(first);
     if (last < this.versions.length - 1) {
       out.removedAfter = this.versions[last].minor;
@@ -559,6 +586,15 @@ export class Facts {
     const h = this.history(symbol);
     if (!h.known) return `${symbol}: not in any Godot ${this.versions[0].minor} to ${this.versions[this.versions.length - 1].minor} class reference.`;
     const parts = [];
+    if (h.keptOnly) {
+      // An old name the engine takes, not a member of the class: "added in" would say it is new.
+      const span = h.removedAfter ? `Godot ${h.addedIn} to ${h.removedAfter}` : `Godot ${h.addedIn} and later`;
+      parts.push(`${symbol}: an old name that ${span} still take for old projects`);
+      parts.push(h.presentAtTarget ? `Godot ${this.target.label} takes it` : `Godot ${this.target.label} does not`);
+      const use = (h.replacements ?? []).map((r) => r.name);
+      if (use.length) parts.push(`use ${use.join(' or ')}`);
+      return parts.join('; ');
+    }
     parts.push(h.presentAtTarget ? `${symbol}: exists in Godot ${this.target.label}` : `${symbol}: does not exist in Godot ${this.target.label}`);
     parts.push(`added in ${h.addedIn}`);
     if (h.removedIn) parts.push(`removed in ${h.removedIn}`);

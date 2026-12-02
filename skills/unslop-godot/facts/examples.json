@@ -267,16 +267,16 @@
       }
     },
     "G016": {
-      "file": "bad-2d.gd",
-      "line": 13,
+      "file": "bad.gd",
+      "line": 8,
       "code": [
-        "\tsfx.position = where",
+        "func play_sfx(sound: AudioStream) -> void:",
         "\tsfx.stream = sound",
         "\tsfx.play()"
       ],
-      "message": "`sfx` is one AudioStreamPlayer2D that is handed a different `stream` before `play()` (`play_at()` plays whatever sound it is given). A new stream cuts the sound that is still playing, whatever `max_polyphony` is, so two sounds close together cut each other off.",
+      "message": "`sfx` is one AudioStreamPlayer that is handed a different `stream` before `play()` (`play_sfx()` plays whatever sound it is given). A new stream cuts the sound that is still playing, whatever `max_polyphony` is, so two sounds close together cut each other off.",
       "docs": [
-        "https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer2d.html#class-audiostreamplayer2d-property-stream"
+        "https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer.html#class-audiostreamplayer-property-stream"
       ],
       "fix": {
         "tier": "manual",
@@ -286,14 +286,14 @@
       }
     },
     "G021": {
-      "file": "chest.gd",
-      "line": 5,
+      "file": "bad.gd",
+      "line": 15,
       "code": [
-        "func open() -> void:",
-        "\t%Creak.play()",
-        "\towner.queue_free()"
+        "func die() -> void:",
+        "\tdeath_sound.play()",
+        "\tqueue_free()"
       ],
-      "message": "`%Creak.play()` starts a sound that is cut off at once: `owner.queue_free()` on line 6 frees a node above the player, in the same frame, and an audio player that leaves the tree stops.",
+      "message": "`death_sound.play()` starts a sound that is cut off at once: `queue_free()` on line 16 frees the node the player belongs to, in the same frame, and an audio player that leaves the tree stops.",
       "docs": [
         "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-queue-free",
         "https://docs.godotengine.org/en/4.3/classes/class_audiostreamplayer.html#class-audiostreamplayer-signal-finished"
@@ -302,7 +302,7 @@
         "tier": "manual",
         "before": [],
         "after": [],
-        "note": "Let the sound finish before the node goes: hide the node and switch off what it does (collision, processing), then `await %Creak.finished` and free it. Or play the sound from something that stays, such as a player in an autoload or in the level."
+        "note": "Let the sound finish before the node goes: hide the node and switch off what it does (collision, processing), then `await death_sound.finished` and free it. Or play the sound from something that stays, such as a player in an autoload or in the level."
       }
     },
     "I001": {
@@ -725,21 +725,21 @@
       }
     },
     "T009": {
-      "file": "bad-inner.gd",
-      "line": 5,
+      "file": "bad.gd",
+      "line": 4,
       "code": [
-        "class Marker extends Node2D:",
-        "\tvar position = Vector2.ZERO",
-        "\tvar hp = 3"
+        "var velocity = Vector2.ZERO",
+        "var position: Vector2 = Vector2.ZERO"
       ],
-      "message": "`position` is already a property of `Node2D`, so this script cannot declare it again. Godot says \"Member \"position\" redefined (original in native class 'Node2D')\" and the script does not load.",
+      "message": "`velocity` is already a property of `CharacterBody2D`, so this script cannot declare it again. Godot says \"Member \"velocity\" redefined (original in native class 'CharacterBody2D')\" and the script does not load. In Godot 4 `CharacterBody2D` has a built-in `velocity` that `move_and_slide()` reads and writes.",
       "docs": [
-        "https://docs.godotengine.org/en/4.3/classes/class_node2d.html#class-node2d-property-position"
+        "https://docs.godotengine.org/en/4.3/classes/class_characterbody2d.html#class-characterbody2d-property-velocity"
       ],
       "fix": {
         "tier": "review",
         "before": [
-          "\tvar position = Vector2.ZERO"
+          "var velocity = Vector2.ZERO",
+          "var position: Vector2 = Vector2.ZERO"
         ],
         "after": []
       }
@@ -786,51 +786,53 @@
       }
     },
     "T014": {
-      "file": "main.gd",
-      "line": 10,
+      "file": "bad.gd",
+      "line": 27,
       "code": [
-        "\tvar item = \"sword\"",
-        "\tassert(inventory.remove_item(item), \"item missing\")",
-        "\tassert(other_inventory.remove_item(item))"
+        "\tvar sword := \"sword\"",
+        "\tassert(remove_item(sword), \"item missing\")",
+        "\tassert(take_damage(3))"
       ],
-      "message": "An exported game skips `assert()` completely, so `inventory.remove_item(item)` never runs there. `remove_item()` (inventory.gd:13) calls `items.erase()`: the game works in the editor and breaks once exported.",
+      "message": "An exported game skips `assert()` completely, so `remove_item(sword)` never runs there. `remove_item()` (line 16) calls `items.erase()`: the game works in the editor and breaks once exported.",
       "docs": [
         "https://docs.godotengine.org/en/4.3/classes/class_@gdscript.html#class-gdscript-method-assert"
       ],
       "fix": {
         "tier": "review",
         "before": [
-          "\tassert(inventory.remove_item(item), \"item missing\")",
-          "\tassert(other_inventory.remove_item(item))",
-          "\tassert(target.consume_ammo() > 0)"
+          "\tassert(remove_item(sword), \"item missing\")",
+          "\tassert(take_damage(3))",
+          "\tassert(queue.pop_front() == null)",
+          "\tassert(scores.erase(\"alice\"))",
+          "\tassert(connect(\"finished\", _on_finished) == OK)",
+          "\tassert(config.load(\"user://save.cfg\") == OK)"
         ],
         "after": [
-          "\tvar result = inventory.remove_item(item)",
+          "\tvar result = remove_item(sword)",
           "\tassert(result, \"item missing\")",
-          "\tvar result2 = other_inventory.remove_item(item)",
+          "\tvar result2 = take_damage(3)",
           "\tassert(result2)",
-          "\tvar result3 = target.consume_ammo()",
-          "\tassert(result3 > 0)"
+          "\tvar result3 = queue.pop_front()",
+          "\tassert(result3 == null)"
         ]
       }
     },
     "T019": {
-      "file": "bad-own-connect.gd",
-      "line": 7,
+      "file": "bad.gd",
+      "line": 4,
       "code": [
-        "class Client:",
-        "\tfunc connect(host: String, port: int, name: String) -> void:",
-        "\t\tpass"
+        "func get_name() -> String:",
+        "\treturn \"enemy\""
       ],
-      "message": "`connect()` is already a method of `Object`. A script cannot replace it: Godot says \"This won't be called by the engine and may not work as expected\", and by default that stops the script from loading.",
+      "message": "`get_name()` is already a method of `Node`. A script cannot replace it: Godot says \"This won't be called by the engine and may not work as expected\", and by default that stops the script from loading.",
       "docs": [
-        "https://docs.godotengine.org/en/4.4/classes/class_object.html#class-object-method-connect"
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-method-get-name"
       ],
       "fix": {
         "tier": "review",
         "before": [],
         "after": [],
-        "note": "Rename it (and the calls to it) to a name of your own, for example `client_connect`. Keep the engine's `connect()` for the engine."
+        "note": "Rename it (and the calls to it) to a name of your own, for example `bad_name`. Keep the engine's `get_name()` for the engine."
       }
     },
     "T027": {

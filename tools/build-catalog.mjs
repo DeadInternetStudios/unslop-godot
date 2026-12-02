@@ -100,7 +100,9 @@ function exampleFor(id, items) {
   const hasFix = (b) => items.fixed.some((f) => f.bad === b.path);
   const hasAutoFix = (b) => items.fixed.some((f) => f.bad === b.path && f.tiers.length === 1);
   const rank = (b) => (hasAutoFix(b) ? 2 : hasFix(b) ? 1 : 0);
-  candidates.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
+  // Among equals the plain `bad.gd` goes first: the fixtures with a longer name are the corner cases.
+  const plain = (b) => (/^bad\.[a-z]+$/.test(b.name) ? 0 : 1);
+  candidates.sort((a, b) => rank(b) - rank(a) || plain(a) - plain(b) || a.name.localeCompare(b.name));
   for (const bad of candidates) {
     const fx = loadFixture(bad.path);
     const marks = fx.expected.filter((m) => m.id === id);
