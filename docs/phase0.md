@@ -2,9 +2,9 @@
 
 The spec had a list of things marked [VERIFY]. This file settles each one against the real thing: the class reference at every stable tag, and a real Godot binary. Where the spec was wrong or too coarse, it says so.
 
-Everything here can be run again. The facts rows are `npm test`. The engine rows were measured with the commands shown; a runner for all of them (`tools/phase0.mjs`) comes with the `check` command.
+Everything here can be run again. The facts rows are `npm test`. The engine rows come from the probes in `tools/probes/` (`node tools/run-probe.mjs <probe> --godot 4.2`), from `tools/engine-agree.mjs` and `tools/engine-messages.mjs`, and from the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs`).
 
-Engine: Godot 4.7.2 official macOS build unless a row names another. Older builds (4.2.2, 4.4.1, 4.6.3, 4.8-rc1) are downloaded and run `--version`; the full matrix comes with the `check` command.
+Engine: Godot 4.7.2 official macOS build unless a row names another. Section 6 lists the other four builds and what ran on each.
 
 ## 1. The facts
 
@@ -98,23 +98,23 @@ After the change, 4.2.2 and 4.4.1 still log the restoration line, now with `shou
 
 ## 3b. Scenes and paths: what the engine prints
 
-Each row ran in `--script` mode on a small project, in a home of its own. The first column names the rule that uses the row for its `why` text. Versions in brackets are the ones that were run; the others were not.
+Each row ran in `--script` mode on a small project, in a home of its own. The first column names the rule that uses the row for its `why` text. `tools/probes/scene-messages.gd` runs the F001, F002, V008, R012, R003 and R002 rows on any engine. "All five" means 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1.
 
 | Rule | Mistake | What the engine does |
 |---|---|---|
 | R005 | `[connection]` to a method that does not exist | Nothing. The scene loads, the signal fires and no message appears (4.2.2, 4.4.1, 4.6.3, 4.7.2, 4.8-rc1). The mistake is silent, which is why a rule has to find it. |
-| F001 | `parent="Ghost"` with no node `Ghost` | A warning, "Parent path './Ghost' for node 'Child' has vanished when instantiating". The node ends up under the root with the name `Ghost#Child` (4.2.2, 4.7.2). |
-| F001 | Two siblings with one name | No message. 4.2.2 and 4.4.1 keep only the later node. 4.6.3 and 4.8-rc1 keep both under one name. |
-| F002 | `ext_resource` path with no file | An error, "Resource file not found: res://missing.png (expected type: Texture2D)", and "referenced non-existent resource". The scene still loads and the property stays empty (4.2.2, 4.7.2). |
-| F002 | `ExtResource("9_nope")` that nobody declared | The whole scene fails to load and `load()` returns null (4.2.2, 4.7.2). The same for an undeclared `SubResource`. |
-| V008 | `type="KinematicBody2D"` in a scene | No message. The node comes up as a `CharacterBody2D` (4.2.2, 4.7.2). The alias list in the source is the same for every minor from 4.0 to 4.7. |
-| V008 | `format=2` header over Godot 4 content | Loads without a message. 97 official demo scenes in the 4.2 demo repository have this header. |
-| R012 | `load("res://nope.png")` | An error, "Resource file not found", and the call returns null (4.2.2, 4.7.2). |
-| R012 | `const A = preload("res://nope.gd")` | A parse error, "Preload file ... does not exist". The script does not load (4.2.2, 4.7.2). |
-| R003 | `$Missing` | An error, `Node not found: "Missing" (relative to "/root/Main")`, and null. The first use of the result fails (4.2.2, 4.7.2). |
-| R002 | `Input.is_action_pressed("nope")` | An error, `The InputMap action "nope" doesn't exist.`, and the answer false. `get_vector` prints it for each of its four actions, twice (4.2.2, 4.7.2). |
-| P003 | `run/main_scene` names a missing file | "Cannot open file 'res://nope.tscn'" and "Failed loading scene". The exit code is 1 on 4.2.2 and 0 on 4.7.2. |
-| P003 | No main scene at all | "Can't run project: no main scene defined in the project." Exit code 255 on 4.2.2, 1 on 4.7.2. |
+| F001 | `parent="Ghost"` with no node `Ghost` | A warning, "Parent path './Ghost' for node 'Child' has vanished when instantiating". The node ends up under the root with the name `Ghost#Child` (all five). |
+| F001 | Two siblings with one name | No message on any of the five. 4.2.2 and 4.4.1 keep only the later node. 4.6.3, 4.7.2 and 4.8-rc1 keep both under one name. |
+| F002 | `ext_resource` path with no file | An error, "Resource file not found: res://missing.png (expected type: Texture2D)", and "referenced non-existent resource". The scene still loads and the property stays empty (all five). |
+| F002 | `ExtResource("9_nope")` that nobody declared | The whole scene fails to load and `load()` returns null (all five). The same for an undeclared `SubResource`. Only 4.2.2 says which id: "Can't load cached ext-resource id: 9_nope". 4.4.1 and later print "Parse error." and the file and line, so on them the scan is the only thing that names the id. |
+| V008 | `type="KinematicBody2D"` in a scene | No message. The node comes up as a `CharacterBody2D` (all five). The alias list in the source is the same for every minor from 4.0 to 4.7. |
+| V008 | `format=2` header over Godot 4 content | Loads without a message (all five). 97 official demo scenes in the 4.2 demo repository have this header. |
+| R012 | `load("res://nope.png")` | An error, "Resource file not found", and the call returns null (all five). |
+| R012 | `const A = preload("res://nope.gd")` | A parse error, "Preload file ... does not exist". The script does not load (all five). |
+| R003 | `$Missing` | An error, `Node not found: "Missing" (relative to "/root/Main")`, and null. The first use of the result fails (all five). |
+| R002 | `Input.is_action_pressed("nope")` | An error, `The InputMap action "nope" doesn't exist.`, and the answer false. `get_vector` prints it for each of its four actions, twice (all five). |
+| P003 | `run/main_scene` names a missing file | "Cannot open file 'res://nope.tscn'" and "Failed loading scene" (all five). The exit code is 1 on 4.2.2 and 4.4.1 and 0 on 4.6.3, 4.7.2 and 4.8-rc1. |
+| P003 | No main scene at all | "Can't run project: no main scene defined in the project." (4.2.2, 4.7.2). The exit codes this row first gave (255 and 1) did not repeat. With `--quit-after 2`, 4.2.2, 4.4.1, 4.6.3 and 4.7.2 did not end by themselves and were stopped at the time limit, and 4.8-rc1 ended with exit code 1. So no run of this tool starts a project that has no main scene: `probe` asks for `--scene` first. |
 | (P001/P002) | An `[autoload]` path with no file | "Failed to instantiate an autoload, can't load from path: res://nope.gd." |
 
 **Godot 3 class names mostly still load.** The engine keeps 172 aliases (`ClassDB::add_compatibility_class`), the same count in every minor from 4.0 to 4.7. A probe put each of the 200 renamed classes in a scene on 4.2.2 as a `[node]`. 69 came up as another node class, so `KinematicBody2D`, `Sprite`, `Spatial` and `MeshInstance` load. The other 131 became a plain `Node` with the warning "cannot be created. A placeholder will be created instead." The aliases in the source predict the result for 194 of the 200. The other six are abstract classes (`Light`, `Joint` and four more), which have an alias target and no way to make an instance. The spec's V008 (`format=2` means Godot 3) was wrong, and a rule on class names has two outcomes: a quiet swap or a placeholder.
@@ -195,6 +195,80 @@ Setting is not reading. Of the 75 names, 23 can be read back (`extents`, the nav
 
 **What a project that targets a newer Godot than the facts can be told.** The facts end at 4.7.2 and a project can say `4.8`. A name missing from the facts may be something 4.8 added: the 4.8-rc1 engine has `Input.get_joy_num_touchpads` and the 4.7.2 class reference does not. So A001 and A007 become advice there (`judgment` confidence), say what the facts cover, and point to `check` with an engine of that version.
 
+## 3f. Playing a scene at other frame rates: what the probe sees
+
+`unslop probe` plays one scene five times for the same game time and compares where each node ends up. Two runs differ in frame rate (30 and 144 frames per second). Two differ in physics tick rate (30 and 120 per second). The fifth repeats the first. The recorder is an autoload that `override.cfg` adds to a copy of the project (section 3), so `project.godot` stays as it is. It prints one line every third of a game second between two marker lines, and the probe reads nothing else as a sample.
+
+The lab in `tests/fixtures/probe/lab` has one script for each mistake of the D family and two scripts that are correct. The engine printed these numbers. The tests keep one set of runs (`tests/fixtures/probe/runs`), and the engine test checks every sample of a new run against it.
+
+| Node and what its script does | Distance in 3 s at 30 and 144 fps | Distance in 3 s at 30 and 120 ticks per second | Verdict |
+|---|---|---|---|
+| Enemy: `position.x += 2` in `_process` | 180 and 864 | 360 and 360 | fail (D001) |
+| Walker: `velocity.x = speed * delta` before `move_and_slide()` | 6 and 6 | 12 and 3 | fail (D002) |
+| Cam: `lerp` to the player with the weight 0.1 in `_process` | 397.18 and 400 | 399.937 and 399.939 | fail (D003) |
+| Good: `position.x += 120.0 * delta` | 359 and 360.835 | 362 and 359.5 | ok |
+| Player: `Input.get_axis` into `move_and_slide()`, with the key held | 400.001 and 400.001 | 400 and 399.999 | ok |
+| Spawner: makes a bullet every 30 frames | does not move | does not move | still (D005) |
+
+The Spawner never moves, but what it makes does. It made three bullets in three seconds at 30 fps and fourteen at 144 fps. The probe cannot compare a node that one run lacks, so it counts these and names the spawner's script. Five of the bullets exist in both physics runs. The probe compares them there, finds that they agree, and reports them as compared at one rate only.
+
+The verdict starts from the largest gap between the two runs at one game time. The probe takes off two ticks of slack and divides by the distance the node travelled. A share under 0.02 counts as the same, and 0.1 or more counts as different. A camera that trails its target ends within 2% of the same place at both rates. It differs on the way there, so the probe compares the whole path and not the end.
+
+The probe follows a 3D scene in three dimensions and compares a turn as a turn. `three_d.tscn` in the lab has a node that adds 0.05 radians to `rotation.y` in each `_process`. It turned 4.5 radians in 3 s at 30 fps and 21.6 at 144 fps (fail, D001). A `CharacterBody3D` that sets `velocity.x = 5.0` travelled 15 units at every rate (ok). A node that moves on a sine of accumulated delta stays ok.
+
+What the probe cannot see:
+
+- **Anything drawn.** The runs are headless and draw no frame, so the probe cannot compare a shader or a particle system.
+- **Other input.** The probe holds the move-right action by default, and `--actions` names others.
+- **Chance.** A node that uses `randf()` differs from itself. The fifth run repeats the first, so such a node gets the verdict `unclear` and not `fail`.
+- **A scene that needs the player.** It plays one scene from its start and cannot get past a menu.
+
+## 3g. The message table: engine text to rule
+
+`check` reads what the engine prints and says which rule explains it. The patterns are in `engine/messages.mjs`. Each row below is one of them, with the text 4.7.2 printed for a small file of its own (`tests/fixtures/engine-messages.mjs`). `node tools/engine-messages.mjs` runs every case on every engine it finds. All 26 cases ran on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and each gave the rule in the table. The last column says where the engines differ.
+
+A star means the facts pick the rule. A Godot 3 name gives the V rule for that kind of rename. A name newer than the project gives V010, and a name the version has dropped gives V011. Any other unknown name gives A001, and these rows use made-up names.
+
+| Case | What the engine prints | Rule | Where the engines differ |
+|---|---|---|---|
+| `infer-no-type` | `Cannot infer the type of "x" variable because the value doesn't have a set type.` | T001 | Nowhere. |
+| `infer-variant` | `The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)` | T001 | Nowhere. |
+| `indent-mixed` | `Mixed use of tabs and spaces for indentation.` | T013 | 4.4.1 and 4.6.3 name the line before the faulty one. |
+| `indent-spaces` | `Used space character for indentation instead of tab as used before in the file.` | T013 | 4.4.1 and 4.6.3 name the line before. |
+| `indent-after-blank` | `Used space character for indentation instead of tab as used before in the file.` | T013 | With a blank line between, 4.4.1 and 4.6.3 name the last line with code, two lines early here. |
+| `signature` | `The function signature doesn't match the parent. Parent signature is "_ready() -> void".` | T012 | Nowhere. |
+| `move-and-slide` | `Too many arguments for "move_and_slide()" call. Expected at most 0 but received 1.` | V005 | Nowhere. |
+| `arguments` | `Too few arguments for "helper()" call. Expected at least 2 but received 1.` | A002 | Nowhere. |
+| `node-default` | `The default value uses "$" which won't return nodes in the scene tree before "_ready()" is called. Use the "@onready" annotation to solve this. (Warning treated as error.)` | T003 | 4.2.2 and 4.4.1 say "is using" where the others say "uses". |
+| `onready-export` | `"@onready" will set the default value after "@export" takes effect and will override it. (Warning treated as error.)` | T004 | Nowhere. |
+| `member-redefined` | `Member "position" redefined (original in native class 'Node2D')` | T009 | Nowhere. |
+| `member-redefined-script` | `The member "speed" already exists in parent class res://member_base.gd.` | T009 | Nowhere. |
+| `native-override` | `The method "get_name()" overrides a method from native class "Node". This won't be called by the engine and may not work as expected. (Warning treated as error.)` | T019 | Nowhere. |
+| `not-declared` | `Identifier "nope_name" not declared in the current scope.` | A001* | Nowhere. |
+| `autoload` | `Compile Error: Identifier not found: GameState` | A001* | Nowhere. The check sets it aside when the name is in `[autoload]`. |
+| `function` | `Function "nope_function()" not found in base self.` | A001* | Nowhere. |
+| `static-native` | `Static function "nope_static()" not found in base "GDScriptNativeClass".` | A001* | Nowhere. The message does not name the class. |
+| `static-script` | `Static function "nope()" not found in base "res://static_base.gd".` | A001* | Nowhere. |
+| `static-builtin` | `Function "nope_static()" not found in base Vector2.` | A001* | 4.2.2 adds `Cannot find constant "nope_static" on base "Vector2".`, which has no rule. The other four add `Cannot find member "nope_static" in base "Vector2".`, which gives A001. |
+| `member` | `Cannot find member "nope_member" in base "Vector2".` | A001* | 4.2.2 adds `Cannot find property "nope_member" on base "Vector2".`, which has no rule. |
+| `type` | `Could not find type "NopeType" in the current scope.` | none | Nowhere. A type nobody knows belongs to no rule. |
+| `base-class` | `Could not find base class "NopeBase".` | none | Nowhere. |
+| `preload` | `Preload file "res://nope.gd" does not exist.` | R012 | Nowhere. |
+| `scene-file` | `Resource file not found: res://missing.png (expected type: Texture2D)` | F002 | A second line, `res://scene_file.tscn:6 - Parse Error: [ext_resource] referenced non-existent resource at: res://missing.png`, has no rule. 4.2.2 leaves off its last full stop. |
+| `scene-parent` | `Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://scene_parent.tscn'.` | F001 | 4.2.2 prints `''` where the others print the scene. |
+| `scene-class` | `Node Root of type NoSuchClass cannot be created. A placeholder will be created instead.` | V008 | Nowhere. A first line, `Cannot get class 'NoSuchClass'.`, has no rule. |
+
+The last two rows, F001 and V008, show only when `--deep` builds the scene. Two more patterns need a node that runs and so come from `tools/probes/scene-messages.gd`: `Node not found: "Missing" (relative to "/root/Main").` (R003) and `The InputMap action "nope" doesn't exist.` (R002). Both read the same on all five.
+
+**The table found four faults in the patterns. Each now has a fix and a test.**
+
+- T003 did not match from 4.6 on, because the engine changed "is using" to "uses".
+- `Identifier not found` never matched, because the engine prints it with `Compile Error: ` in front.
+- `Static function ... not found in base` did not match when the engine puts the base in quotes, which it does for every static call to a class.
+- 4.4.1 and 4.6.3 name the line before an indentation fault. The first fix covered one message and one line. It now covers both messages and takes the next line with code, so a blank line or a comment between them does not lose the link. It takes only an indentation finding from that line and no other rule's finding.
+
+**Messages used to land on the wrong file.** The check script printed its file markers on standard output, and the engine prints its errors on standard error. The reader gets the two pipes in any order. On a busy machine a message about one scene landed on the file after it. Scene messages carry no line, so the file is all that ties them to a finding. The markers now go to standard error with the messages.
+
 ## 4. The scanner against the engine
 
 **T001 on mutated demos.** A finding is only as good as its answer to "would the engine refuse this line?". Every untyped `var x = expr` in the 108 projects of the 4.2 demo branch became `var x := expr` in a throw-away copy, and the 4.2.2 engine said which of the copies it refuses (`node tools/mutate-agree.mjs <corpus> 4.2`; the corpus comes from `node tools/fetch-corpus.mjs`). 1509 lines were changed and the engine refused 341. T001 reported 309 of those 341 and nothing else: 0 false positives. Of the 32 it did not report, 30 are `preload("res://...")` lines or a constant that holds one: the copy has text files only, so the asset is missing and the engine refuses for that reason (in a project that has its assets `var x := preload("res://a.png")` loads, and T001 is right to stay silent). The last two are `var top_uvs := uvs` in `3d/voxel`, where `uvs` holds the result of a static function that has no `->` and returns an array literal. The engine types `uvs` as a Variant, and T001 believes the array. That is a miss and not a false report, and it is left alone until a probe says how the engine types a plain `var x = f()` of such a function.
@@ -247,7 +321,5 @@ All four older builds know `--xr-mode`. The 4.6.3 commit difference is why the e
 
 ## 7. Not settled yet
 
-- The scene and path messages of section 3b on 4.4.1, 4.6.3 and 4.8-rc1 (the script messages of section 3c ran on all five).
-- The message table (engine text to rule ID) beyond the signature and name messages above.
 - The 4.8 overlay: probing the 4.8-rc1 binary for what 4.7.2 facts lack.
 - Whether the editor-only class heuristic in the facts agrees with `--dump-extension-api` on every version.
