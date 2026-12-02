@@ -1,0 +1,148 @@
+$ node verify/run.check.mjs
+mutate run-backup
+files skills/unslop-godot/scripts/lib/fix/backup.mjs
+planted 105 edits, every one this command can make here.
+killed    81. The check failed on a planted defect.
+survived  24. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     81 of 105 caught of the defects that ran, 77.1%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:21  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:29  operand: delete e.isFile() &&
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'node_modules'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'addons'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'backups'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'sha1'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'hex'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'node_modules'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'addons'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'backups'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'sha1'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'hex'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'node_modules'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'addons'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'backups'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'sha1'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'hex'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:76  condition: !rels.length becomes false
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:88  throw: delete throw err;
+  skills/unslop-godot/scripts/lib/fix/backup.mjs:88  throw: throw err; becomes return abs;
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'node_modules' becomes 'unslop-godot'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:10  word: 'addons' becomes 'unslop-godot'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:12  word: 'backups' becomes 'unslop-godot'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'sha1' becomes 'unslop-godot'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'sha1'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'utf8'
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:15  word: 'hex' becomes 'unslop-godot'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:19  condition: name === 'project.godot' becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:19  condition: name === 'project.godot' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:19  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:19  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:21  compare: !== becomes ===. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:21  number: 1 becomes 0
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:21  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:26  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: e.isDirectory() becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: e.isDirectory() becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: !SKIP_DIRS.has(e.name) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: !SKIP_DIRS.has(e.name) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: e.isFile() && wanted(e.name) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  condition: e.isFile() && wanted(e.name) becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:29  operand: delete e.isFile() &&
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  operand: delete && wanted(e.name). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:29  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:44  condition: !existsSync(dir) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:44  condition: !existsSync(dir) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:49  word: 'utf8' becomes 'unslop-godot'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'node_modules'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'addons'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'backups'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'sha1'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'hex'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:56  word: 'unslop-godot' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'node_modules'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'addons'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'backups'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'sha1'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'hex'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:57  word: '-' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'node_modules'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'addons'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'backups'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'sha1'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'hex'
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:59  word: 'files' becomes 'utf8'
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:59  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:64  word: 'files' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:65  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:76  condition: !rels.length becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:76  condition: !rels.length becomes false
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:80  condition: rels.every((rel) => manifest.files[rel] === hashes[rel]) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:80  condition: rels.every((rel) => manifest.files[rel] === hashes[rel]) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:80  compare: === becomes !==. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:88  throw: delete throw err;
+  survived  skills/unslop-godot/scripts/lib/fix/backup.mjs:88  throw: throw err; becomes return abs;
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:92  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:93  condition: !stamp becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:93  condition: !stamp becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:93  throw: delete throw new Error('there is no backup to restore');. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:93  throw: throw new Error('there is no backup to restore'); becomes return root;. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'node_modules'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'addons'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'backups'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'sha1'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'hex'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:98  word: 'files' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:101  condition: current && current.equals(saved) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:101  condition: current && current.equals(saved) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:101  operand: delete current &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:101  operand: delete && current.equals(saved). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:101  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/backup.mjs:102  boolean: true becomes false. exit 1

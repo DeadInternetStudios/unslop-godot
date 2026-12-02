@@ -1,0 +1,119 @@
+$ node verify/engine.check.mjs
+mutate engine-safe
+files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 138 to 180)
+planted 72 edits, every one this command can make here.
+killed    44. The check failed on a planted defect.
+survived  28. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     44 of 72 caught of the defects that ran, 61.1%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--audio-driver'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'Dummy'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'off'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'win32'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'share'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--audio-driver'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'Dummy'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'off'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'share'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'share'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--headless'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--audio-driver'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'Dummy'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--xr-mode'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'share'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes '--audio-driver'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes 'Dummy'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes '--xr-mode'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes 'off'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes 'share'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--headless' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes '--headless'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes 'Dummy'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes '--xr-mode'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes 'off'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes 'share'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--audio-driver' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes '--headless'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes '--audio-driver'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes '--xr-mode'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes 'off'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes 'share'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'Dummy' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes '--headless'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes '--audio-driver'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes 'Dummy'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes 'off'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes 'share'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: '--xr-mode' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes '--headless'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes '--audio-driver'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes 'Dummy'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes '--xr-mode'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes 'share'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:145  word: 'off' becomes 'win32'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--headless'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--audio-driver'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'Dummy'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes '--xr-mode'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'off'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:160  word: 'share' becomes 'win32'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  condition: platform === 'win32' becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  condition: platform === 'win32' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes '--headless'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes '--audio-driver'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes 'Dummy'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes '--xr-mode'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes 'off'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:164  word: 'win32' becomes 'share'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'share'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--headless'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--audio-driver'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'Dummy'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes '--xr-mode'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'off'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Roaming' becomes 'share'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--headless'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--audio-driver'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'Dummy'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes '--xr-mode'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'off'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'AppData' becomes 'share'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--headless'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--audio-driver'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'Dummy'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes '--xr-mode'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'off'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:165  word: 'Local' becomes 'share'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:173  number: 1 becomes 0. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:174  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:177  number: 0 becomes 1. exit 1

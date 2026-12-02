@@ -1,0 +1,74 @@
+$ node verify/engine.check.mjs
+mutate engine-copy
+files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 370 to 408)
+planted 59 edits, every one this command can make here.
+killed    59. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     59 of 59 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:379  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:379  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:379  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:387  condition: override?.length becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:387  condition: override?.length becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:389  word: 'utf8' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:391  word: '--path' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:392  word: '--import' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--debug' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:393  word: '--ignore-error-breaks' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--script' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes '--path'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes '--import'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes '--debug'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes '--ignore-error-breaks'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:394  word: '--deep' becomes '--script'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:397  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:398  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:399  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:400  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:405  condition: keep becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:405  condition: keep becomes false. exit 1

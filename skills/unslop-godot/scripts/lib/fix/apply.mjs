@@ -67,7 +67,7 @@ function harm({ before, after, findingsBefore, findingsAfter, groups, fixedIds }
   return null;
 }
 
-export function checkSafety(root, rels, { allowDirty = false, backupFirst = false, limitBackup = false } = {}) {
+export function checkSafety(root, rels, { allowDirty, backupFirst, limitBackup }) {
   if (allowDirty) return { ok: true, via: 'allow-dirty' };
   const git = gitState(root);
   if (git.repo && !git.dirty) return { ok: true, via: 'clean git tree' };

@@ -31,8 +31,8 @@ export function validGroup(edits, length) {
     if (!Number.isInteger(e.start) || !Number.isInteger(e.end) || e.start < 0 || e.end < e.start || e.end > length) return false;
     if (typeof e.text !== 'string') return false;
     const next = sorted[i + 1];
+    // Two edits touch when the next starts inside this one, or they are the same insertion.
     if (next && (next.start < e.end || (next.start === e.start && next.end === e.end))) return false;
-    if (next && next.start === e.end && e.start === e.end && next.start === next.end) return false;
   }
   return true;
 }

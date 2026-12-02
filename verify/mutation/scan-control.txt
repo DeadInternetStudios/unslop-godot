@@ -1,0 +1,179 @@
+$ node --test --test-name-pattern='nothing is found|correct code stays silent|findings match the markers' tests/rules.test.mjs
+mutate scan-control
+files skills/unslop-godot/scripts/lib/engine/scan.mjs, skills/unslop-godot/scripts/lib/rules/a-bleed.mjs, skills/unslop-godot/scripts/lib/rules/a-calls.mjs, skills/unslop-godot/scripts/lib/rules/a-casing.mjs, skills/unslop-godot/scripts/lib/rules/a-unity.mjs, skills/unslop-godot/scripts/lib/rules/beyond.mjs, skills/unslop-godot/scripts/lib/rules/d-delta.mjs, skills/unslop-godot/scripts/lib/rules/d-frame.mjs, skills/unslop-godot/scripts/lib/rules/facts-rules.mjs, skills/unslop-godot/scripts/lib/rules/frame-util.mjs, skills/unslop-godot/scripts/lib/rules/g-audio.mjs, skills/unslop-godot/scripts/lib/rules/g-polyphony.mjs, skills/unslop-godot/scripts/lib/rules/godot3-advice.mjs, skills/unslop-godot/scripts/lib/rules/hints.mjs, skills/unslop-godot/scripts/lib/rules/i-input.mjs, skills/unslop-godot/scripts/lib/rules/i-mouse.mjs, skills/unslop-godot/scripts/lib/rules/index.mjs, skills/unslop-godot/scripts/lib/rules/k-json.mjs, skills/unslop-godot/scripts/lib/rules/k-resources.mjs, skills/unslop-godot/scripts/lib/rules/k-saving.mjs, skills/unslop-godot/scripts/lib/rules/l-orphans.mjs, skills/unslop-godot/scripts/lib/rules/l-pause.mjs, skills/unslop-godot/scripts/lib/rules/n-navigation.mjs, skills/unslop-godot/scripts/lib/rules/path-rules.mjs, skills/unslop-godot/scripts/lib/rules/r-runtime.mjs, skills/unslop-godot/scripts/lib/rules/r-signals.mjs, skills/unslop-godot/scripts/lib/rules/registry.mjs, skills/unslop-godot/scripts/lib/rules/renames-data.mjs, skills/unslop-godot/scripts/lib/rules/renames-extra.mjs, skills/unslop-godot/scripts/lib/rules/s-structure.mjs, skills/unslop-godot/scripts/lib/rules/scene-rules.mjs, skills/unslop-godot/scripts/lib/rules/t-assert.mjs, skills/unslop-godot/scripts/lib/rules/t-classnames.mjs, skills/unslop-godot/scripts/lib/rules/t-infer.mjs, skills/unslop-godot/scripts/lib/rules/t-members.mjs, skills/unslop-godot/scripts/lib/rules/t-onready.mjs, skills/unslop-godot/scripts/lib/rules/t-typing.mjs, skills/unslop-godot/scripts/lib/rules/u-ui.mjs, skills/unslop-godot/scripts/lib/rules/unity-data.mjs, skills/unslop-godot/scripts/lib/rules/util.mjs, skills/unslop-godot/scripts/lib/rules/v-renames.mjs, skills/unslop-godot/scripts/lib/rules/v-shaders.mjs, skills/unslop-godot/scripts/lib/rules/v-syntax.mjs, skills/unslop-godot/scripts/lib/rules/y-physics.mjs, skills/unslop-godot/scripts/lib/rules/y-scale.mjs
+planted 100 of 29480 possible edits (sampled, seed 1, at most 100).
+killed    40. The check failed on a planted defect.
+survived  60. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     40 of 100 caught of the defects that ran, 40%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:60  word: 'auto' becomes 'false'
+  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:143  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:162  word: 'op' becomes 'true'
+  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:169  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:245  word: 'inst' becomes 'script'
+  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:261  condition: name === 'start' becomes true
+  skills/unslop-godot/scripts/lib/rules/a-casing.mjs:53  word: 'medium' becomes 'property'
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:51  word: 'op' becomes 'newline'
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:477  operand: delete || t.v !== 'transform'
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:533  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:578  word: 'StopCoroutine' becomes 'indent'
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:588  word: 'this' becomes 'newline'
+  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:718  arithmetic: + becomes -
+  skills/unslop-godot/scripts/lib/rules/d-frame.mjs:264  word: 'Lambda' becomes 'cases'
+  skills/unslop-godot/scripts/lib/rules/frame-util.mjs:92  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/rules/g-polyphony.mjs:261  logic: || becomes &&
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:22  word: 'sort_custom' becomes 'push'
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:68  word: 'add_child' becomes 'add'
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:86  word: 'is_grounded' becomes 'length'
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:92  word: 'start' becomes 'append'
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:148  word: 'Array' becomes 'size'
+  skills/unslop-godot/scripts/lib/rules/hints.mjs:155  word: 'duplicate' becomes 'length'
+  skills/unslop-godot/scripts/lib/rules/k-resources.mjs:186  word: 'repeated' becomes '_enter_tree'
+  skills/unslop-godot/scripts/lib/rules/k-resources.mjs:199  word: 'loop' becomes '_enter_tree'
+  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:22  word: 'slice' becomes 'duplicate'
+  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:60  condition: !p becomes false
+  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:75  word: 'back' becomes 'get_children'
+  skills/unslop-godot/scripts/lib/rules/l-pause.mjs:18  number: 3 becomes 4
+  skills/unslop-godot/scripts/lib/rules/l-pause.mjs:122  word: 'scene' becomes '_process'
+  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:123  word: 'Attr' becomes 'load'
+  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:240  word: '_shortcut_input' becomes 'stringname'
+  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:257  operand: delete && node.callee.type === 'Attr'
+  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:16  logic: || becomes &&
+  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:45  word: 'Literal' becomes 'inst'
+  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:57  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:68  word: 'connect' becomes 'inst'
+  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:69  word: 'ClassDecl' becomes 'Attr'
+  skills/unslop-godot/scripts/lib/rules/s-structure.mjs:70  word: 's001-new-sites' becomes 'Node'
+  skills/unslop-godot/scripts/lib/rules/scene-rules.mjs:25  logic: || becomes &&
+  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:92  word: 'DictLit' becomes 'Array'
+  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:117  condition: found || stack.size === 0 becomes true
+  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:210  word: 'script' becomes 'void'
+  skills/unslop-godot/scripts/lib/rules/t-classnames.mjs:115  word: 'script' becomes 'Variant'
+  skills/unslop-godot/scripts/lib/rules/t-infer.mjs:26  operand: delete || !decl.inferAt
+  skills/unslop-godot/scripts/lib/rules/t-members.mjs:62  compare: !== becomes ===
+  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:23  word: 'ReferenceRect' becomes 'CheckButton'
+  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:126  word: 'hud' becomes 'CodeEdit'
+  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:135  word: 'transparent' becomes 'Control'
+  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:135  word: 'transparent' becomes 'Button'
+  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:147  word: 'review' becomes 'CheckBox'
+  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:16  word: 'signf' becomes 'ceilf'
+  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:21  word: 'maxf' becomes 'atan'
+  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:50  word: 'push_warning' becomes 'asin'
+  skills/unslop-godot/scripts/lib/rules/util.mjs:269  word: 'get_node_or_null' becomes 'Attr'
+  skills/unslop-godot/scripts/lib/rules/v-renames.mjs:38  word: 'script' becomes 'V001'
+  skills/unslop-godot/scripts/lib/rules/v-renames.mjs:333  word: 'high' becomes 'Name'
+  skills/unslop-godot/scripts/lib/rules/v-shaders.mjs:113  word: 'auto' becomes 'hint_depth_texture'
+  skills/unslop-godot/scripts/lib/rules/v-syntax.mjs:76  word: 'ClassDecl' becomes 'puppet'
+  skills/unslop-godot/scripts/lib/rules/y-physics.mjs:64  word: 'Attr' becomes 'get_collision_layer_value'
+  skills/unslop-godot/scripts/lib/rules/y-scale.mjs:59  compare: < becomes <=
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:60  word: 'auto' becomes 'false'
+  killed    skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:66  condition: n.typeRef.name !== 'None' becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:143  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:162  word: 'op' becomes 'true'
+  killed    skills/unslop-godot/scripts/lib/rules/a-bleed.mjs:189  compare: === becomes !==. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:169  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/rules/a-calls.mjs:212  word: 'script' becomes 'class'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:245  word: 'inst' becomes 'script'
+  survived  skills/unslop-godot/scripts/lib/rules/a-calls.mjs:261  condition: name === 'start' becomes true
+  survived  skills/unslop-godot/scripts/lib/rules/a-casing.mjs:53  word: 'medium' becomes 'property'
+  killed    skills/unslop-godot/scripts/lib/rules/a-unity.mjs:27  word: 'op' becomes 'indent'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:51  word: 'op' becomes 'newline'
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:477  operand: delete || t.v !== 'transform'
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:533  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:578  word: 'StopCoroutine' becomes 'indent'
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:588  word: 'this' becomes 'newline'
+  survived  skills/unslop-godot/scripts/lib/rules/a-unity.mjs:718  arithmetic: + becomes -
+  killed    skills/unslop-godot/scripts/lib/rules/d-delta.mjs:28  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/d-delta.mjs:43  word: 'Name' becomes 'D002'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/d-frame.mjs:183  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/d-frame.mjs:252  word: 'int' becomes 'FuncDecl'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/d-frame.mjs:264  word: 'Lambda' becomes 'cases'
+  killed    skills/unslop-godot/scripts/lib/rules/facts-rules.mjs:150  word: 'Attr' becomes 'GDScript'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/facts-rules.mjs:378  word: 'high' becomes 'class'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/facts-rules.mjs:417  word: 'name' becomes 'class'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/frame-util.mjs:17  logic: && becomes ||. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/frame-util.mjs:92  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/rules/g-polyphony.mjs:112  word: 'VarDecl' becomes '_ready'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/g-polyphony.mjs:146  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/g-polyphony.mjs:261  logic: || becomes &&
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:22  word: 'sort_custom' becomes 'push'
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:68  word: 'add_child' becomes 'add'
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:86  word: 'is_grounded' becomes 'length'
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:92  word: 'start' becomes 'append'
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:148  word: 'Array' becomes 'size'
+  survived  skills/unslop-godot/scripts/lib/rules/hints.mjs:155  word: 'duplicate' becomes 'length'
+  killed    skills/unslop-godot/scripts/lib/rules/i-input.mjs:46  condition: part.startsWith('InputEventMouseButton') becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/i-input.mjs:84  word: 'context' becomes 'TextEdit'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/i-input.mjs:89  word: '_input' becomes 'is_action_released'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/i-mouse.mjs:64  word: 'review' becomes 'While'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/i-mouse.mjs:75  word: 'Call' becomes 'Camera2D'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/k-resources.mjs:104  word: 'VarDecl' becomes '_ready'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/k-resources.mjs:166  word: 'Attr' becomes '_ready'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/k-resources.mjs:182  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/k-resources.mjs:186  word: 'repeated' becomes '_enter_tree'
+  survived  skills/unslop-godot/scripts/lib/rules/k-resources.mjs:199  word: 'loop' becomes '_enter_tree'
+  killed    skills/unslop-godot/scripts/lib/rules/k-saving.mjs:22  word: 'Literal' becomes 'save'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/k-saving.mjs:44  logic: && becomes ||. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:22  word: 'slice' becomes 'duplicate'
+  survived  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:60  condition: !p becomes false
+  survived  skills/unslop-godot/scripts/lib/rules/l-orphans.mjs:75  word: 'back' becomes 'get_children'
+  survived  skills/unslop-godot/scripts/lib/rules/l-pause.mjs:18  number: 3 becomes 4
+  survived  skills/unslop-godot/scripts/lib/rules/l-pause.mjs:122  word: 'scene' becomes '_process'
+  killed    skills/unslop-godot/scripts/lib/rules/n-navigation.mjs:23  word: 'map_get_closest_point' becomes 'map_get_path'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:123  word: 'Attr' becomes 'load'
+  killed    skills/unslop-godot/scripts/lib/rules/path-rules.mjs:177  operand: delete && [...project.autoloads.values()].some((a) => a.script === file). exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:240  word: '_shortcut_input' becomes 'stringname'
+  survived  skills/unslop-godot/scripts/lib/rules/path-rules.mjs:257  operand: delete && node.callee.type === 'Attr'
+  killed    skills/unslop-godot/scripts/lib/rules/r-runtime.mjs:68  word: 'member' becomes 'body_entered'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:16  logic: || becomes &&
+  survived  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:45  word: 'Literal' becomes 'inst'
+  killed    skills/unslop-godot/scripts/lib/rules/r-signals.mjs:55  word: 'Name' becomes 'signal'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:57  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:68  word: 'connect' becomes 'inst'
+  survived  skills/unslop-godot/scripts/lib/rules/r-signals.mjs:69  word: 'ClassDecl' becomes 'Attr'
+  killed    skills/unslop-godot/scripts/lib/rules/s-structure.mjs:50  word: 'VarDecl' becomes 'add_sibling'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/s-structure.mjs:70  word: 's001-new-sites' becomes 'Node'
+  killed    skills/unslop-godot/scripts/lib/rules/s-structure.mjs:221  word: 'Call' becomes 'add_child'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/s-structure.mjs:288  word: 'Name' becomes 'reparent'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/scene-rules.mjs:25  logic: || becomes &&
+  survived  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:92  word: 'DictLit' becomes 'Array'
+  survived  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:117  condition: found || stack.size === 0 becomes true
+  survived  skills/unslop-godot/scripts/lib/rules/t-assert.mjs:210  word: 'script' becomes 'void'
+  killed    skills/unslop-godot/scripts/lib/rules/t-assert.mjs:286  condition: !effects.length becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/t-classnames.mjs:115  word: 'script' becomes 'Variant'
+  survived  skills/unslop-godot/scripts/lib/rules/t-infer.mjs:26  operand: delete || !decl.inferAt
+  killed    skills/unslop-godot/scripts/lib/rules/t-members.mjs:14  word: 'signal' becomes 'one'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/t-members.mjs:62  compare: !== becomes ===
+  killed    skills/unslop-godot/scripts/lib/rules/t-onready.mjs:104  word: 'warning' becomes 'Lambda'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/t-typing.mjs:167  word: 'error' becomes 'Return'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:23  word: 'ReferenceRect' becomes 'CheckButton'
+  survived  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:126  word: 'hud' becomes 'CodeEdit'
+  survived  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:135  word: 'transparent' becomes 'Control'
+  survived  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:135  word: 'transparent' becomes 'Button'
+  survived  skills/unslop-godot/scripts/lib/rules/u-ui.mjs:147  word: 'review' becomes 'CheckBox'
+  survived  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:16  word: 'signf' becomes 'ceilf'
+  survived  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:21  word: 'maxf' becomes 'atan'
+  survived  skills/unslop-godot/scripts/lib/rules/unity-data.mjs:50  word: 'push_warning' becomes 'asin'
+  survived  skills/unslop-godot/scripts/lib/rules/util.mjs:269  word: 'get_node_or_null' becomes 'Attr'
+  survived  skills/unslop-godot/scripts/lib/rules/v-renames.mjs:38  word: 'script' becomes 'V001'
+  killed    skills/unslop-godot/scripts/lib/rules/v-renames.mjs:62  word: 'high' becomes 'Name'. exit 1
+  killed    skills/unslop-godot/scripts/lib/rules/v-renames.mjs:287  word: 'auto' becomes 'Name'. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/v-renames.mjs:333  word: 'high' becomes 'Name'
+  survived  skills/unslop-godot/scripts/lib/rules/v-shaders.mjs:113  word: 'auto' becomes 'hint_depth_texture'
+  survived  skills/unslop-godot/scripts/lib/rules/v-syntax.mjs:76  word: 'ClassDecl' becomes 'puppet'
+  killed    skills/unslop-godot/scripts/lib/rules/y-physics.mjs:63  operand: delete || n > 32. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/y-physics.mjs:64  word: 'Attr' becomes 'get_collision_layer_value'
+  killed    skills/unslop-godot/scripts/lib/rules/y-physics.mjs:69  condition: bitsNamed && !numberName becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/rules/y-scale.mjs:59  compare: < becomes <=
+  killed    skills/unslop-godot/scripts/lib/rules/y-scale.mjs:149  word: 'scale' becomes 'Transform2D'. exit 1

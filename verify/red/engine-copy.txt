@@ -1,0 +1,40 @@
+# made by 100x verify mutate
+# command: node verify/engine.check.mjs
+# defect: skills/unslop-godot/scripts/lib/engine/oracle.mjs:388 edit: the override is written into the project, not into the copy
+# exit: 1
+# digest: c96dd0ded5694988
+FAIL  engine-copy. a planted defect made the check fail at skills/unslop-godot/scripts/lib/engine/oracle.mjs:388: edit: the override is written into the project, not into the copy (exit 1)
+Model the engine runner, 20 stand-in engines. 21 states, 20 transitions, deepest path 1.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes 20 cases, each a shell script in the engine's place: one that finishes, one that fails, one that hangs, one that ignores the polite stop, one that leaves a child behind, one that crashes, one that writes into its home, and three that stand in for the check of a project (one that finishes, one in a project that has its own override.cfg, one that hangs)
+  assumes the operating system delivers a kill to a process group. Nothing in the tool can stop a kill of the tool itself, so a test stops it with SIGTERM, SIGINT and SIGHUP instead (tests/engine-safety.test.mjs)
+  assumes a stand-in ends on its own within 12 seconds, so a runner that fails to stop it cannot leave it running for good. The model ends any that is left once it has looked
+  assumes a busy machine slows a run by less than the slack measured from one run of a stand-in that finishes (8 times that run, between 2.5 and 8 seconds), and a process that has been killed is gone within 5 seconds
+  assumes the real engine is not started here. What it prints and whether the project loads is asked in the engine-agree run, and the runner is asked here only about its own behaviour
+  assumes play is not asked which fields it pins: the cases are judged one by one, and the invariants judge everything each case left on the machine
+  assumes play is not checked for refusing what pre forbids
+pass  inv:every-run-ends-in-time. 21 states checked, exhaustive
+pass  inv:no-process-is-left-running. 21 states checked, exhaustive
+pass  inv:a-timeout-is-told-from-the-end-of-a-run. 21 states checked, exhaustive
+pass  inv:a-crash-is-told-from-a-failure. 21 states checked, exhaustive
+pass  inv:a-crash-ends-engine-use. 21 states checked, exhaustive
+pass  inv:every-start-has-the-safe-flags-first. 21 states checked, exhaustive
+pass  inv:a-run-has-a-home-of-its-own-and-it-is-removed. 21 states checked, exhaustive
+pass  inv:nothing-is-left-in-the-temp-folder. 21 states checked, exhaustive
+FAIL  inv:the-project-is-never-touched. checks-a-project: the project changed in override.cfg and an override.cfg was left in it (and 8 more). Steps: play("checks-a-project").
+FAIL  inv:the-check-runs-on-a-copy-that-has-the-override. checks-a-project: the engine did not find the override in its folder, or the project's own override was lost (and 8 more). Steps: play("checks-a-project").
+pass  inv:a-check-asks-the-engine-to-import-and-then-to-run-the-checker. 21 states checked, exhaustive
+pass  inv:a-check-says-how-long-it-took. 21 states checked, exhaustive
+pass  inv:a-fresh-process-may-start-the-engine. 21 states checked, exhaustive
+pass  inv:a-run-keeps-the-engines-folders-in-its-home. 21 states checked, exhaustive
+pass  inv:the-runner-hands-back-what-the-engine-printed. 21 states checked, exhaustive
+FAIL  inv:the-copy-holds-the-project-and-none-of-its-caches. checks-a-project: the copy the engine ran in holds ["a.gd","project.godot","scripts"], and it must hold ["a.gd","override.cfg","project.godot","scripts"] (and 7 more). Steps: play("checks-a-project").
+pass  inv:the-environment-of-a-run-keeps-every-folder-in-its-home. 21 states checked, exhaustive
+pass  guard:play. 20 enabled and refused cases agree with the implementation, exhaustive
+pass  post:play. 20 transitions checked, exhaustive
+pass  pinned:play. left out on purpose: the cases are judged one by one, and the invariants judge everything each case left on the machine
+pass  values:play. tried ["finishes","fails","hangs","ignores-the-polite-stop","leaves-a-child-behind","crashes","prints-a-crash-report","prints-a-crash-handler-exception",.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 1 of 1
+pass  live:every-case-is-judged. holds from 1 states under strong fairness, exhaustive

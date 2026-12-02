@@ -1,0 +1,65 @@
+$ node --test --test-name-pattern='a check stopped with' tests/engine-safety.test.mjs
+mutate engine-stopped
+files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 182 to 211)
+planted 39 edits, every one this command can make here.
+killed    32 (4 by a timeout). The check failed on a planted defect.
+survived  7. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     32 of 39 caught of the defects that ran, 82.1%. Without the 4 that only ran out of time: 28 of 39, 71.8%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  condition: process.platform !== 'win32' becomes true
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGKILL'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'exit'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGINT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGTERM'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGHUP'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:202  boolean: true becomes false
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:183  boolean: false becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  condition: process.platform !== 'win32' becomes true
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  condition: process.platform !== 'win32' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  compare: !== becomes ===. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGKILL'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'exit'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGINT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGTERM'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:188  word: 'win32' becomes 'SIGHUP'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:197  condition: reaperInstalled becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:197  condition: reaperInstalled becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:198  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:200  word: 'SIGKILL' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:200  word: 'SIGKILL' becomes 'exit'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:200  word: 'SIGKILL' becomes 'SIGINT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:200  word: 'SIGKILL' becomes 'SIGTERM'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:200  word: 'SIGKILL' becomes 'SIGHUP'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:202  boolean: true becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:202  boolean: true becomes false
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:206  word: 'exit' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:206  word: 'exit' becomes 'SIGKILL'. timed out after 103 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:206  word: 'exit' becomes 'SIGINT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:206  word: 'exit' becomes 'SIGTERM'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:206  word: 'exit' becomes 'SIGHUP'. exit null
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGINT' becomes 'win32'. exit null
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGINT' becomes 'SIGKILL'. timed out after 103 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGINT' becomes 'exit'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGINT' becomes 'SIGTERM'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGINT' becomes 'SIGHUP'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGTERM' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGTERM' becomes 'SIGKILL'. timed out after 103 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGTERM' becomes 'exit'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGTERM' becomes 'SIGINT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGTERM' becomes 'SIGHUP'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGHUP' becomes 'win32'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGHUP' becomes 'SIGKILL'. timed out after 103 s
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGHUP' becomes 'exit'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGHUP' becomes 'SIGINT'. exit null
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:207  word: 'SIGHUP' becomes 'SIGTERM'. exit 1

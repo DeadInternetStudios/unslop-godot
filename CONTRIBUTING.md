@@ -27,7 +27,8 @@ Where things are:
 | `tools/` | Maintainer tools: build the facts, run a probe, scan a corpus, watch for new Godot tags, run the evals. |
 | `evals/` | Four broken projects with their reference solutions, the routing messages, and `PROTOCOL.md`. |
 | `examples/slop-arena/` | A small game with 64 planted mistakes, and the list of them. |
-| `docs/` | `phase0.md` (what the engine does, measured), `json.md` (the `--json` output). |
+| `verify/` | Four models of what `fix` and the engine runner must never do, and `ledger.tsv`, which lists the properties they check. See [Keep the properties true](#keep-the-properties-true). |
+| `docs/` | `phase0.md` (what the engine does, measured), `json.md` (the `--json` output), `proofs.md` (what was measured, and what it does not show). |
 
 ## Add a rule
 
@@ -100,6 +101,21 @@ npm test
 - **Version claims without a source.** A statement about a version needs a facts file or an engine run behind it.
 - **Starting the engine.** Every engine run goes through `runGodot` in `scripts/lib/engine/oracle.mjs`. It runs headless with no sound and no XR. It gives the engine a home folder of its own and a timeout, and it never retries a crash. A crashed Godot makes macOS show a dialog at every later start. Only that module may import `child_process`, and a test fails if another file does.
 - **Singletons.** Never instantiate one in a probe. `ProjectSettings.new()` crashes the engine on 4.2.2 and 4.7.2.
+
+## Keep the properties true
+
+`fix` rewrites other people's scripts, and the engine runner starts a program that can crash a Mac. Each has a few things that must never happen, and `verify/` holds a program for each group. A program runs the tool's own functions on a small model, and exits 1 with the steps that break a property. `npm test` runs them (`tests/verify.test.mjs`), and so does this:
+
+```sh
+node verify/plan.check.mjs      # what the planner may plan, for every set of up to 3 fixes from a menu of 51
+node verify/run.check.mjs       # what a run of fix may write, and what it must put back
+node verify/again.check.mjs     # a second run changes nothing, for every fixture and the demo
+node verify/engine.check.mjs    # every engine run ends and leaves nothing, with stand-ins in place of an engine
+```
+
+When you change `plan.mjs`, `edits.mjs`, `apply.mjs`, `backup.mjs`, `git.mjs` or `oracle.mjs`, run them. A failure names the property and the steps. Fix the code. Change the property only when the promise changed on purpose, and say so in the pull request. `verify/ledger.tsv` has one row per property, with the level (`exhaustive`, `bounded` or `sampled`), the code it covers and a run that failed on a planted defect (`verify/red/`). The [100x skill](https://github.com/DeadInternetStudios/100x-engineer-skill) keeps the ledger: `100x verify status` says which rows are stale, and `100x verify mutate <id>` plants defects in a copy and lists the ones the check missed (`verify/mutation/` has the last reports). You do not need it to run the checks. `docs/proofs.md`, section 5, says what they show and what they do not.
+
+On Node 26, `100x verify mutate` stops at the two links in `.agents/skills` and `.claude/skills`, which point at the skill folder. Take them away for the run and `git checkout -- .agents/skills .claude/skills` afterwards.
 
 ## Measure a change to the description or to SKILL.md
 

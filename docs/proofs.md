@@ -143,3 +143,87 @@ node tools/routing.mjs stage <dir> --set holdout-2 --with <folder of skills>
 - Neither arm could run the engine, so the bake-off covers the scan, the lookup and the fixer, and not the check and the probe.
 - I wrote the tasks, the patterns and the skill. Two of the three changes above were made after I read results on the same material. The routing eval used a new set of messages to score the change. The bake-off did not: its ninth run uses the project where the failure was seen, so it checks the change and is not part of the result.
 - The routing eval used one answering model and one machine's list of other skills.
+
+## 5. Does the fixer keep its promises?
+
+`fix` rewrites scripts for people who often cannot read the diff, so six things must stay true.
+
+1. It writes nothing it must not: `addons/`, `.godot/`, `.import`, `.uid`, `project.godot` and files that are not plain text.
+2. It changes no byte outside a fix.
+3. It puts a file back when the check after the write fails.
+4. A second run changes nothing.
+5. It leaves no `override.cfg` and no temporary file, even when something stops the tool.
+6. The scan stays quiet on correct code.
+
+[`verify/ledger.tsv`](../verify/ledger.tsv) states them as 22 properties. Each has a check. I showed each check failing on a defect I planted in the code, and the failing runs are in `verify/red/`.
+
+```
+node verify/plan.check.mjs      # the planner
+node verify/run.check.mjs       # one run of fix
+node verify/again.check.mjs     # a second run
+node verify/engine.check.mjs    # engine runs, with a stand-in for the engine
+100x verify run                 # all 22 rows, and whether each still holds
+```
+
+The four programs need only Node. Each calls the tool's own functions on a small model and prints the steps that break a property. `npm test` runs them (`tests/verify.test.mjs`). All 22 rows hold.
+
+| Properties | Rows | Check | Level |
+|---|---|---|---|
+| The planner never plans a fix for a path it must not touch, for a file that changed, or with edits that land on each other, and it always answers | 6 | every set of up to 3 fixes from a menu of 51: 17,466 states | exhaustive |
+| A run writes nothing it must not and nothing outside a fix, puts back what fails, keeps its backup, changes nothing the second time and leaves nothing behind | 8 | 31 cases of a run, on one project of 24 files and one folder of loose files | sampled |
+| A second run changes nothing, and no run leaves a file worse | 2 | 81 projects: every fixture that has a fix, and the demo | sampled |
+| An engine run ends, keeps to a home of its own, runs on a copy, and dies with the tool | 4 | 20 stand-in engines, and `tests/engine-safety.test.mjs`, which stops the tool with three signals | sampled |
+| Uncommitted changes stop a run | 1 | `tests/fix.test.mjs`, on real git repositories | sampled |
+| The scan is silent on correct code | 1 | `tests/rules.test.mjs`, on the control corpus | sampled |
+
+"Exhaustive" means the program visited every reachable state of its model. For the others I chose the cases, so the ledger says sampled whatever the program prints. The walk through the demo (`tests/demo.test.mjs`: scan, fix, hand edits, second run, report) guards the main flow. It passes 11 of 13 tests, and the other 2 need an engine. With a `fix` that stops after one pass, 5 of the 11 fail.
+
+### How hard each check is to fool
+
+A passing check says little until a broken program fails it. `100x verify mutate` plants one defect at a time, from a fixed list, in the code a row covers, and runs the check. A defect counts as caught when any check that covers the code failed on it. A defect that only made a check run out of time counts as caught too, and is named.
+
+| Code | Planted | Caught | Score | Seen by |
+|---|---|---|---|---|
+| `plan.mjs`, `edits.mjs` | 114 | 108 | 94.7% | the planner model |
+| `apply.mjs` | 186 | 177 | 95.2% | the run model, the second-run check, the git tests |
+| `backup.mjs` | 105 | 81 | 77.1% | the run model |
+| `git.mjs`, lines 15 to 38 | 101 | 75 | 74.3% | the git tests, the run model |
+| `oracle.mjs`, five stretches: the safe flags, the reaper, `runGodot` and the copy | 289 | 241 | 83.4% | the engine model, the kill tests |
+| The scan: 100 of 29,480 possible defects, drawn with seed 1 | 100 | 40 | 40% | the control corpus |
+
+One defect in `apply.mjs` and 13 in `oracle.mjs` were caught only because the check ran out of time. The machine was busy (load average 20 to 130), so a quiet one would show fewer. The reports are in `verify/mutation/`.
+
+I read every one of the 113 survivors in the first five rows.
+
+| What the survivor was | Count | Example |
+|---|---|---|
+| A change nobody can see | 96 | a word of the `git status` command line that git ignores, a folder name inside a backup, which the code writes and reads the same way, the Windows branch on a Mac, a second scan that returns the same findings |
+| Code no input reaches | 6 | an empty list of edits, which the planner drops before it asks |
+| A choice the code does not promise | 3 | which of two fixes that start at the same place goes first, and whether a finding that only touches the new text is still there |
+| A gap, left open | 8 | listed under "What this does not show" |
+
+The scan sample left 60 survivors. 42 changed a word in a table or a message, and 18 changed a condition. Of those 18, 4 sit in the text of a fix or a message, and 6 change nothing a person can see. The other 8 sit in a guard that no fixture reaches, such as `async def` or a call to a function named `add_action`. So the corpus holds what someone wrote down, and 40% is how far it holds the scan.
+
+### What it found
+
+- **A stopped check left a copy of the project behind.** The kill test stopped `check` with SIGTERM, and the copy of the project, with its `override.cfg`, stayed in the temp folder. So did the engine's home folder. 222 folders left by earlier runs were in the temp folder of this machine. The tool now removes its folders when it exits and when something stops it (`7714021`).
+- **The tests for that fix passed without it.** The first mutation run on the reaper left 12 of 39 defects alive. The stand-in engine ended on the polite signals, so a reaper that sent only those passed. The stand-in now ignores them, as an engine busy in native code does. I added two tests: a stop by an exit, and one reaper however many runs came before. 7 survive now, 6 of them in the Windows branch.
+- **Three things the git rail did not test.** A first sample on `git.mjs` caught 20 of 60. No test covered a new script that git does not know, a renamed script, a deleted script, or a project inside a bigger repository. Each has a test now, and the whole stretch scores 74.3%.
+- **Three cases the run model never played.** Three planted defects survived. They were a file deleted between the scan and the write, a finding wider than its fix that still fires, and a restore with no backup. The model now plays each of them. On its own it catches 3 more defects in `apply.mjs` (160 of 186) and 3 more in `backup.mjs` (81 of 105).
+- **Dead code.** `listFiles` had a parameter that nothing set, `validGroup` had a line that could not run, and `checkSafety` had defaults for options its only caller always passes. All three are gone.
+- **Rows that covered the wrong code.** The three engine rows covered `override.mjs`, which builds the text of an `override.cfg`. Planted defects there were caught 9 times in 130. The rows say where files go and how a run ends, and `tests/check.test.mjs` holds what the override says, so they no longer cover it. The eight run rows did not cover `git.mjs`, which decides whether a folder is under git. They do now.
+
+### What this does not show
+
+- I chose the cases of every row but the planner. A defect that needs a case nobody wrote passes. The planner is exhaustive for its model only: at most 3 fixes from a menu of 51, on a script of 3 characters.
+- The engine rows play stand-ins and never start Godot. `tools/engine-agree.mjs` and `tools/mutate-agree.mjs` run the real engine, and `docs/phase0.md` holds what they printed. Nothing here runs the Windows branches.
+- Nothing can clean up after `kill -9` of the tool, so the leftovers of a killed check stay in the temp folder.
+- A mutation count is about the defects I planted. I never plant a defect that needs two edits, and the count says nothing about it. The scan sample is 100 of 29,480, so its 40% could be 30 or 50.
+- The 8 gaps in the table above are 7 things nothing checks:
+  - the wording of the refusal in a folder that is not under git (`tests/mcp.test.mjs` pins it, and these rows do not)
+  - a folder inside a bare repository or a `.git` folder
+  - a symlink to a script, and a script named only `.gd`
+  - a restore that cannot write a file by either of its two ways
+  - an engine that reads its standard input (the runner gives it none, and the stand-ins never read it)
+  - a temp folder that someone removed before the cleanup
+- I wrote the properties, the checks, the cases and the reading of the survivors, so one blind spot can sit in all four.

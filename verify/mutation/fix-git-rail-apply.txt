@@ -1,0 +1,324 @@
+$ node --test --test-name-pattern='clean git tree|uncommitted changes in git' tests/fix.test.mjs
+mutate fix-git-rail
+files skills/unslop-godot/scripts/lib/fix/apply.mjs
+planted 186 edits, every one this command can make here.
+killed    67. The check failed on a planted defect.
+survived  119. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     67 of 186 caught of the defects that ran, 36%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:33  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  arithmetic: + becomes -
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:44  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  condition: n > 0 becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  condition: n > 0 becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  arithmetic: - becomes +
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:46  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  compare: <= becomes <
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  compare: <= becomes <
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:59  condition: after.health > before.health becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:59  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:61  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:61  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:62  condition: still becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:65  condition: count(findingsAfter, id) > count(findingsBefore, id) becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:65  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  condition: allowDirty becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'backup'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'no-git'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'changed'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:73  operand: delete git.repo &&
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  condition: stamp becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'allow-dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'no-git'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'changed'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:76  condition: backupFirst becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'allow-dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'no-git'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'changed'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'allow-dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'backup'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'changed'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:84  condition: safety.reason === 'dirty' becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:102  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:104  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:122  number: 5 becomes 6
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:124  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  compare: <= becomes <
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  condition: pass === 1 becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  condition: pass === 1 becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  condition: pass === 1 becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  condition: pass === 1 becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:139  condition: script && !isRoundTrip(script.abs, script.src) becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:139  operand: delete script &&
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:145  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:149  condition: seenSkips.has(key) becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:149  condition: seenSkips.has(key) becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:153  condition: !plan.files.length becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:153  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:159  condition: !original.has(f.abs) becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:174  condition: why becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:188  condition: !settled becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:188  condition: !settled becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:192  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:194  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:195  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:196  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:196  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:197  condition: !abs || !worse becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:197  operand: delete !abs ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:200  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:202  condition: putBack becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:202  condition: putBack becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  condition: was !== undefined && was !== text becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  operand: delete was !== undefined &&
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  operand: delete && was !== text
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:209  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  condition: dryRun || !report.files.length becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  operand: delete dryRun ||
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  operand: delete || !report.files.length
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  logic: || becomes &&
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:222  condition: !isRoundTrip(f.abs, f.before) becomes false
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'allow-dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'backup'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'no-git'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'allow-dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'backup'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'dirty'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'no-git'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'auto'
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:249  condition: !why becomes true
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:252  compare: !== becomes ===
+  skills/unslop-godot/scripts/lib/fix/apply.mjs:253  compare: !== becomes ===
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:33  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  number: 0 becomes 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  arithmetic: + becomes -
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:41  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:44  number: 0 becomes 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  condition: n > 0 becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  condition: n > 0 becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  compare: > becomes >=
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  number: 0 becomes 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  arithmetic: - becomes +
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:45  boolean: false becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:46  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  number: 0 becomes 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  compare: <= becomes <
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  logic: && becomes ||
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  compare: <= becomes <
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:52  number: 1 becomes 0
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:59  condition: after.health > before.health becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:59  condition: after.health > before.health becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:59  compare: > becomes >=
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:61  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:61  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:62  condition: still becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:62  condition: still becomes false
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:65  condition: count(findingsAfter, id) > count(findingsBefore, id) becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:65  condition: count(findingsAfter, id) > count(findingsBefore, id) becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:65  compare: > becomes >=
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:71  condition: allowDirty becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  condition: allowDirty becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'backup'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'no-git'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:71  word: 'allow-dirty' becomes 'changed'
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:73  condition: git.repo && !git.dirty becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:73  condition: git.repo && !git.dirty becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:73  operand: delete git.repo &&
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:73  operand: delete && !git.dirty. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:73  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:73  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:75  condition: stamp becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  condition: stamp becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'allow-dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'no-git'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:75  word: 'backup' becomes 'changed'
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:76  condition: backupFirst becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:76  condition: backupFirst becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'allow-dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'no-git'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  word: 'backup' becomes 'changed'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:78  boolean: true becomes false
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'allow-dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'backup'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'no-git'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'auto'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'dirty' becomes 'changed'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'allow-dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'backup'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:80  word: 'no-git' becomes 'changed'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:84  condition: safety.reason === 'dirty' becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  condition: safety.reason === 'dirty' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'allow-dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'backup'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'no-git'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'auto'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:84  word: 'dirty' becomes 'changed'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'allow-dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'backup'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'no-git'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'auto'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'changed'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  compare: === becomes !==. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:102  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'allow-dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'backup'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'no-git'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'auto'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:102  word: 'utf8' becomes 'changed'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:104  boolean: false becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'allow-dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'backup'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'dirty'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'no-git'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  word: 'auto' becomes 'changed'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:122  boolean: false becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:122  number: 5 becomes 6
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:124  number: 0 becomes 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:130  boolean: false becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  compare: <= becomes <
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:132  logic: && becomes ||
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  condition: pass === 1 becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  condition: pass === 1 becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:135  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  condition: pass === 1 becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  condition: pass === 1 becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:136  number: 1 becomes 0
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:139  condition: script && !isRoundTrip(script.abs, script.src) becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:139  condition: script && !isRoundTrip(script.abs, script.src) becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:139  operand: delete script &&
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:139  operand: delete && !isRoundTrip(script.abs, script.src). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:139  logic: && becomes ||. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:145  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:145  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:149  condition: seenSkips.has(key) becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:149  condition: seenSkips.has(key) becomes false
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:153  condition: !plan.files.length becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:153  condition: !plan.files.length becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:153  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:159  condition: !original.has(f.abs) becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:159  condition: !original.has(f.abs) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:174  condition: why becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:174  condition: why becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:188  condition: !settled becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:188  condition: !settled becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:192  boolean: false becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:194  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:195  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:196  logic: && becomes ||
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:196  compare: > becomes >=
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:197  condition: !abs || !worse becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:197  condition: !abs || !worse becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:197  operand: delete !abs ||
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:197  operand: delete || !worse. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:197  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:200  boolean: true becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:202  condition: putBack becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:202  condition: putBack becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  condition: was !== undefined && was !== text becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:206  condition: was !== undefined && was !== text becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  operand: delete was !== undefined &&
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  operand: delete && was !== text
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:206  compare: !== becomes ===. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:206  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:206  compare: !== becomes ===. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:209  compare: === becomes !==
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:210  condition: dryRun || !report.files.length becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  condition: dryRun || !report.files.length becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  operand: delete dryRun ||
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  operand: delete || !report.files.length
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:210  logic: || becomes &&
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:215  condition: !safety.ok becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:215  condition: !safety.ok becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:222  condition: !isRoundTrip(f.abs, f.before) becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:222  condition: !isRoundTrip(f.abs, f.before) becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'allow-dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'backup'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'no-git'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:223  word: 'changed' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'allow-dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'backup'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'dirty'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'no-git'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:235  word: 'write-failed' becomes 'auto'
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:249  condition: !why becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/apply.mjs:249  condition: !why becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:252  compare: !== becomes ===
+  survived  skills/unslop-godot/scripts/lib/fix/apply.mjs:253  compare: !== becomes ===

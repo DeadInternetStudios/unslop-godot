@@ -1,0 +1,270 @@
+$ node verify/engine.check.mjs
+mutate engine-copy
+files skills/unslop-godot/scripts/lib/engine/override.mjs
+planted 130 edits, every one this command can make here.
+killed    9. The check failed on a planted defect.
+survived  121. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 130 caught of the defects that ran, 6.9%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:38  operand: delete lines.length &&
+  skills/unslop-godot/scripts/lib/engine/override.mjs:38  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:38  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_PROPERTY_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'warn'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_METHOD_ACCESS'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_CALL_ARGUMENT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'REDUNDANT_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'MISSING_AWAIT'
+  skills/unslop-godot/scripts/lib/engine/override.mjs:42  condition: debugAt !== -1 becomes true
+  skills/unslop-godot/scripts/lib/engine/override.mjs:42  compare: !== becomes ===
+  skills/unslop-godot/scripts/lib/engine/override.mjs:42  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:43  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/engine/override.mjs:43  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/engine/override.mjs:44  condition: end === -1 becomes true
+  skills/unslop-godot/scripts/lib/engine/override.mjs:44  condition: end === -1 becomes false
+  skills/unslop-godot/scripts/lib/engine/override.mjs:44  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/engine/override.mjs:44  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:45  arithmetic: + becomes -
+  skills/unslop-godot/scripts/lib/engine/override.mjs:47  condition: m becomes true
+  skills/unslop-godot/scripts/lib/engine/override.mjs:47  condition: m becomes false
+  skills/unslop-godot/scripts/lib/engine/override.mjs:47  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:51  condition: !add.length becomes false
+  skills/unslop-godot/scripts/lib/engine/override.mjs:52  condition: debugAt === -1 becomes true
+  skills/unslop-godot/scripts/lib/engine/override.mjs:52  condition: debugAt === -1 becomes false
+  skills/unslop-godot/scripts/lib/engine/override.mjs:52  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/engine/override.mjs:52  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  condition: at > debugAt + 1 && lines[at - 1].trim() === '' becomes false
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  operand: delete at > debugAt + 1 &&
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  operand: delete && lines[at - 1].trim() === ''
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  arithmetic: + becomes -
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  arithmetic: - becomes +
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  number: 1 becomes 0
+  skills/unslop-godot/scripts/lib/engine/override.mjs:57  compare: === becomes !==
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'UNSAFE_PROPERTY_ACCESS' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:15  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'UNSAFE_METHOD_ACCESS' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:16  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'UNSAFE_CALL_ARGUMENT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:17  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'REDUNDANT_AWAIT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'MISSING_AWAIT'
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:18  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'MISSING_AWAIT' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:19  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'CONFUSABLE_CAPTURE_REASSIGNMENT' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:20  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'CONFUSABLE_TEMPORARY_MODIFICATION' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:21  word: 'warn' becomes 'CONFUSABLE_CAPTURE_REASSIGNMENT'
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:38  condition: lines.length && lines[lines.length - 1] === '' becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:38  operand: delete lines.length &&
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:38  operand: delete && lines[lines.length - 1] === ''. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:38  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:38  arithmetic: - becomes +. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:38  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:38  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_PROPERTY_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'warn'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_METHOD_ACCESS'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'UNSAFE_CALL_ARGUMENT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'REDUNDANT_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:39  word: 'debug' becomes 'MISSING_AWAIT'
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:42  condition: debugAt !== -1 becomes true
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:42  condition: debugAt !== -1 becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:42  compare: !== becomes ===
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:42  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:43  compare: > becomes >=
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:43  logic: && becomes ||
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:44  condition: end === -1 becomes true
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:44  condition: end === -1 becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:44  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:44  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:45  arithmetic: + becomes -
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:45  number: 1 becomes 0. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:47  condition: m becomes true
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:47  condition: m becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:47  number: 1 becomes 0
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:51  condition: !add.length becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:51  condition: !add.length becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:52  condition: debugAt === -1 becomes true
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:52  condition: debugAt === -1 becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:52  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:52  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  condition: at > debugAt + 1 && lines[at - 1].trim() === '' becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  operand: delete at > debugAt + 1 &&
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  operand: delete && lines[at - 1].trim() === ''
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  compare: > becomes >=
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  arithmetic: + becomes -
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  number: 1 becomes 0
+  killed    skills/unslop-godot/scripts/lib/engine/override.mjs:57  logic: && becomes ||. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  arithmetic: - becomes +
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  number: 1 becomes 0
+  survived  skills/unslop-godot/scripts/lib/engine/override.mjs:57  compare: === becomes !==

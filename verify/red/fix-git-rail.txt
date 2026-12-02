@@ -1,0 +1,98 @@
+# made by 100x verify mutate
+# command: node --test --test-name-pattern='clean git tree|uncommitted changes in git' tests/fix.test.mjs
+# defect: skills/unslop-godot/scripts/lib/fix/apply.mjs:59 condition: after.health > before.health becomes true
+# exit: 1
+# digest: bf92f265992ab1ca
+FAIL  fix-git-rail. a planted defect made the check fail at skills/unslop-godot/scripts/lib/fix/apply.mjs:59: condition: after.health > before.health becomes true (exit 1)
+✖ a clean git tree lets a fix through, and git shows exactly the change (1041.368375ms)
+✖ uncommitted changes in git stop a fix and nothing is written (367.987208ms)
+✖ uncommitted changes in git include scripts git does not know yet, and the refusal names every file (1044.271166ms)
+✖ a clean git tree is judged for the project folder, and the tool's own folder does not count (405.240125ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4914.444
+
+✖ failing tests:
+
+test at tests/fix.test.mjs:105:1
+✖ a clean git tree lets a fix through, and git shows exactly the change (1041.368375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n'
+  - 'extends CharacterBody2D\n\n@export var hp = 3\n\nfunc _ready():\n\tprint(hp)\n'
+  
+      at TestContext.<anonymous> (file://<project>/tests/fix.test.mjs:109:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n',
+    expected: 'extends CharacterBody2D\n\n@export var hp = 3\n\nfunc _ready():\n\tprint(hp)\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/fix.test.mjs:114:1
+✖ uncommitted changes in git stop a fix and nothing is written (367.987208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'dirty'
+  
+      at TestContext.<anonymous> (file://<project>/tests/fix.test.mjs:119:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'dirty',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/fix.test.mjs:126:1
+✖ uncommitted changes in git include scripts git does not know yet, and the refusal names every file (1044.271166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'dirty'
+  
+      at TestContext.<anonymous> (file://<project>/tests/fix.test.mjs:133:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'dirty',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/fix.test.mjs:141:1
+✖ a clean git tree is judged for the project folder, and the tool's own folder does not count (405.240125ms)
+  TypeError [Error]: Cannot read properties of null (reading 'via')
+      at TestContext.<anonymous> (file://<project>/tests/fix.test.mjs:149:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

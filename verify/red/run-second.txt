@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: node verify/run.check.mjs
+# defect: skills/unslop-godot/scripts/lib/fix/apply.mjs:122 edit: a run stops after one pass, so a second run has more to change
+# exit: 1
+# digest: 393e07bd23175568
+FAIL  run-second. a planted defect made the check fail at skills/unslop-godot/scripts/lib/fix/apply.mjs:122: edit: a run stops after one pass, so a second run has more to change (exit 1)
+Model a run of fix, 31 cases on a project of 24 files. 32 states, 31 transitions, deepest path 1.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes 31 cases on one project of 24 files: three that can be fixed (one in a folder that can be made read-only), somebody else's code under addons/, a .uid and an .import file, project.godot, a file that is not UTF-8, a clean file, a note, a scene, a resource, two shaders, a gdextension, a cfg file, and a cfg file in each folder a backup leaves out. Some cases add a file: ones a rule that is only here breaks, leaves in place, cascades from or chains on, one for the review tier, one with a byte order mark and Windows line endings. One case is a folder of four loose files
+  assumes the project is a copy in the temp folder, outside git, so the clean-tree rail is asked about in the unit tests with a real repository, and this model asks about the backup and --allow-dirty rails
+  assumes a check after the write that fails, and a change between the scan and the write, are made by the two hooks the fixer offers for that. A write that fails is made by a folder with no write permission, so this model does not run as a user who may write anywhere
+  assumes the rules that exist only here are added to the rules the tool ships, and the cases that use them run only those rules, so the shipped ones play no part in them
+  assumes the backup is judged where a run uses one: what it holds, that it is the way back, and that restoring it brings back a file deleted since and leaves a file made since
+  assumes one run at a time, with no other program writing to the project
+  assumes play is not asked which fields it pins: the cases are played one by one, and the invariants judge every file each case left
+  assumes play is not checked for refusing what pre forbids
+pass  inv:files-that-must-not-be-written-never-change. 32 states checked, exhaustive
+pass  inv:no-byte-outside-a-fix-changes. 32 states checked, exhaustive
+FAIL  inv:a-fix-gives-the-text-it-promised. a-cascade-that-ends-no-worse: c.gd did not come out as the fixed text (and 2 more). Steps: play("a-cascade-that-ends-no-worse").
+pass  inv:a-refusal-says-why-and-writes-nothing. 32 states checked, exhaustive
+FAIL  inv:a-run-writes-only-with-a-way-back. a-cascade-that-ends-no-worse: the run was let write because of null, and it must be "allow-dirty" (and 1 more). Steps: play("a-cascade-that-ends-no-worse").
+FAIL  inv:a-fix-that-does-harm-never-reaches-the-disk. a-cascade-that-ends-no-worse: the run handed null to the disk, and it must hand ["c.gd"] (and 1 more). Steps: play("a-cascade-that-ends-no-worse").
+FAIL  inv:a-file-that-fails-its-check-is-put-back-byte-for-byte. a-cascade-that-ends-no-worse: the run put back ["c.gd"], and it must put back [] (and 1 more). Steps: play("a-cascade-that-ends-no-worse").
+FAIL  inv:the-report-lists-the-files-the-run-fixed. a-cascade-that-ends-no-worse: the report lists [], and it must list ["c.gd"] (and 1 more). Steps: play("a-cascade-that-ends-no-worse").
+pass  inv:the-report-says-what-it-skipped-and-uncovered. 32 states checked, exhaustive
+FAIL  inv:a-run-takes-at-most-the-passes-it-was-given. a-cascade-that-ends-no-worse: the run took 1 passes, and this case takes 2 (and 2 more). Steps: play("a-cascade-that-ends-no-worse").
+pass  inv:a-dry-run-writes-nothing-and-says-what-it-would-do. 32 states checked, exhaustive
+FAIL  inv:a-second-run-changes-nothing-more-than-the-passes-left. a-chain-longer-than-the-passes: a second run left c.gd other than the fix the passes left. Steps: play("a-chain-longer-than-the-passes").
+pass  inv:a-backup-holds-the-bytes-it-replaced. 32 states checked, exhaustive
+pass  inv:nothing-is-left-behind. 32 states checked, exhaustive
+pass  guard:play. 31 enabled and refused cases agree with the implementation, exhaustive
+pass  post:play. 31 transitions checked, exhaustive
+pass  pinned:play. left out on purpose: the cases are played one by one, and the invariants judge every file each case left
+pass  values:play. tried ["plain","dry-run","no-way-back","backup-first","an-earlier-backup-is-the-way-back","a-backup-that-is-out-of-date-is-no-way-back","a-backup-that-is.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 1 of 1
+pass  live:every-case-is-played. holds from 1 states under strong fairness, exhaustive

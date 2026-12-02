@@ -1,0 +1,139 @@
+$ node verify/plan.check.mjs
+mutate plan-forbidden
+files skills/unslop-godot/scripts/lib/fix/edits.mjs, skills/unslop-godot/scripts/lib/fix/plan.mjs
+planted 114 edits, every one this command can make here.
+killed    108. The check failed on a planted defect.
+survived  6. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     108 of 114 caught of the defects that ran, 94.7%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/fix/edits.mjs:19  compare: < becomes <=
+  skills/unslop-godot/scripts/lib/fix/edits.mjs:20  compare: > becomes >=
+  skills/unslop-godot/scripts/lib/fix/edits.mjs:27  condition: !edits.length becomes false
+  skills/unslop-godot/scripts/lib/fix/edits.mjs:27  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/edits.mjs:43  compare: < becomes <=
+  skills/unslop-godot/scripts/lib/fix/plan.mjs:52  arithmetic: - becomes +
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:8  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:8  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:8  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:10  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:10  arithmetic: + becomes -. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:10  arithmetic: + becomes -. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:19  condition: e.start < start becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:19  condition: e.start < start becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/edits.mjs:19  compare: < becomes <=
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:20  condition: e.end > end becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:20  condition: e.end > end becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/edits.mjs:20  compare: > becomes >=
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:27  condition: !edits.length becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/edits.mjs:27  condition: !edits.length becomes false
+  survived  skills/unslop-godot/scripts/lib/fix/edits.mjs:27  boolean: false becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:28  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:28  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:28  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:29  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:29  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  condition: !Number.isInteger(e.start) || !Number.isInteger(e.end) || e.start < 0 || e.end < e.start ||... becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  condition: !Number.isInteger(e.start) || !Number.isInteger(e.end) || e.start < 0 || e.end < e.start ||... becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  operand: delete !Number.isInteger(e.start) ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  operand: delete || !Number.isInteger(e.end). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  operand: delete || e.start < 0. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  operand: delete || e.end < e.start. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  operand: delete || e.end > length. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  compare: > becomes >=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:31  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:32  condition: typeof e.text !== 'string' becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:32  condition: typeof e.text !== 'string' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:32  compare: !== becomes ===. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:32  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:33  arithmetic: + becomes -. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:33  number: 1 becomes 0. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  condition: next && (next.start < e.end || (next.start === e.start && next.end === e.end)) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  condition: next && (next.start < e.end || (next.start === e.start && next.end === e.end)) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  operand: delete next &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  operand: delete && (next.start < e.end || (next.start === e.start && next.end === e.end)). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:35  boolean: false becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:37  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:42  condition: a.start === b.start becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:42  condition: a.start === b.start becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:42  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:42  boolean: true becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/edits.mjs:43  compare: < becomes <=
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:43  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/edits.mjs:43  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:9  condition: /(^|\/)addons\//.test(rel) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:9  condition: /(^|\/)addons\//.test(rel) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:10  condition: /(^|\/)\.godot\//.test(rel) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:10  condition: /(^|\/)\.godot\//.test(rel) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:11  condition: /\.(import|uid)$/.test(rel) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:11  condition: /\.(import|uid)$/.test(rel) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  condition: rel === 'project.godot' || rel.endsWith('/project.godot') becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  condition: rel === 'project.godot' || rel.endsWith('/project.godot') becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  operand: delete rel === 'project.godot' ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  operand: delete || rel.endsWith('/project.godot'). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:12  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:13  condition: rel.includes('#embedded') becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:13  condition: rel.includes('#embedded') becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:19  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  condition: other.start < edit.start || (other.start === edit.start && other !== edit && other.end <=... becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  condition: other.start < edit.start || (other.start === edit.start && other !== edit && other.end <=... becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  operand: delete other.start < edit.start ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  operand: delete || (other.start === edit.start && other !== edit && other.end <= edit.start). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  compare: !== becomes ===. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  logic: && becomes ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  compare: <= becomes <. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:20  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:21  arithmetic: + becomes -. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:22  arithmetic: + becomes -. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:35  condition: !f.fix?.edits?.length || !tiers.includes(f.fix.tier) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:35  condition: !f.fix?.edits?.length || !tiers.includes(f.fix.tier) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:35  operand: delete !f.fix?.edits?.length ||. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:35  operand: delete || !tiers.includes(f.fix.tier). exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:35  logic: || becomes &&. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:37  condition: reason becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:37  condition: reason becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:38  condition: !byFile.has(f.file) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:38  condition: !byFile.has(f.file) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:45  condition: !script becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:45  condition: !script becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:48  condition: f.fix.fileHash !== script.hash becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:48  condition: f.fix.fileHash !== script.hash becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:48  compare: !== becomes ===. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:49  condition: !validGroup(f.fix.edits, script.src.length) becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:49  condition: !validGroup(f.fix.edits, script.src.length) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:52  arithmetic: - becomes +. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:52  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/plan.mjs:52  arithmetic: - becomes +
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:56  condition: clash becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:56  condition: clash becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:59  condition: !accepted.length becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/plan.mjs:59  condition: !accepted.length becomes false. exit 1

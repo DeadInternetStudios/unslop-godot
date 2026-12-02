@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: node verify/run.check.mjs
+# defect: skills/unslop-godot/scripts/lib/fix/apply.mjs:102 edit: a file that is not plain UTF-8 text is no longer left alone
+# exit: 1
+# digest: 50223fcdcdc3079a
+FAIL  run-forbidden. a planted defect made the check fail at skills/unslop-godot/scripts/lib/fix/apply.mjs:102: edit: a file that is not plain UTF-8 text is no longer left alone (exit 1)
+Model a run of fix, 31 cases on a project of 24 files. 32 states, 31 transitions, deepest path 1.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes 31 cases on one project of 24 files: three that can be fixed (one in a folder that can be made read-only), somebody else's code under addons/, a .uid and an .import file, project.godot, a file that is not UTF-8, a clean file, a note, a scene, a resource, two shaders, a gdextension, a cfg file, and a cfg file in each folder a backup leaves out. Some cases add a file: ones a rule that is only here breaks, leaves in place, cascades from or chains on, one for the review tier, one with a byte order mark and Windows line endings. One case is a folder of four loose files
+  assumes the project is a copy in the temp folder, outside git, so the clean-tree rail is asked about in the unit tests with a real repository, and this model asks about the backup and --allow-dirty rails
+  assumes a check after the write that fails, and a change between the scan and the write, are made by the two hooks the fixer offers for that. A write that fails is made by a folder with no write permission, so this model does not run as a user who may write anywhere
+  assumes the rules that exist only here are added to the rules the tool ships, and the cases that use them run only those rules, so the shipped ones play no part in them
+  assumes the backup is judged where a run uses one: what it holds, that it is the way back, and that restoring it brings back a file deleted since and leaves a file made since
+  assumes one run at a time, with no other program writing to the project
+  assumes play is not asked which fields it pins: the cases are played one by one, and the invariants judge every file each case left
+  assumes play is not checked for refusing what pre forbids
+FAIL  inv:files-that-must-not-be-written-never-change. plain: latin.gd changed, and it is somebody else's, the engine's, not text, or not a script (and 11 more). Steps: play("plain").
+FAIL  inv:no-byte-outside-a-fix-changes. plain: latin.gd is not what it was, and no fix was made there (and 11 more). Steps: play("plain").
+pass  inv:a-fix-gives-the-text-it-promised. 32 states checked, exhaustive
+FAIL  inv:a-refusal-says-why-and-writes-nothing. changed-between-scan-and-write: the run was refused with null, and it must be refused with changed (and 1 more). Steps: play("changed-between-scan-and-write").
+pass  inv:a-run-writes-only-with-a-way-back. 32 states checked, exhaustive
+FAIL  inv:a-fix-that-does-harm-never-reaches-the-disk. plain: the run handed ["a.gd","b.gd","latin.gd","locked/c.gd"] to the disk, and it must hand ["a.gd","b.gd","locked/c.gd"] (and 12 more). Steps: play("plain").
+FAIL  inv:a-file-that-fails-its-check-is-put-back-byte-for-byte. check-after-write-fails-for-all: the run put back ["a.gd","b.gd","latin.gd","locked/c.gd"], and it must put back ["a.gd","b.gd","locked/c.gd"]. Steps: play("check-after-write-fails-for-all").
+FAIL  inv:the-report-lists-the-files-the-run-fixed. plain: the report lists ["a.gd","b.gd","latin.gd","locked/c.gd"], and it must list ["a.gd","b.gd","locked/c.gd"] (and 13 more). Steps: play("plain").
+FAIL  inv:the-report-says-what-it-skipped-and-uncovered. plain: the report says it skipped [], and it must say ["latin.gd|-"] (and 17 more). Steps: play("plain").
+pass  inv:a-run-takes-at-most-the-passes-it-was-given. 32 states checked, exhaustive
+pass  inv:a-dry-run-writes-nothing-and-says-what-it-would-do. 32 states checked, exhaustive
+pass  inv:a-second-run-changes-nothing-more-than-the-passes-left. 32 states checked, exhaustive
+FAIL  inv:a-backup-holds-the-bytes-it-replaced. backup-first: a restore put back ["a.gd","b.gd","latin.gd","locked/c.gd"], and it must put back ["a.gd","b.gd","locked/c.gd"] (and 2 more). Steps: play("backup-first").
+pass  inv:nothing-is-left-behind. 32 states checked, exhaustive
+pass  guard:play. 31 enabled and refused cases agree with the implementation, exhaustive
+pass  post:play. 31 transitions checked, exhaustive
+pass  pinned:play. left out on purpose: the cases are played one by one, and the invariants judge every file each case left
+pass  values:play. tried ["plain","dry-run","no-way-back","backup-first","an-earlier-backup-is-the-way-back","a-backup-that-is-out-of-date-is-no-way-back","a-backup-that-is.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 1 of 1
+pass  live:every-case-is-played. holds from 1 states under strong fairness, exhaustive

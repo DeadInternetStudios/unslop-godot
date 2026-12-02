@@ -7,9 +7,9 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, test } from 'node:test';
-import { CLI, lib } from './helpers.mjs';
+import { CLI, LIB, lib } from './helpers.mjs';
 
 const { SAFE_FLAGS, findGodotBinaries, isolatedEnv, resetEngineHealth, runGodot } = await lib('engine/oracle.mjs');
 
@@ -165,7 +165,8 @@ test('a file that is not an engine is reported, not dropped without a word', { s
 // The tool itself is stopped while the engine runs, the way a person ends it with Ctrl-C or a closed
 // terminal. The engine must go with it, and neither a copy of the project nor an override.cfg may stay.
 // The stand-in hangs in the checking run, after it has written its pid and said whether its folder
-// held an override.cfg (it does: `--strict` puts one into the copy).
+// held an override.cfg (it does: `--strict` puts one into the copy). It ignores the polite signals,
+// as an engine busy in a native call does, so only the kill that cannot be ignored ends it.
 const treeOf = (root) => {
   const out = [];
   const walk = (dir) => {
@@ -202,7 +203,8 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
     for (const d of [project, scratch, marks]) mkdirSync(d);
     writeFileSync(join(project, 'project.godot'), 'config_version=5\n\n[application]\nconfig/name="kill"\nconfig/features=PackedStringArray("4.2")\n');
     writeFileSync(join(project, 'a.gd'), 'extends Node\n');
-    const { bin } = standIn(`case "$*" in
+    const { bin } = standIn(`trap '' TERM INT HUP
+case "$*" in
   *--version*) echo "4.2.2.stable.official.abc123"; exit 0;;
   *--import*) exit 0;;
 esac
@@ -237,6 +239,55 @@ wait`);
   });
 }
 
+// A tool that ends by itself (an uncaught error, a process.exit in a command) while an engine runs
+// is stopped as well, and the same things must be gone afterwards.
+test('a check stopped with an exit while the engine runs leaves no engine and no temporary folder', { skip: !posix }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'unslop-exit-'));
+  dirs.push(root);
+  const scratch = join(root, 'tmp');
+  const marks = join(root, 'marks');
+  for (const d of [scratch, marks]) mkdirSync(d);
+  const { bin } = standIn(`trap '' TERM INT HUP
+sleep 60 &
+echo $! > "${marks}/grandchild.pid"
+echo $$ > "${marks}/engine.pid"
+wait`);
+  const tool = join(root, 'tool.mjs');
+  writeFileSync(tool, `import { existsSync } from 'node:fs';
+import { runGodot } from ${JSON.stringify(pathToFileURL(join(LIB, 'engine', 'oracle.mjs')).href)};
+runGodot(${JSON.stringify(bin)}, ['--path', ${JSON.stringify(root)}], { timeoutMs: 120000 });
+const timer = setInterval(() => {
+  if (existsSync(${JSON.stringify(join(marks, 'grandchild.pid'))}) && existsSync(${JSON.stringify(join(marks, 'engine.pid'))})) { clearInterval(timer); process.exit(0); }
+}, 25);
+`);
+  const run = spawn(process.execPath, [tool], { env: { ...process.env, TMPDIR: scratch }, stdio: 'ignore' });
+  const gone = new Promise((resolve) => run.on('exit', (code, sig) => resolve({ code, sig })));
+  let pids = [];
+  try {
+    const ended = await Promise.race([gone, new Promise((r) => setTimeout(() => r(null), 30_000))]);
+    assert.ok(ended, 'the tool did not end by itself');
+    assert.equal(ended.code, 0);
+    pids = ['engine', 'grandchild'].map((n) => Number(readFileSync(join(marks, `${n}.pid`), 'utf8')));
+    await until('the engine and what it started to be gone', 5000, () => pids.every((p) => !alive(p)));
+  } finally {
+    if (run.exitCode === null && run.signalCode === null) run.kill('SIGKILL');
+    for (const p of pids) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
+  }
+  assert.deepEqual(readdirSync(scratch), [], 'the temporary home of the run is gone');
+});
+
+// One reaper serves every run. A listener added for each run would pile up on `process`, and Node
+// warns about a possible leak at the eleventh.
+test('a check stopped with a signal finds one reaper, however many engine runs came before', { skip: !posix }, async () => {
+  const { bin } = standIn('exit 0');
+  await runGodot(bin, []);
+  const events = ['exit', 'SIGINT', 'SIGTERM', 'SIGHUP'];
+  const counts = () => events.map((e) => process.listenerCount(e));
+  const before = counts();
+  for (let i = 0; i < 12; i++) await runGodot(bin, []);
+  assert.deepEqual(counts(), before);
+});
+
 // The lesson of the "Godot quit unexpectedly" loop, kept in structure: an engine is started by
 // runGodot or by the version lookup next to it, so every start has the safe flags, a home of
 // its own and a crash stop. Nothing else may start a process other than git.
@@ -248,6 +299,7 @@ test('only the engine module starts engines', () => {
     'tools/lib/engine-source.mjs',
     'tests/engine-safety.test.mjs',
     'tests/fix.test.mjs',
+    'tests/verify.test.mjs', // starts node on the models in verify/, which use stand-ins and never an engine
   ]);
   const skip = new Set(['node_modules', '.git', '.godot', '.unslop', '.100x']);
   const offenders = [];

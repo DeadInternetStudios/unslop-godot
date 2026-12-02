@@ -68,6 +68,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A GitHub Action (`action.yml`) runs the scan on a pull request and annotates each error.
 - A weekly workflow looks for a new stable Godot tag, rebuilds the facts and opens a pull request. It merges nothing.
 - The test suite runs about 1,400 tests with no dependency to install.
+- [`verify/`](verify/) holds 22 properties of `fix`: it writes no forbidden path and no byte outside a fix, puts back a file whose check fails, changes nothing the second time and leaves nothing in the temp folder. Four programs check them, and each check has a run that fails on a planted defect. `100x verify run` checks them again, `npm test` runs the programs, and section 5 of [`docs/proofs.md`](docs/proofs.md) has the numbers, the survivors and what they do not show.
 
 ### Evaluation
 

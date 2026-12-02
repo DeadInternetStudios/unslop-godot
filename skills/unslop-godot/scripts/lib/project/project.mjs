@@ -51,7 +51,7 @@ export function toRes(rel) {
  * stops after that many directory entries and sets `.truncated`: a folder of loose files is a
  * guess at what the person meant, and `/tmp` or a home folder must not take minutes to answer.
  */
-function listFiles(root, { includeAddons = true, skipProjects = false, limit = Infinity } = {}) {
+function listFiles(root, { skipProjects = false, limit = Infinity } = {}) {
   const out = [];
   out.ignoredDirs = [];
   out.nestedProjects = [];
@@ -68,7 +68,6 @@ function listFiles(root, { includeAddons = true, skipProjects = false, limit = I
     for (const e of entries) {
       if (e.isDirectory()) {
         if (SKIP_DIRS.has(e.name)) continue;
-        if (!includeAddons && dir === root && e.name === 'addons') continue;
         const sub = join(dir, e.name);
         if (skipProjects && existsSync(join(sub, 'project.godot'))) {
           out.nestedProjects.push(sub);

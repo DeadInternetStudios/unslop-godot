@@ -1,0 +1,29 @@
+# made by 100x verify mutate
+# command: node verify/again.check.mjs
+# defect: skills/unslop-godot/scripts/lib/fix/edits.mjs:8 edit: edits are made from the front, so each one moves the text the next one points at
+# exit: 1
+# digest: 5434a1279de48fba
+FAIL  fix-no-worse. a planted defect made the check fail at skills/unslop-godot/scripts/lib/fix/edits.mjs:8: edit: edits are made from the front, so each one moves the text the next one points at (exit 1)
+Model fix twice, 81 projects (every fixture with a fix, and the demo). 82 states, 81 transitions, deepest path 1.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes 81 projects: the fixtures of tests/fixtures/rules that have a fixed partner, each at the tiers of the partner, and examples/slop-arena at the review tier
+  assumes the folder is a copy in the temp folder with no git and no backup, so the run is made with allowDirty. The rails around git and backups are asked in the model of the run, not here
+  assumes the scan, the rules and the fixes are the real ones, so a fault in a rule shows here as a second run that still changes something
+  assumes one run at a time, and the clock and the network play no part
+  assumes fix is not asked which fields it pins: the projects are fixed one by one, and the invariants judge the whole of what each run left in its folder
+  assumes fix is not tried with every kind of value: the value is a position in the list of projects, so a negative or a fractional one does not exist; the list holds the projects that matter
+  assumes fix is not checked for refusing what pre forbids
+pass  inv:the-first-run-is-not-refused. 82 states checked, exhaustive
+FAIL  inv:the-fix-is-made. A001 bad.gd at review: the fixer put back bad.gd (and 59 more). Steps: fix(0).
+pass  inv:a-second-run-changes-nothing. 82 states checked, exhaustive
+pass  inv:the-folder-is-what-was-reported. 82 states checked, exhaustive
+pass  inv:no-file-parses-worse. 82 states checked, exhaustive
+pass  inv:nothing-is-left-behind. 82 states checked, exhaustive
+pass  guard:fix. 81 enabled and refused cases agree with the implementation, exhaustive
+pass  post:fix. 81 transitions checked, exhaustive
+pass  pinned:fix. left out on purpose: the projects are fixed one by one, and the invariants judge the whole of what each run left in its folder
+pass  values:fix. tried [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,.... Some kinds of value are left out on purpose: the value is a position in the list of projects, so a negative or a fractional one does not exist; the list holds the projects that matter
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 1 of 1
+pass  live:every-project-gets-fixed-twice. holds from 1 states under strong fairness, exhaustive

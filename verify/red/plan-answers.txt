@@ -1,0 +1,42 @@
+# made by 100x verify mutate
+# command: node verify/plan.check.mjs
+# defect: skills/unslop-godot/scripts/lib/fix/plan.mjs:55 edit: the planner throws when an insertion comes after another fix
+# exit: 1
+# digest: 658ad344513ee9df
+FAIL  plan-answers. a planted defect made the check fail at skills/unslop-godot/scripts/lib/fix/plan.mjs:55: edit: the planner throws when an insertion comes after another fix (exit 1)
+Model the plan of fix, every set of up to 3 fixes from a menu of 51. 15379 states, 15378 transitions, deepest path 4.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes the menu has 51 fixes on one script text of 3 characters: every single edit that is valid, edits that are not, groups of two edits, a stale hash, the review tier, an unknown file, an empty fix, no fix, a second file, 8 paths a fix must never write and 6 that only look like them
+  assumes at most 3 fixes are handed to the planner at once. The third is one of the first 31 entries (the edits and groups of one script), because it only matters when it clashes with the first two. A pair is the smallest set where two fixes clash, and a chain of three is the longest one asked about
+  assumes the findings are given. Whether a rule finds the right text, and whether its fix is the right one, is not asked here
+  assumes which of two fixes that clash is kept is not promised: only that one is kept, and that nothing is dropped without a clash
+  assumes one planner call at a time, with no concurrent callers
+  assumes offer is not asked which fields it pins: offer only builds the set of fixes that the invariants then judge, and the plan is the part that is asked about
+  assumes offer is not tried with every kind of value: the value is a position in the menu, so a negative or a fractional one does not exist; the menu holds the values that matter
+  assumes offer is not checked for refusing what pre forbids
+pass  inv:offered-in-order. 15379 states checked, exhaustive
+pass  inv:the-plan-has-what-it-was-asked. 15379 states checked, exhaustive
+pass  inv:the-fixes-of-a-file-are-listed-in-the-order-they-sit-in-it. 15379 states checked, exhaustive
+pass  inv:a-file-is-planned-only-when-a-fix-changes-it. 15379 states checked, exhaustive
+pass  inv:only-what-was-handed-over. 15379 states checked, exhaustive
+pass  inv:never-a-forbidden-path. 15379 states checked, exhaustive
+pass  inv:never-a-file-that-changed. 15379 states checked, exhaustive
+pass  inv:never-a-broken-edit. 15379 states checked, exhaustive
+pass  inv:two-fixes-never-clash. 15379 states checked, exhaustive
+pass  inv:no-byte-outside-a-patch-changes. 15379 states checked, exhaustive
+pass  inv:the-patch-is-found-where-it-was-written. 15379 states checked, exhaustive
+pass  inv:nothing-is-dropped-without-a-clash. 15379 states checked, exhaustive
+pass  inv:the-input-is-left-alone. 15379 states checked, exhaustive
+pass  inv:a-skip-says-why. 15379 states checked, exhaustive
+pass  guard:offer. 5821 enabled and refused cases agree with the implementation, exhaustive
+pass  post:offer. 5821 transitions checked, exhaustive
+pass  pinned:offer. left out on purpose: offer only builds the set of fixes that the invariants then judge, and the plan is the part that is asked about
+pass  values:offer. tried [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]. Some kinds of value are left out on purpose: the value is a position in the menu, so a negative or a fractional one does not exist; the menu holds the values that matter
+FAIL  guard:plan. the model allows plan(["auto"]) but the implementation refused it: cannot place an insertion (and 2086 more). Steps: offer(0), offer(7), plan(["auto"]).
+pass  post:plan. 9557 transitions checked, exhaustive
+pass  pinned:plan. tiers, plan pinned on 2000 of 9557 transitions. Each was asked against up to 8 other values, a sample and not a proof, and the model holds more values of plan than the 8 it was asked with
+pass  values:plan. tried [["auto"],["auto","review"]]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 2 of 2
+FAIL  live:every-offer-ends-in-a-plan. from {"offered":[],"tiers":null,"plan":null} the run can stay away from to forever. It gets stuck at {"offered":[0,1,7],"tiers":null,"plan":null}. Steps: offer(0), offer(1), offer(7).

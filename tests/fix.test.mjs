@@ -121,6 +121,39 @@ test('uncommitted changes in git stop a fix and nothing is written', () => {
   assert.deepEqual(snapshot(root), before);
 });
 
+// Git can put back only what it knows. A script it has never seen, a rename that is staged and a file
+// that was deleted are all changes it cannot undo for the fix, so each of them stops the run.
+test('uncommitted changes in git include scripts git does not know yet, and the refusal names every file', () => {
+  const root = makeProject({ 'a.gd': SLOP, 'b.gd': SLOP, 'c.gd': SLOP, 'd.gd': SLOP }, { git: true });
+  writeFileSync(join(root, 'new.gd'), SLOP);
+  run(root, 'mv', 'b.gd', 'moved.gd');
+  rmSync(join(root, 'c.gd'));
+  const before = snapshot(root);
+  const result = applyFixes(root, {});
+  assert.equal(result.refused?.code, 'dirty');
+  assert.deepEqual([...result.refused.dirtyFiles].sort(), ['c.gd', 'moved.gd', 'new.gd']);
+  assert.deepEqual(snapshot(root), before);
+  const only = makeProject({ 'a.gd': SLOP }, { git: true });
+  writeFileSync(join(only, 'new.gd'), SLOP);
+  assert.equal(applyFixes(only, {}).refused?.code, 'dirty', 'a script git has never seen is enough');
+});
+
+test('a clean git tree is judged for the project folder, and the tool\'s own folder does not count', () => {
+  const root = makeProject({ 'game/project.godot': projectGodot('4.3'), 'game/a.gd': SLOP, 'game/b.gd': SLOP, 'notes.txt': 'one\n' }, { git: true });
+  const game = join(root, 'game');
+  writeFileSync(join(root, 'notes.txt'), 'two\n');
+  mkdirSync(join(game, '.unslop'));
+  writeFileSync(join(game, '.unslop', 'state.json'), '{}\n');
+  const result = applyFixes(game, { scope: new Set(['a.gd']) });
+  assert.equal(result.refused, null, 'a file outside the project folder and the tool\'s own folder are not changes to the project');
+  assert.equal(result.safety.via, 'clean git tree');
+  assert.equal(read(game, 'a.gd'), FIXED);
+  writeFileSync(join(game, 'b.gd'), `${SLOP}# mine\n`);
+  const again = applyFixes(game, {});
+  assert.equal(again.refused?.code, 'dirty');
+  assert.deepEqual(again.refused.dirtyFiles.sort(), ['a.gd', 'b.gd'], 'the names are relative to the project folder, not the repository');
+});
+
 test('outside git a fix needs a backup, and --allow-dirty is the way around it', () => {
   const root = makeProject({ 'a.gd': SLOP });
   const before = snapshot(root);

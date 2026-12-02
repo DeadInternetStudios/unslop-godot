@@ -1,0 +1,147 @@
+$ node --test --test-name-pattern='clean git tree|uncommitted changes in git' tests/fix.test.mjs
+mutate fix-git-rail
+files skills/unslop-godot/scripts/lib/fix/git.mjs (lines 15 to 38)
+planted 101 edits, every one this command can make here.
+killed    74. The check failed on a planted defect.
+survived  27. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     74 of 101 caught of the defects that ran, 73.3%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'rev-parse'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'status'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes '-z'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'R'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'rev-parse'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'status'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes '--porcelain'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes '-z'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'R'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:20  number: 2 becomes 3
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  operand: delete || status[0] === 'C'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes 'rev-parse'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--show-prefix'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes 'status'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--porcelain'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '-z'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--'
+  skills/unslop-godot/scripts/lib/fix/git.mjs:23  condition: prefix && path.startsWith(prefix) becomes true
+  skills/unslop-godot/scripts/lib/fix/git.mjs:23  operand: delete prefix &&
+  skills/unslop-godot/scripts/lib/fix/git.mjs:23  operand: delete && path.startsWith(prefix)
+  skills/unslop-godot/scripts/lib/fix/git.mjs:23  logic: && becomes ||
+  skills/unslop-godot/scripts/lib/fix/git.mjs:32  condition: git(root, ['rev-parse', '--is-inside-work-tree']).trim() !== 'true' becomes false
+  skills/unslop-godot/scripts/lib/fix/git.mjs:32  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/git.mjs:32  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/git.mjs:36  boolean: false becomes true
+  skills/unslop-godot/scripts/lib/fix/git.mjs:36  boolean: false becomes true
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: 'rev-parse' becomes 'R'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:16  word: '--show-prefix' becomes 'R'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: 'status' becomes 'R'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'rev-parse'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes '--show-prefix'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'status'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes '-z'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes '--'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--porcelain' becomes 'R'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '-z' becomes 'R'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'rev-parse'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes '--show-prefix'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'status'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes '--porcelain'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes '-z'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:17  word: '--' becomes 'R'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:19  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:19  compare: < becomes <=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:20  number: 0 becomes 1. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:20  number: 2 becomes 3
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:21  number: 3 becomes 4. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  condition: status[0] === 'R' || status[0] === 'C' becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  condition: status[0] === 'R' || status[0] === 'C' becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  operand: delete status[0] === 'R' ||. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  operand: delete || status[0] === 'C'
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  number: 0 becomes 1. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  compare: === becomes !==. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'R' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  logic: || becomes &&. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  number: 0 becomes 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:22  compare: === becomes !==. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes 'rev-parse'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--show-prefix'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes 'status'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--porcelain'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '-z'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:22  word: 'C' becomes '--'
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:23  condition: prefix && path.startsWith(prefix) becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:23  condition: prefix && path.startsWith(prefix) becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:23  operand: delete prefix &&
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:23  operand: delete && path.startsWith(prefix)
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:23  logic: && becomes ||
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  condition: git(root, ['rev-parse', '--is-inside-work-tree']).trim() !== 'true' becomes true. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:32  condition: git(root, ['rev-parse', '--is-inside-work-tree']).trim() !== 'true' becomes false
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'rev-parse' becomes 'R'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: '--is-inside-work-tree' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  compare: !== becomes ===. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:32  word: 'true' becomes '--'. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:32  boolean: false becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:32  boolean: false becomes true
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes 'rev-parse'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes '--show-prefix'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes 'status'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes '--porcelain'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes '-z'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:33  word: 'normal' becomes '--'. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:34  boolean: true becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:34  compare: > becomes >=. exit 1
+  killed    skills/unslop-godot/scripts/lib/fix/git.mjs:34  number: 0 becomes 1. exit 1
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:36  boolean: false becomes true
+  survived  skills/unslop-godot/scripts/lib/fix/git.mjs:36  boolean: false becomes true
