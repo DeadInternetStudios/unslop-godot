@@ -31,6 +31,9 @@ const DEFAULT_FILTER = new Map([
 
 const FILTER_NAMES = ['Stop', 'Pass', 'Ignore'];
 
+/** Range controls that only show a value: a bar is drawn, not clicked or dragged. */
+const DISPLAY_ONLY = new Set(['ProgressBar', 'TextureProgressBar']);
+
 /** Controls a player can click, type into or drag. */
 const INTERACTIVE = ['BaseButton', 'LineEdit', 'TextEdit', 'Range', 'Tree', 'ItemList', 'TabBar', 'TabContainer', 'ScrollContainer', 'GraphEdit', 'ColorPicker', 'MenuBar', 'SpinBox', 'VideoStreamPlayer'];
 
@@ -113,7 +116,7 @@ defineRule({
       if (inside.some((d) => interactive(ctx, d))) continue; // a menu: what is inside takes clicks, and the backdrop is meant to
       const invisible = decl.type === 'ColorRect' ? alpha[0] === 0 || alpha[1] === 0 || alpha[2] === 0 : alpha[1] === 0 || alpha[2] === 0;
       const named = TRANSITION_NAME.test(name);
-      const hud = filter === 0 && decl.type === 'Control' && HUD_NAME.test(name) && inside.length > 0 && !decl.props.has('script');
+      const hud = filter === 0 && decl.type === 'Control' && HUD_NAME.test(name) && inside.length > 0; // a script that never touches the filter (checked above) does not change what the node does to a click
       if (!invisible && !named && !hud) continue;
 
       const under = controlsUnder(ctx, decl);
@@ -172,13 +175,13 @@ function below(parsed, decl) {
 function interactive(ctx, decl) {
   if (decl.instance || decl.instancePlaceholder) return true;
   if (!decl.type || !ctx.facts.hasClass(decl.type)) return true;
-  if (decl.type === 'ProgressBar') return false;
+  if (DISPLAY_ONLY.has(decl.type)) return false;
   return INTERACTIVE.some((c) => decl.type === c || ctx.facts.isSubclassOf(decl.type, c));
 }
 
 /** A control a player can click: by its class, or because its script reads clicks on it. */
 function clickable(ctx, node) {
-  if (!node.type || node.unknown || !ctx.facts.hasClass(node.type)) return false;
+  if (!node.type || node.unknown || !ctx.facts.hasClass(node.type) || DISPLAY_ONLY.has(node.type)) return false;
   if (INTERACTIVE.some((c) => node.type === c || ctx.facts.isSubclassOf(node.type, c))) return true;
   if (!node.scriptRes) return false;
   return !!ctx.project.scripts.get(node.scriptRes)?.ast.tokens.some((t) => t.t === 'ident' && t.v === '_gui_input');
