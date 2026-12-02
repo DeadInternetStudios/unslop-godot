@@ -176,7 +176,9 @@ The four programs need only Node. Each calls the tool's own functions on a small
 | Uncommitted changes stop a run | 1 | `tests/fix.test.mjs`, on real git repositories | sampled |
 | The scan is silent on correct code | 1 | `tests/rules.test.mjs`, on the control corpus | sampled |
 
-"Exhaustive" means the program visited every reachable state of its model. For the others I chose the cases, so the ledger says sampled whatever the program prints. The walk through the demo (`tests/demo.test.mjs`: scan, fix, hand edits, second run, report) guards the main flow. It passes 11 of 13 tests, and the other 2 need an engine. With a `fix` that stops after one pass, 5 of the 11 fail.
+"Exhaustive" means the program visited every reachable state of its model. For the others I chose the cases, so the ledger says sampled whatever the program prints.
+
+The walk through the demo (`tests/demo.test.mjs`: scan, fix, hand edits, second run, report) guards the main flow. It passes 11 of 13 tests, and the other 2 need an engine. With an engine, all 13 pass on each of five engines. So do all 84 engine tests ([`docs/phase0.md`](phase0.md) section 6b), run on commit `556c522`. With a `fix` that stops after one pass, 5 of the 11 fail.
 
 ### How hard each check is to fool
 
@@ -191,7 +193,7 @@ A passing check says little until a broken program fails it. `100x verify mutate
 | `oracle.mjs`, five stretches: the safe flags, the reaper, `runGodot` and the copy | 289 | 241 | 83.4% | the engine model, the kill tests |
 | The scan: 100 of 29,480 possible defects, drawn with seed 1 | 100 | 40 | 40% | the control corpus |
 
-One defect in `apply.mjs` and 13 in `oracle.mjs` were caught only because the check ran out of time. The machine was busy (load average 20 to 130), so a quiet one would show fewer. The reports are in `verify/mutation/`.
+One defect in `apply.mjs` and 13 in `oracle.mjs` were caught only because the check ran out of time. Without them `apply.mjs` scores 94.6% and `oracle.mjs` 78.9%. The machine was busy (load average 20 to 130), so a quiet one would show fewer timeouts. The reports are in `verify/mutation/`.
 
 I read every one of the 113 survivors in the first five rows.
 
