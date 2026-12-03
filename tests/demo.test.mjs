@@ -111,11 +111,21 @@ test('the README quotes the head and the foot of the scan as the tool prints the
 test('a fix at the safe tier says how many fixes wait for --tier review and which command previews them; a fix at both tiers does not', async () => {
   const dir = copyDemo();
   const found = await scan(dir);
-  const mechanical = (tier) => found.filter((f) => f.fix?.tier === tier && f.fix.edits?.length).length;
+  const mechanical = (kind) => found.filter((f) => f.fix?.kind === kind).length;
   assert.ok(mechanical('auto') > 0 && mechanical('review') > 0, 'the demo has both kinds of fix');
   const safe = await runCli(['fix', dir, '--dry-run', '--no-color']);
-  assert.equal(safe.out.split('\n')[0], `Safe fixes only (${mechanical('auto')}). ${mechanical('review')} more change what the code does, so they wait for --tier review. To preview them: ${invocation()} fix --dry-run --tier review ${dir}`);
+  assert.equal(safe.out.split('\n')[0], `Safe fixes only (${mechanical('auto')}). At least ${mechanical('review')} more change what the code does, so they wait for --tier review. To preview them: ${invocation()} fix --dry-run --tier review ${dir}`);
   assert.doesNotMatch((await runCli(['fix', dir, '--dry-run', '--tier', 'review', '--no-color'])).out, /Safe fixes only|wait for --tier review/);
+});
+
+test('a note (an advisory) is listed with no patch, so no fix count and no hand edit in the list counts it as a repair', async () => {
+  const found = await scan(copyDemo());
+  const notes = found.filter((f) => f.severity === 'advisory');
+  assert.ok(notes.length >= 2);
+  for (const note of notes) assert.equal(note.fix.kind, 'manual', `${note.rule} in ${note.path} is a note, not a patch`);
+  const advisories = planted.filter((p) => notes.some((n) => n.rule === p.rule && n.path === p.file && n.line === p.line));
+  assert.equal(advisories.length, notes.length);
+  for (const p of advisories) assert.equal(p.then, 'left', `${p.rule} in ${p.file}: the tool leaves a note alone`);
 });
 
 test('fix --tier review repairs what the list says and leaves the rest', async () => {

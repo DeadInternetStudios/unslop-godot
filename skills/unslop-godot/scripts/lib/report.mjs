@@ -6,6 +6,8 @@
 // Written so that a model that has never seen the project can hand it to its user as it is:
 // fixes first, one sentence each, and always the line that says how much of this was verified.
 
+import { CONFIDENCE_WORD } from './cli/format.mjs';
+import { fixKind } from './fix/plan.mjs';
 import { toRes } from './project/project.mjs';
 import { compareWithBaseline, fingerprint } from './state.mjs';
 import { documentJson, findingJson, verificationLevel } from './schema.mjs';
@@ -14,11 +16,15 @@ import { placesOf, unexplained } from './unreadable.mjs';
 const LIMIT = 8;
 const RANK = { error: 0, warning: 1, advisory: 2 };
 
-/** What each verification level means in the words of someone who has never heard of it. */
-const LEVEL_MEANS = {
-  'engine-verified': 'a real Godot loaded the files as they are now and printed no error',
-  'statically-verified': 'the tool read the code, and no Godot load of the files as they are now came back clean',
-};
+/**
+ * What each verification level means in the words of someone who has never heard of it. `ran` is whether an engine check
+ * exists at all: "no Godot ran it" is true only when none did.
+ */
+const levelMeans = (level, ran) => (level === 'engine-verified'
+  ? 'a real Godot loaded the files as they are now and printed no error'
+  : ran
+    ? 'the tool read the code; a Godot check ran, but it is not a clean load of the files as they are now'
+    : 'the tool read the code; no Godot ran it');
 
 const strip = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
 
@@ -32,11 +38,13 @@ const firstSentence = (text) => strip(String(text ?? '').replace(/\s+/g, ' ').tr
  */
 export function lineOf(item, { fixed = false, severity = false } = {}) {
   const note = fixed && item.tier !== 'auto' ? '' : firstSentence(item.note);
-  return `${severity && item.severity ? `${item.severity} ` : ''}${item.file}${item.line ? `:${item.line}` : ''}: ${strip(item.message)}${note ? ` → ${note}` : ''}. [${item.id ?? item.rule ?? 'engine'}]`;
+  const word = CONFIDENCE_WORD[item.confidence];
+  return `${severity && item.severity ? `${item.severity} ` : ''}${item.file}${item.line ? `:${item.line}` : ''}: ${strip(item.message)}${word ? ` (${word})` : ''}${note ? ` → ${note}` : ''}. [${item.id ?? item.rule ?? 'engine'}]`;
 }
 
 function fromFinding(f) {
-  return { id: f.id, file: f.file, line: f.line, message: f.message, note: f.fix?.note ?? null, severity: f.severity, tier: f.fix?.tier ?? null, safe: f.fix?.tier === 'auto' && !!f.fix.edits?.length };
+  const kind = fixKind(f);
+  return { id: f.id, file: f.file, line: f.line, message: f.message, note: f.fix?.note ?? null, severity: f.severity, confidence: f.confidence, tier: f.fix?.tier ?? null, kind, safe: kind === 'auto' };
 }
 
 /** The engine's last check, and whether it still describes the files as they are. */
@@ -106,9 +114,11 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
   const introduced = new Set((diff?.introduced ?? []).map((b) => b.key));
   const now_ = scan.findings.map((f) => ({ finding: f, item: fromFinding(f) }));
   const open = now_.filter(({ finding }) => finding.severity !== 'advisory').map(({ item }) => item);
-  // A fix the tool can make on its own is not work for a person: it waits for `fix`, and the report says so apart from what needs a decision.
-  const safeFixes = open.filter((item) => item.safe);
-  const needsYou = open.filter((item) => !item.safe);
+  // A fix the tool can make is not work for a person: it waits for `fix` (the safe ones) or for `fix --tier review` (the ones that
+  // change what the code does), and the report says so apart from what needs a person's own hands.
+  const safeFixes = open.filter((item) => item.kind === 'auto');
+  const reviewFixes = open.filter((item) => item.kind === 'review');
+  const needsYou = open.filter((item) => item.kind !== 'auto' && item.kind !== 'review');
   const advisories = now_.filter(({ finding }) => finding.severity === 'advisory').map(({ item }) => item);
   const newCount = baseline && !baseline.omitted ? now_.filter(({ finding }) => introduced.has(`${finding.id}|${finding.file}|${finding.evidence ?? ''}`)).length : null;
 
@@ -116,8 +126,7 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
   const engineErrors = check.ran && check.fresh ? (live.check.found ?? []).filter((f) => f.level === 'error' && !f.explainedBy?.length) : [];
   for (const e of engineErrors) needsYou.push({ id: e.rule ?? 'engine', file: e.file, line: e.line, message: e.message, note: null, severity: 'error', tier: null, engine: true });
   // Errors first, then warnings. The sort keeps the order of the scan (by file) inside each.
-  safeFixes.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
-  needsYou.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
+  for (const list of [safeFixes, reviewFixes, needsYou]) list.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 
   const level = verificationLevel(check.ran ? { ...check, errors: check.errors } : null, { fresh: !!check.fresh });
   const target = project.facts.target.label;
@@ -135,11 +144,12 @@ export function buildReport({ project, scan, rules, session, tool = '0.0.0' }) {
     startedAt: live?.startedAt ?? null,
     fixed,
     safeFixes,
+    reviewFixes,
     needsYou,
     advisories,
     newSinceFirstScan: newCount,
     unreadable: unexplained(scan).length,
-    verification: { level, clauses },
+    verification: { level, clauses, means: levelMeans(level, check.ran) },
     first: baseline ? { at: baseline.at, findings: baseline.findings.length + (baseline.omitted ?? 0) } : null,
   };
 }
@@ -159,14 +169,17 @@ export function renderMarkdown(doc, { limit = LIMIT, command = 'unslop-godot', c
   // A safe fix is not work for a person: it waits for `fix`. It has its own list, so "Needs you" is only what a person has to decide.
   const safe = doc.safeFixes.length;
   section('Safe fixes not made yet', doc.safeFixes, { severity: true }, `\`${cmd('fix')}\` makes ${safe === 1 ? 'it' : 'them'} on its own.`);
-  section('Needs you', doc.needsYou, { severity: true });
+  // The ones that change what the code does are the tool's to make too, once someone has read them: not work for the person, and not safe to do unasked.
+  const asked = doc.reviewFixes.length;
+  section('The tool can make these if you ask', doc.reviewFixes, { severity: true }, `${asked === 1 ? 'It changes' : 'They change'} what the code does, so read the diff first: \`${cmd('fix --dry-run --tier review')}\`. The same command without --dry-run makes ${asked === 1 ? 'it' : 'them'}.`);
+  section('Needs you', doc.needsYou, { severity: true }, 'No patch exists for these: the line says how to make the change by hand.');
   section('Advisories', doc.advisories);
-  if (!doc.fixed.length && !safe && !doc.needsYou.length && !doc.advisories.length) {
+  if (!doc.fixed.length && !safe && !asked && !doc.needsYou.length && !doc.advisories.length) {
     out.push(doc.unreadable ? 'Nothing found in what the scan could read.' : 'Nothing found that this tool looks for.', '');
   }
   if (doc.newSinceFirstScan) out.push(`${doc.newSinceFirstScan} of these ${doc.newSinceFirstScan === 1 ? 'was' : 'were'} not in the first scan: ${doc.newSinceFirstScan === 1 ? 'it came' : 'they came'} with later edits.`, '');
-  const { level, clauses } = doc.verification;
-  out.push(`**How this was checked:** ${level}: ${LEVEL_MEANS[level] ?? level}. ${clauses.map((c, i) => (i ? c : c[0].toUpperCase() + c.slice(1))).join('; ')}.`);
+  const { level, clauses, means } = doc.verification;
+  out.push(`**How this was checked:** ${level}: ${means ?? level}. ${clauses.map((c, i) => (i ? c : c[0].toUpperCase() + c.slice(1))).join('; ')}.`);
   return `${out.join('\n')}\n`;
 }
 
@@ -177,6 +190,7 @@ export function reportJson(doc, { project, scan, markdown, timingMs }) {
     report: {
       fixed: doc.fixed,
       safe_fixes: doc.safeFixes,
+      review_fixes: doc.reviewFixes,
       needs_you: doc.needsYou,
       advisories: doc.advisories,
       new_since_first_scan: doc.newSinceFirstScan,

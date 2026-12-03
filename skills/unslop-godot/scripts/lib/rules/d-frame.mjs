@@ -152,6 +152,9 @@ function keepsInBounds(value) {
   return value.type === 'Call' && CLAMPS.has(calleeOf(value).name);
 }
 
+/** The Godot 3 bodies a script can still extend, and the classes Godot 4 renamed them to. */
+const GODOT3_BODIES = { KinematicBody2D: 'CharacterBody2D', KinematicBody: 'CharacterBody3D', RigidBody: 'RigidBody3D' };
+
 const TRANSLATION = ['position', 'global_position', 'transform', 'global_transform'];
 const POSE = [...TRANSLATION, 'rotation', 'global_rotation', 'rotation_degrees', 'global_rotation_degrees'];
 const MOVE_BODY = new Set(['move_and_slide', 'move_and_collide']);
@@ -165,11 +168,15 @@ defineRule({
   tier: 'review',
   summary: '`move_and_slide()` in _process, `position += …` on a CharacterBody, or a RigidBody\'s position set by hand: the physics engine is bypassed or fights the script.',
   why: 'Physics bodies are meant to move in `_physics_process`: the engine steps them at a fixed rate and `move_and_slide()` uses that step. Writing `position` on a CharacterBody skips collision entirely, so it walks through walls; a RigidBody\'s position is owned by the solver and is overwritten on the next step.',
+  // `position.x += 2` on a body is one mistake with one repair (move it through velocity); D001's "scale it by delta" would keep the wrong write.
+  supersedes: ['D001'],
   check(ctx, rule) {
-    const character = isKind(ctx, 'CharacterBody2D', 'CharacterBody3D');
-    const rigid = isKind(ctx, 'RigidBody2D', 'RigidBody3D');
+    // A Godot 3 base is not a class yet (V001 renames it), but the mistake is the same, and it must not wait for the rename to be found.
+    const renamed3 = GODOT3_BODIES[ctx.model.extendsDecl?.value] ?? null;
+    const character = isKind(ctx, 'CharacterBody2D', 'CharacterBody3D') || /^CharacterBody/.test(renamed3 ?? '');
+    const rigid = isKind(ctx, 'RigidBody2D', 'RigidBody3D') || /^RigidBody/.test(renamed3 ?? '');
     if (!character && !rigid) return;
-    const base = nativeBase(ctx);
+    const base = nativeBase(ctx) ?? renamed3;
     const renamed = new Set();
     // a rigid body that the script freezes is moved by the script on purpose (dragging, platforms)
     const frozenByScript = ctx.ast.tokens.some((t) => t.t === 'ident' && (t.v === 'freeze' || t.v === 'freeze_mode'));

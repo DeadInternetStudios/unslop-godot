@@ -132,8 +132,9 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 | Field | Type | Meaning |
 |---|---|---|
 | `tier` | string | `auto` (mechanical, keeps behavior), `review` (changes behavior, needs a look), `manual` (steps for a person) or `none`. |
+| `kind` | string or null | What `fix` does with it, in one word. `auto`: `fix` makes the change on its own, and it is safe. `review`: `fix --tier review` makes it, and a person reads the diff first. `manual`: no patch exists, a person makes the change and `recipe` says how. `null`: the finding carries no fix. An advisory is a note, so it is `manual` at most. `tier` says how careful the change is; `kind` says whether the tool has a patch for this finding. |
 | `recipe` | string or null | The change in words. |
-| `auto` | boolean | `true` when `fix` would apply it by itself: the tier is `auto` and there are edits. |
+| `auto` | boolean | `true` when `fix` would apply it by itself: `kind` is `auto`. |
 | `edits` | array or null | The change as edits. `null` when the repair is not mechanical. |
 
 ### An edit
@@ -326,7 +327,8 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 |---|---|---|
 | `fixed` | array | What `fix` changed in this session. |
 | `safe_fixes` | array | Findings whose fix the tool makes on its own and has not made yet, errors first. `fix` makes them. |
-| `needs_you` | array | What a person has to decide, one entry per finding, errors first. |
+| `review_fixes` | array | Findings whose fix the tool makes when asked for `fix --tier review`, after a person has read the diff, and has not made yet, errors first. They are not work for a person, and not safe to make unasked. |
+| `needs_you` | array | What a person has to decide: no patch exists. One entry per finding, errors first. |
 | `advisories` | array | Advisories: notes with no fix line. |
 | `new_since_first_scan` | number or null | How many findings appeared since the first scan of the session. |
 | `how_checked` | array | What ran: the scan and its facts, the engine check, the probe. |
@@ -334,7 +336,7 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 
 ### report entry
 
-An entry of `safe_fixes`, `needs_you` or `advisories`.
+An entry of `safe_fixes`, `review_fixes`, `needs_you` or `advisories`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -344,8 +346,10 @@ An entry of `safe_fixes`, `needs_you` or `advisories`.
 | `message` | string | What is wrong. |
 | `note` | string | What to do. |
 | `severity` | string | As in a finding. |
-| `tier` | string | As in the fix of a finding. |
-| `safe` | boolean | The fix is tier `auto` and has an edit, so `fix` makes it without being asked for more. |
+| `confidence` | string | As in a finding. |
+| `tier` | string or null | As in the fix of a finding. |
+| `kind` | string or null | As in the fix of a finding. |
+| `safe` | boolean | `kind` is `auto`: `fix` makes it without being asked for more. |
 
 ## fix
 

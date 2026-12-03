@@ -156,7 +156,7 @@ test('what is gone from the first scan is fixed, whoever fixed it', async () => 
   assert.ok(r.out.includes(` fix ${root}\` makes it on its own.`), 'and the command to make it names the folder the report was about');
   assert.ok(!r.out.includes('Needs you'), 'nothing is left for a person to decide');
   assert.ok(!r.out.includes('Worth knowing'));
-  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified: the tool read the code, and no Godot load of the files as they are now came back clean\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
+  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified: the tool read the code; no Godot ran it\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
 });
 
 test('a fixed line reads as a result, not as an instruction, unless the tool made the change', async () => {
@@ -175,7 +175,7 @@ test('the tool\'s own fixes are on the record, and the report says so', async ()
   assert.deepEqual(state(root).session.fixes.map((f) => f.id).sort(), ['T001', 'V001']);
   const r2 = await runCli(['report', root]);
   assert.match(r2.out, /\*\*Fixed \(2\)\*\*\n- a\.gd:1: .*→ .*\. \[V001\]\n- a\.gd:3: .*→ .*\. \[T001\]/);
-  assert.match(r2.out, /\*\*Needs you \(1\)\*\*\n- error a\.gd:6: .*\[R002\]/);
+  assert.match(r2.out, /\*\*Needs you \(1\)\*\*\nNo patch exists for these: the line says how to make the change by hand\.\n- error a\.gd:6: .*\[R002\]/);
   assert.match(r2.out, /- a\.gd:3: .* → Write `=` instead of `:=`\. \[T001\]/, 'the note is cut at its first sentence');
   assert.ok(!r2.out.includes('were not in the first scan'), 'nothing new came in');
 });
@@ -439,13 +439,14 @@ test('recording a scan twice from code is the same as from the command', async (
 
 test('the report puts the fixes the tool makes apart from what a person decides, and errors before warnings, with the severity on every line', async () => {
   const root = project({
-    'a.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n',
+    'a.gd': 'extends CharacterBody2D\n\nfunc _physics_process(delta):\n\tvelocity.y += 9.8 * delta\n',
     'b.gd': 'extends Node\n\nfunc _ready():\n\treturn Input.is_action_pressed("fire")\n',
     'c.gd': 'extends KinematicBody2D\n',
+    'd.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n',
   });
   const r = await runCli(['report', root]);
   const heads = [...r.out.matchAll(/^\*\*(.*)\*\*/gm)].map((m) => m[1].replace(/:\*\*.*/, ':'));
-  assert.deepEqual(heads, ['Safe fixes not made yet (1)', 'Needs you (2)', 'How this was checked:']);
+  assert.deepEqual(heads, ['Safe fixes not made yet (1)', 'The tool can make these if you ask (1)', 'Needs you (2)', 'How this was checked:']);
   const needs = r.out.slice(r.out.indexOf('**Needs you'), r.out.indexOf('**How this'));
   const lines = needs.split('\n').filter((l) => l.startsWith('- '));
   assert.match(lines[0], /^- error b\.gd:4: /, 'the error that makes the game fail comes first, though its file is second');
@@ -453,11 +454,26 @@ test('the report puts the fixes the tool makes apart from what a person decides,
   assert.match(r.out, /^- error c\.gd:1: /m, 'a safe fix has its severity too');
 });
 
+test('a fix that changes what the code does is in a list of its own: the tool can make it, and a person does not have to', async () => {
+  const root = project({ 'd.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
+  const text = (await runCli(['report', root])).out;
+  const section = text.slice(text.indexOf('**The tool can make these if you ask'), text.indexOf('**How this'));
+  assert.match(section, /^\*\*The tool can make these if you ask \(1\)\*\*\nIt changes what the code does, so read the diff first: `.* fix --dry-run --tier review .*`\. The same command without --dry-run makes it\.\n- warning d\.gd:4: .*\[D001\]\n/);
+  assert.doesNotMatch(text, /Needs you/, 'a fix the tool can make is not work for a person');
+  const { report } = JSON.parse((await runCli(['report', root, '--json', '--keep'])).out);
+  assert.equal(report.review_fixes.length, 1);
+  assert.equal(report.review_fixes[0].kind, 'review');
+  assert.deepEqual(report.needs_you, []);
+  assert.deepEqual(report.safe_fixes, []);
+});
+
 test('a report says in words what its verification level means', async () => {
   const root = project({ 'a.gd': 'extends Node\n' });
   const text = (await runCli(['report', root])).out;
-  assert.match(text, /\*\*How this was checked:\*\* statically-verified: the tool read the code, and no Godot load of the files as they are now came back clean\./);
+  assert.match(text, /\*\*How this was checked:\*\* statically-verified: the tool read the code; no Godot ran it\./);
   assert.doesNotMatch(text, /left to fix/, 'a report of a project nobody fixed never says that something is left');
+  const doc = JSON.parse((await runCli(['report', root, '--json', '--keep'])).out);
+  assert.match(doc.report.markdown, /statically-verified: the tool read the code; no Godot ran it\./, 'the JSON carries the same text');
 });
 
 test('a report that closes the session says so on standard error; --keep, --json and a report with no session say nothing', async () => {

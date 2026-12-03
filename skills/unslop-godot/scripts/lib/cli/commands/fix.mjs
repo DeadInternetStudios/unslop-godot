@@ -3,7 +3,7 @@
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { applyFixes } from '../../fix/apply.mjs';
-import { planFixes } from '../../fix/plan.mjs';
+import { fixKind, planFixes } from '../../fix/plan.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
@@ -26,18 +26,41 @@ function uncoveredLine(errors, dryRun) {
 }
 
 /**
- * What a run at the safe tier leaves out, as one sentence, or null. The scan also lists fixes that change what the code
- * does, and `fix` does not make those unless asked, so the person is told how many there are and how to read them first.
+ * What the run is about to do, as one sentence, or null: the safe fixes and the ones that change what the code does, counted
+ * the way the scan counts them. A fix can make more visible (a renamed base class lets the rules read its methods), so the
+ * number of review fixes is a floor, and the end of the run says when it found more.
  */
 function tierLine(result, tiers, scope, ctx) {
-  if (tiers.includes('review')) return null;
-  const mechanical = (tier) => result.findingsBefore.filter((f) => f.fix?.tier === tier && f.fix.edits?.length && (!scope || scope.has(f.file))).length;
-  const safe = mechanical('auto');
-  const review = mechanical('review');
+  const count = (kind) => result.findingsBefore.filter((f) => fixKind(f) === kind && (!scope || scope.has(f.file))).length;
+  const safe = count('auto');
+  const review = count('review');
   if (!review) return null;
   const many = review !== 1;
-  const more = `${review} ${safe ? 'more ' : ''}${many ? 'change' : 'changes'} what the code does, so ${many ? 'they wait' : 'it waits'} for --tier review. To preview ${many ? 'them' : 'it'}: ${ctx.cmd('fix --dry-run --tier review')}`;
+  if (tiers.includes('review')) {
+    return `Review tier: ${safe ? `${pluralize(safe, 'safe fix', 'safe fixes')} and ` : ''}at least ${review} that change${many ? '' : 's'} what the code does. Read each diff before you keep it.`;
+  }
+  const more = `At least ${review} ${safe ? 'more ' : ''}${many ? 'change' : 'changes'} what the code does, so ${many ? 'they wait' : 'it waits'} for --tier review. To preview ${many ? 'them' : 'it'}: ${ctx.cmd('fix --dry-run --tier review')}`;
   return safe ? `Safe fixes only (${safe}). ${more}` : `No safe fixes. ${more}`;
+}
+
+/** The fixes that the first scan did not list: an earlier fix made them visible, so the person is told they are there. */
+function addedLine(result, scope, dryRun) {
+  const was = new Map();
+  for (const f of result.findingsBefore) {
+    if (scope && !scope.has(f.file)) continue;
+    const key = `${f.id}|${f.file}`;
+    was.set(key, (was.get(key) ?? 0) + 1);
+  }
+  const added = result.applied.filter((a) => {
+    const key = `${a.id}|${a.file}`;
+    const left = was.get(key) ?? 0;
+    if (left > 0) { was.set(key, left - 1); return false; }
+    return true;
+  });
+  if (!added.length) return null;
+  const named = added.slice(0, 3).map((a) => `${a.id} at ${a.file}:${a.line}`).join(', ');
+  const more = added.length > 3 ? ` and ${added.length - 3} more` : '';
+  return `${added.length === 1 ? '1 of these fixes was' : `${added.length} of these fixes were`} not in the scan: an earlier fix made ${added.length === 1 ? 'it' : 'them'} visible (${named}${more}).`;
 }
 
 const skipText = (s) => `${s.id ? `${s.id} at ` : ''}${s.file}${s.line ? `:${s.line}` : ''}: ${s.reason}`;
@@ -130,15 +153,24 @@ export async function fix(argv) {
   if (result.files.length) out(renderChanges(entriesFromResult(result), { colorize }));
 
   const n = result.applied.length;
-  if (result.dryRun) {
+  if (!result.files.length) {
+    // Every file with fixes was put back: nothing changed, so there is nothing to count and nothing to undo.
+    out(result.dryRun ? 'Dry run: nothing would change. Nothing was written.' : 'Nothing was changed.');
+  } else if (result.dryRun) {
     out(`Dry run: ${pluralize(n, 'fix', 'fixes')} in ${pluralize(result.files.length, 'file')} would change. Nothing was written.`);
   } else {
     out(`Fixed ${pluralize(n, 'finding')} in ${pluralize(result.files.length, 'file')}.`);
     out(undoLine(result.safety, ctx, result.files.map((f) => f.rel), project.root));
   }
+  const added = addedLine(result, scope, result.dryRun);
+  if (added) out(added);
   const hidden = result.uncovered.filter((f) => f.severity === 'error');
   if (hidden.length) out(uncoveredLine(hidden, result.dryRun));
-  for (const r of result.reverted) out(`Put back ${r.file}: ${r.reason}.`);
+  for (const r of result.reverted) out(result.dryRun ? `Would put back ${r.file}: ${r.reason}. None of its fixes are counted above.` : `Put back ${r.file}: ${r.reason}.`);
+  if (result.reverted.length) {
+    const files = [...new Set(result.reverted.map((r) => r.file))];
+    out(`${files.length === 1 ? 'That file keeps' : 'Those files keep'} all of ${files.length === 1 ? 'its' : 'their'} findings: ${ctx.cmd(`scan --files ${typedPath(files.join(','))}`)} lists ${files.length === 1 ? 'them' : 'them'}, and the fix line under each says how to make the change by hand.`);
+  }
   for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
   const left = result.findingsAfter.filter((f) => f.severity === 'error').length;
   if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.` : `No errors left in the scan. ${ctx.cmd('check')} has a real Godot load the project, which finds more.`);

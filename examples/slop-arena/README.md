@@ -22,13 +22,16 @@ A scan this long opens with the totals and a line for each kind of fix, before t
 Checking against Godot 4.2 (from project.godot).
 
 64 findings (39 errors, 21 warnings, 4 advisories) in 16 scripts, 21 scenes and 1 shader.
-  18  fix [auto]    safe to apply on their own
-  28  fix [review]  change what the code does, so read each one first
-  14  fix [manual]  yours to decide: the fix line has the steps
+  18  fix [auto]    `fix` makes these on its own, and each is safe
+  16  fix [review]  `fix --tier review` makes these. They change what the code does: read each diff
+  26  fix [manual]  no patch: you make the change, and the fix line says how
    4  advisories    notes with no fix, listed last
-  10  (likely)      a lead to read, not a verdict
+Of these, 10 are (likely): a lead to read, not a verdict.
+Start with the errors: they break the game, and some stop a script from loading at all. Warnings and advisories can wait.
 To see the safe fixes as a diff before they are made: node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena
 ```
+
+The four rows add up to the 64: each finding is in one of them.
 
 Each finding has its line, the fix and why it breaks. This is one of the 64, as it prints:
 
@@ -45,8 +48,8 @@ The sheet ends with the totals for the whole project and says what to do next:
 ```
 unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 448 ms
 18 fixes [auto] are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena previews the change.
-28 more [review] need a look first. The fix line under each says what to change.
-14 [manual] need you to decide. The fix line has the steps.
+16 more [review] are made by fix --tier review, and change what the code does. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run --tier review examples/slop-arena shows them first.
+26 [manual] have no patch: the fix line says how to make the change yourself.
 ```
 
 Add `--short` for one line per finding. The scan finds every item in `expected.json`, on the line it gives, and nothing else. [`tests/demo.test.mjs`](../../tests/demo.test.mjs) checks that on every run of the test suite.
@@ -106,12 +109,12 @@ node skills/unslop-godot/scripts/unslop.mjs fix /tmp/slop-arena --tier review --
 By default `fix` makes only the 18 fixes that are safe on their own. `--tier review` adds the ones that need a look, and prints the diff of each. The run ends with this summary of what it changed:
 
 ```
-Fixed 37 findings in 17 files.
+Fixed 35 findings in 15 files.
 Undo: `node skills/unslop-godot/scripts/unslop.mjs restore 2026-12-02T00-54-54-251Z /tmp/slop-arena`.
 15 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs scan /tmp/slop-arena to see them.
 ```
 
-That is 37 findings and the list has 36 to fix. Nobody planted the extra one: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.
+That is 35 findings and the list has 34 to fix. Nobody planted the extra one: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.
 
 ### What is left for you
 
@@ -155,11 +158,13 @@ unslop-godot check · Godot 4.2.2 · no errors · 13550 ms
 
 ### What the tool leaves alone
 
-The scan still reports 13 findings in the copy: 11 warnings and 2 advisories. Each is a decision about how the game should feel or how to build its parts, and a tool that guessed would change the game.
+The scan still reports 15 findings in the copy: 11 warnings and 4 advisories. Each is a decision about how the game should feel or how to build its parts, or a note that the tool never acts on, and a tool that guessed would change the game.
 
 | Rule | Where | Why it is yours |
 | --- | --- | --- |
 | Y002 | `scenes/crate.tscn:18` | Which of the picture and the shape is the right size is a decision about the art. |
+| U001 | `scenes/hud.tscn:6` | An advisory is a note, and the tool changes nothing for a note. The edit is one line: Mouse > Filter set to Ignore. |
+| V008 | `scenes/spider.tscn:12` | An advisory is a note, and the tool changes nothing for a note. Godot 4 loads the scene as it is; the type is yours to change in the Scene dock. |
 | G016 | `scripts/audio_manager.gd:14` | Several players, or a pool of them, is a design change. |
 | D006 | `scripts/coin.gd:13` | Which gravity the hop should have is a decision about how it feels. |
 | G021 | `scripts/coin.gd:20` | Letting the sound finish before freeing the coin changes how the coin ends. |

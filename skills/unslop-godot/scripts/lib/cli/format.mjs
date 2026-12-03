@@ -8,6 +8,7 @@
 // A sheet longer than a screen opens with what is in it: how many findings, what each fix label
 // means and how many of each there are, and the command to run next. A short sheet has no head.
 
+import { fixKind } from '../fix/plan.mjs';
 import { placesOf, unexplained } from '../unreadable.mjs';
 
 /** A sheet of more lines than this opens with a head. A screen holds about this many. */
@@ -66,18 +67,13 @@ export function pluralize(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-const CONFIDENCE_WORD = { medium: 'likely', low: 'unsure' };
+export const CONFIDENCE_WORD = { medium: 'likely', low: 'unsure' };
 const LABEL = 'fix [manual]'.length; // the widest label of the lines under a finding
 
-/** How many findings each fix tier covers, for the "next" lines. */
+/** How many findings each kind of fix covers (see `fixKind`: what `fix` does with it), for the head and the "next" lines. Each finding is in one. */
 export function fixCounts(findings) {
   const out = { auto: 0, review: 0, manual: 0, none: 0 };
-  for (const f of findings) {
-    if (!f.fix) out.none++;
-    else if (f.fix.tier === 'auto' && f.fix.edits?.length) out.auto++;
-    else if (f.fix.tier === 'manual') out.manual++;
-    else out.review++;
-  }
+  for (const f of findings) out[fixKind(f) ?? 'none']++;
   return out;
 }
 
@@ -178,8 +174,9 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
       }
       // Wrapped, the fix and the reason start where the message does (column 24), so the eye runs down one edge.
       if (f.fix?.note) {
-        const label = `fix [${f.fix.tier}]`;
-        flow(`  ${pad} ${c.green('fix')} ${c.dim(`[${f.fix.tier}]`)}${' '.repeat(width ? LABEL - label.length + 1 : 1)}`, 2 + pad.length + 1 + (width ? LABEL + 1 : label.length + 1), f.fix.note);
+        const kind = fixKind(f);
+        const label = `fix [${kind}]`;
+        flow(`  ${pad} ${c.green('fix')} ${c.dim(`[${kind}]`)}${' '.repeat(width ? LABEL - label.length + 1 : 1)}`, 2 + pad.length + 1 + (width ? LABEL + 1 : label.length + 1), f.fix.note);
       }
       if (f.why && (verbose || !explained.has(f.id))) {
         flow(`  ${pad} ${c.dim('why:')}${' '.repeat(width ? LABEL - 'why:'.length + 1 : 1)}`, 2 + pad.length + 1 + (width ? LABEL + 1 : 'why:'.length + 1), f.why, { paint: c.dim });
@@ -202,14 +199,15 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   const long = lines.length - sheetStarts > LONG_SHEET;
 
   // A sheet longer than a screen says what is in it first: how many, what each label means, and what to type next.
+  // The rows add up to the count in the first line: each finding is in one of them.
   if (long) {
     const marked = Object.keys(CONFIDENCE_WORD).map((level) => [CONFIDENCE_WORD[level], loud.filter((f) => f.confidence === level).length]).filter(([, n]) => n);
     const rows = [
-      [withLine.auto, c.green('fix') + c.dim(' [auto]'), 'fix [auto]', 'safe to apply on their own'],
-      [withLine.review, c.green('fix') + c.dim(' [review]'), 'fix [review]', 'change what the code does, so read each one first'],
-      [withLine.manual, c.green('fix') + c.dim(' [manual]'), 'fix [manual]', 'yours to decide: the fix line has the steps'],
+      [withLine.auto, c.green('fix') + c.dim(' [auto]'), 'fix [auto]', '`fix` makes these on its own, and each is safe'],
+      [withLine.review, c.green('fix') + c.dim(' [review]'), 'fix [review]', '`fix --tier review` makes these. They change what the code does: read each diff'],
+      [withLine.manual, c.green('fix') + c.dim(' [manual]'), 'fix [manual]', 'no patch: you make the change, and the fix line says how'],
+      [withLine.none, c.dim('no fix'), 'no fix', 'the message says what is wrong'],
       [quiet.length, c.cyan('advisories'), 'advisories', 'notes with no fix, listed last'],
-      ...marked.map(([word, n]) => [n, c.dim(`(${word})`), `(${word})`, 'a lead to read, not a verdict']),
     ].filter(([n]) => n > 0);
     const numberWidth = String(Math.max(...rows.map(([n]) => n))).length;
     const labelWidth = Math.max(...rows.map(([, , plain]) => plain.length));
@@ -218,6 +216,11 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     for (const [n, styled, plain, meaning] of rows) {
       const head = `  ${String(n).padStart(numberWidth)}  ${plain.padEnd(labelWidth)}  `;
       flow(`  ${String(n).padStart(numberWidth)}  ${styled}${' '.repeat(labelWidth - plain.length)}  `, head.length, meaning);
+    }
+    // These are inside the rows above, not rows of their own.
+    if (marked.length) sentence(`Of these, ${marked.map(([word, n]) => `${n} ${n === 1 ? 'is' : 'are'} (${word})`).join(' and ')}: a lead to read, not a verdict.`, { paint: c.dim });
+    if (summaryParts(result.findings).counts.error && (summaryParts(result.findings).counts.warning || quiet.length)) {
+      sentence('Start with the errors: they break the game, and some stop a script from loading at all. Warnings and advisories can wait.');
     }
     if (fixes.auto) {
       const them = fixes.auto === 1 ? 'it' : 'them';
@@ -272,8 +275,12 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     if (preview) sentence(`${own} The diff below shows ${one ? 'it' : 'them'}.`);
     else sentence(`${own} ${run('fix --dry-run')} previews the change.`, { command: run('fix --dry-run') });
   }
-  if (withLine.review) sentence(`${withLine.review}${fixes.auto ? ' more' : ''} [review] need${withLine.review === 1 ? 's' : ''} a look first. The fix line under each says what to change.`);
-  if (withLine.manual) sentence(`${withLine.manual} [manual] need${withLine.manual === 1 ? 's' : ''} you to decide. The fix line has the steps.`);
+  if (withLine.review) {
+    const one = withLine.review === 1;
+    const preview = run('fix --dry-run --tier review');
+    sentence(`${withLine.review}${fixes.auto ? ' more' : ''} [review] ${one ? 'is' : 'are'} made by fix --tier review, and ${one ? 'changes' : 'change'} what the code does. ${preview} shows ${one ? 'it' : 'them'} first.`, { command: preview });
+  }
+  if (withLine.manual) sentence(`${withLine.manual} [manual] ${withLine.manual === 1 ? 'has' : 'have'} no patch: the fix line says how to make the change yourself.`);
   if (!long) {
     const words = Object.keys(CONFIDENCE_WORD).filter((level) => loud.some((f) => f.confidence === level)).map((level) => `(${CONFIDENCE_WORD[level]})`);
     if (words.length) sentence(`${words.join(' and ')} after a message ${words.length === 1 ? 'marks' : 'mark'} a lead to read, not a verdict.`, { paint: c.dim });

@@ -199,6 +199,26 @@ function runFixes(root, options) {
     report.reverted.push({ file: rel, reason: `${worse} fires more often after the fix than before`, ids: [...ids].sort() });
     putBack = true;
   }
+
+  // The check every written file gets at the end (below), made on the overlay: a preview must not
+  // promise a file that the real run puts back. It compares each file with how it began, over all
+  // the passes, which no single pass can see.
+  const changed = [...overlay].filter(([abs, text]) => original.has(abs) && original.get(abs) !== text);
+  if (changed.length) {
+    const rels = changed.map(([abs]) => relative(root, abs).split(sep).join('/'));
+    const startProject = open();
+    const endProject = open({ overlay });
+    const began = byFile(scanProject(startProject, { files: rels }).findings, rels);
+    const ended = byFile(scanProject(endProject, { files: rels }).findings, rels);
+    for (const [i, [abs]] of changed.entries()) {
+      const res = toRes(rels[i]);
+      const why = harm({ before: startProject.fileAt(res), after: endProject.fileAt(res), findingsBefore: began.get(rels[i]), findingsAfter: ended.get(rels[i]), groups: null, fixedIds: fixedIds.get(rels[i]) ?? new Set() });
+      if (!why) continue;
+      overlay.set(abs, original.get(abs));
+      report.reverted.push({ file: rels[i], reason: why, ids: [...(fixedIds.get(rels[i]) ?? [])].sort() });
+      putBack = true;
+    }
+  }
   if (putBack) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
 
   for (const [abs, text] of overlay) {

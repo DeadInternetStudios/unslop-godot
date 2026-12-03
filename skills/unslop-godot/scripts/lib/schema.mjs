@@ -8,6 +8,7 @@
 //   source    "static" (found by a rule) or "engine" (printed by Godot)
 
 import { createHash } from 'node:crypto';
+import { fixKind } from './fix/plan.mjs';
 
 export const SCHEMA_VERSION = 1;
 
@@ -30,8 +31,9 @@ export function snakeKeys(value) {
 }
 
 export function findingJson(f) {
+  const kind = fixKind(f);
   const fix = f.fix
-    ? { tier: f.fix.tier, recipe: f.fix.note ?? null, auto: f.fix.tier === 'auto' && !!f.fix.edits?.length, edits: f.fix.edits?.length ? f.fix.edits.map((e) => ({ start: e.start, end: e.end, text: e.text })) : null }
+    ? { tier: f.fix.tier, kind, recipe: f.fix.note ?? null, auto: kind === 'auto', edits: f.fix.edits?.length ? f.fix.edits.map((e) => ({ start: e.start, end: e.end, text: e.text })) : null }
     : null;
   return {
     id: stableId(f.id, f.file, f.evidence, f.message),

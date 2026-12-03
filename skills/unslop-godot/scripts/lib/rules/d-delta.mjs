@@ -8,7 +8,7 @@
 //   lerp(a, b, speed * delta)                              an accepted approximation
 
 import { defineRule } from './registry.mjs';
-import { calleeOf, mentionsName, PROCESS_FUNCS, some } from './util.mjs';
+import { calleeOf, mentionsName, ownLines, PROCESS_FUNCS, some } from './util.mjs';
 import { chain, comparesProperty, constantStep, deltaName, flattenProduct, fmt, isOneShot, isScratch, isSelfRef, matchesProperty, mentionsDelta, numberValue, terms, tick } from './frame-util.mjs';
 
 // ---------------------------------------------------------------------------
@@ -35,6 +35,13 @@ defineRule({
         facts: { velocity: target, function: fn.name },
       });
       const removeDelta = 'Remove `* delta` from the velocity assignment. Keep delta on accelerations that add to velocity (gravity, friction).';
+      const removeLine = 'Remove the line that multiplies the velocity by delta. Keep delta on accelerations that add to velocity (gravity, friction).';
+      // A statement that only scales the velocity by delta has no job once the delta is gone: its line goes (`pass` if it was all its block had).
+      const withoutStatement = (node, siblings) => {
+        if (siblings === 1) return [{ s: node.s, e: node.e, text: 'pass' }];
+        const lines = ownLines(ctx, node.s, node.e);
+        return lines ? [{ s: lines.s, e: lines.e, text: '' }] : undefined;
+      };
       // The first term of these expressions that has delta as a factor: `speed * delta`, or `direction * speed * delta`.
       const firstScaled = (parts) => {
         for (const part of parts) {
@@ -46,14 +53,14 @@ defineRule({
         return null;
       };
       const mentionsVelocity = (e) => some(e, (n) => (n.type === 'Name' || n.type === 'Attr') && n.name === 'velocity');
-      const visit = (node) => {
+      const visit = (node, siblings = 2) => {
         if (node.type === 'Lambda' || node.type === 'FuncDecl') return;
         if (node.type === 'Assign' && matchesProperty(node.target, ['velocity']) && !isScratch(node.target)) {
           const target = chain(node.target).join('.');
           if (node.op === '*=') {
             // `velocity *= delta`. A sum or a call around delta (`velocity *= 1.0 - friction * delta`) is a damping factor and stays quiet.
             const deltaNode = flattenProduct(node.value).find(isDelta);
-            if (deltaNode) report(target, deltaNode, { note: 'Remove the line that multiplies the velocity by delta. Keep delta on accelerations that add to velocity (gravity, friction).' });
+            if (deltaNode) report(target, deltaNode, { note: removeLine, edits: isDelta(node.value) ? withoutStatement(node, siblings) : undefined });
           } else if (node.op === '=') {
             const rhs = node.value;
             const accumulates = terms(rhs).some((t) => {
@@ -64,17 +71,22 @@ defineRule({
             const parts = rhs.type !== 'Call' ? [rhs] : ['Vector2', 'Vector3'].includes(calleeOf(rhs).name) && calleeOf(rhs).recv === null ? rhs.args.filter((a) => !mentionsVelocity(a)) : [];
             const hit = accumulates ? null : firstScaled(parts);
             if (hit) {
-              const operandsOnly = hit.term.type === 'Binary' && hit.term.op === '*' && isDelta(hit.term.right);
-              report(target, hit.delta, { note: removeDelta, edits: operandsOnly ? [{ s: hit.term.left.e, e: hit.term.right.e, text: '' }] : undefined });
+              const product = hit.term.type === 'Binary' && hit.term.op === '*';
+              const operandsOnly = product && isDelta(hit.term.right);
+              // `velocity = velocity * delta` (or `delta * velocity`): without the delta it would say `velocity = velocity`.
+              const other = product ? (isDelta(hit.term.right) ? hit.term.left : isDelta(hit.term.left) ? hit.term.right : null) : null;
+              const scalesItself = hit.term === rhs && !!other && chain(other)?.join('.') === target;
+              if (scalesItself) report(target, hit.delta, { note: removeLine, edits: withoutStatement(node, siblings) });
+              else report(target, hit.delta, { note: removeDelta, edits: operandsOnly ? [{ s: hit.term.left.e, e: hit.term.right.e, text: '' }] : undefined });
             }
           }
         }
         for (const key of ['body', 'branches', 'cases']) {
           const v = node[key];
-          if (Array.isArray(v)) for (const c of v) visit(c);
+          if (Array.isArray(v)) for (const c of v) visit(c, key === 'body' ? v.length : 2);
         }
       };
-      for (const s of fn.body) visit(s);
+      for (const s of fn.body) visit(s, fn.body.length);
     }
   },
 });

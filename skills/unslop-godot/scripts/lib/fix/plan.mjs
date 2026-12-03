@@ -14,6 +14,21 @@ export function forbiddenReason(rel) {
   return null;
 }
 
+/**
+ * What `fix` does with a finding, in one word. Every count of fixes (the sheet, `fix`, `report`, the JSON) goes by it.
+ *   auto    `fix` makes the change, and it is safe to.
+ *   review  `fix --tier review` makes the change, after a person has read it: it changes what the code does.
+ *   manual  there is a way to fix it and no patch the tool may write: a person makes the change.
+ *   null    the finding carries no fix at all.
+ */
+export function fixKind(finding) {
+  const fix = finding.fix;
+  if (!fix) return null;
+  const patch = fix.edits?.length && (fix.tier === 'auto' || fix.tier === 'review') && !forbiddenReason(finding.file);
+  if (patch) return fix.tier;
+  return fix.note ? 'manual' : null;
+}
+
 /** Where an edit's text ends up in the patched file, given every edit that applies to it. */
 function shifted(edit, all) {
   let shift = 0;

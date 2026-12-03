@@ -1,6 +1,8 @@
 // The tools the MCP server offers. Each one runs the command line's own command in this process and
 // hands back what that command printed, so the server and the terminal can never disagree.
 
+import { statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { check } from '../cli/commands/check.mjs';
 import { explain } from '../cli/commands/explain.mjs';
 import { fix } from '../cli/commands/fix.mjs';
@@ -10,6 +12,7 @@ import { report } from '../cli/commands/report.mjs';
 import { scan } from '../cli/commands/scan.mjs';
 import { version } from '../cli/commands/version.mjs';
 import { io } from '../cli/io.mjs';
+import { findProjectRoot } from '../project/project.mjs';
 
 /** Run `fn` with the commands' output collected instead of printed. */
 export async function capture(fn) {
@@ -40,7 +43,7 @@ const option = (name, value) => (value === undefined || value === null || value 
 
 const PROJECT = { type: 'string', description: 'The Godot project folder (the one with project.godot), or a file in it. Default: the folder the server was started in.' };
 const GODOT = { type: 'string', description: 'Answer for this Godot version, for example "4.3". Default: the version in project.godot.' };
-const FORMAT = { type: 'string', enum: ['text', 'json'], description: 'text (default) is written to be read; json is the machine-readable document.' };
+const FORMAT = { type: 'string', enum: ['text', 'json'], description: 'text (default) is written to be read. json is the same answer as a document for a program to parse, and it is longer: ask for one of the two, not both.' };
 const TIMEOUT = { type: 'number', description: 'Seconds to wait for each engine run. Default: 120 for check, 60 for probe.' };
 const MESSAGE_LIMIT = 2_000_000;
 const BINARY = { type: 'string', description: 'The Godot executable to use. Default: the one that matches the project.' };
@@ -66,16 +69,38 @@ export function result(done, format, meaning = 'the command found something') {
   return { text: failed ? text : `${text}${done.code === 1 ? `\n(exit code 1: ${meaning})` : ''}`, isError: failed, code: done.code };
 }
 
+/** The arguments a call gave that the tool does not take, as the one line that says which ones it does. Null when every argument is known. */
+function unknownArguments(spec, args) {
+  const known = Object.keys(spec.inputSchema.properties ?? {});
+  const extra = Object.keys(args).filter((key) => !known.includes(key));
+  if (!extra.length) return null;
+  const hint = extra.includes('path') && known.includes('project') ? ' The folder goes in project.' : '';
+  return `unknown argument${extra.length === 1 ? '' : 's'} ${extra.map((key) => `"${key}"`).join(', ')}: ${spec.name} takes ${known.join(', ')}.${hint} Nothing was run.`;
+}
+
+/** The project a call that writes will change, as a line a model reads before the result: the folder the server started in is easy to forget. */
+function projectLine(args) {
+  const start = resolve(str(args.project) ?? process.cwd());
+  let folder = start;
+  try {
+    if (statSync(start).isFile()) folder = dirname(start);
+  } catch { /* a path that is not there: the command says so */ }
+  return `Project: ${findProjectRoot(folder) ?? start}\n`;
+}
+
 function tool(spec, build, command) {
   return {
     ...spec,
     annotations: { title: spec.title, ...spec.annotations },
     async run(args) {
+      const unknown = unknownArguments(spec, args);
+      if (unknown) return { text: unknown, isError: true };
       const format = args.format === 'json' ? 'json' : 'text';
       const argv = build(args);
       if (argv.error) return { text: argv.error, isError: true };
       const done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
-      return result(done, format, spec.exitOne);
+      const answer = result(done, format, spec.exitOne);
+      return spec.namesProject?.(args) && !answer.structured ? { ...answer, text: `${projectLine(args)}${answer.text}` } : answer;
     },
   };
 }
@@ -108,6 +133,7 @@ export function buildTools() {
           skip: { type: 'array', items: { type: 'string' }, description: 'Skip these rules.' },
           min_confidence: { type: 'string', enum: ['high', 'medium', 'context', 'judgment'], description: 'Hide findings the scanner is less sure of than this.' },
           verbose: { type: 'boolean', description: 'Give the reason on every finding, not once per rule.' },
+          short: { type: 'boolean', description: 'One line for each finding (file, line, severity, rule and message), with no fix lines and no reasons. A long scan is much shorter this way: take the list first, then ask again with `files` for the findings you will work on.' },
           godot: GODOT,
           format: FORMAT,
         },
@@ -116,14 +142,14 @@ export function buildTools() {
       annotations: KEEPS_NOTES,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip),
-      ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
+      ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...flag('short', a.short), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
       '--fail-on', 'never',
     ], scan),
 
     tool({
       name: 'unslop_fix',
       title: 'Fix what the scan found',
-      description: 'Apply the safe fixes of a scan (renames, typed-code repairs and the like), or show them. By default nothing is written: you get the diff. Set apply to true to write. tier "review" adds the fixes that change behaviour (delta, signals); make those one at a time and say why. It refuses to write when git has uncommitted changes unless backup is true, and it never touches addons/, .godot/, *.import, *.uid or project.godot.',
+      description: 'Apply the safe fixes of a scan (renames, typed-code repairs and the like), or show them. By default nothing is written: you get the diff. Set apply to true to write: it changes files in the project, and the first line of the answer names the project. tier "review" adds the fixes that change behaviour (delta, signals); make those one at a time and say why. It refuses to write when git has uncommitted changes unless backup is true, and it never touches addons/, .godot/, *.import, *.uid or project.godot.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -139,7 +165,8 @@ export function buildTools() {
         },
         additionalProperties: false,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      namesProject: (a) => a.apply === true,
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip), ...option('tier', str(a.tier)),
       ...(a.apply === true ? [] : ['--dry-run']), ...flag('backup', a.backup), ...option('godot', str(a.godot)),

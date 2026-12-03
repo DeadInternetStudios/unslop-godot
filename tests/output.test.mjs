@@ -116,7 +116,8 @@ test('the closing sentences point at a fix line only for the findings that have 
   const mixed = make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice, 'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
   const both = await runCli(['scan', mixed, '--no-color']);
   assert.match(both.out, /\(1 warning, 2 advisories\)/);
-  assert.ok(both.out.trimEnd().endsWith('\n1 [review] needs a look first. The fix line under each says what to change.'), `the advisories are not counted:\n${both.out}`);
+  assert.match(both.out.trimEnd().split('\n').at(-1), /^1 \[review\] is made by fix --tier review, and changes what the code does\. .* fix --dry-run --tier review .* shows it first\.$/, `the advisories are not counted:\n${both.out}`);
+  assert.doesNotMatch(both.out, /\[manual\]/, 'a note has no fix line, so it is not a [manual] either');
 });
 
 test('a command with a dollar sign in the folder stays whole in the closing sentence', () => {
@@ -134,7 +135,7 @@ test('a long sheet opens with the totals, a line for each kind of fix and the ne
   const long = (await runCli(['scan', six, '--no-color'])).out.split('\n');
   assert.match(long[0], /^Checking against Godot 4\.3 /);
   assert.equal(long[2], '12 findings (12 errors) in 6 scripts.', 'the totals come before the first finding');
-  assert.match(long[3], /^ {2}12 {2}fix \[auto\] {2}safe to apply on their own$/, 'the label the sheet uses is explained where the sheet begins');
+  assert.match(long[3], /^ {2}12 {2}fix \[auto\] {2}`fix` makes these on its own, and each is safe$/, 'the label the sheet uses is explained where the sheet begins');
   assert.ok(long[4].startsWith(`To see the safe fixes as a diff before they are made: ${invocation()} fix --dry-run `), long[4]);
   assert.equal(long[6], 's0.gd', 'then the sheet');
 
@@ -144,9 +145,9 @@ test('a long sheet opens with the totals, a line for each kind of fix and the ne
 
   const one = (await runCli(['scan', make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP }), '--no-color'])).out.split('\n');
   assert.equal(one[2], 'player.gd', 'a sheet that fits on a screen has no head: its first finding is already on screen');
-  assert.doesNotMatch(one.join('\n'), /safe to apply on their own\n/, 'and says what the labels mean once, at the end, as before');
+  assert.doesNotMatch(one.join('\n'), /makes these on its own, and each is safe\n/, 'and says what the labels mean once, at the end, as before');
   const short = (await runCli(['scan', six, '--short'])).out;
-  assert.doesNotMatch(short, /safe to apply on their own|Checking against/, '--short is the findings and nothing else');
+  assert.doesNotMatch(short, /safe to apply on their own|makes these on its own|Checking against/, '--short is the findings and nothing else');
 });
 
 test('the head names every kind of fix that the sheet has, with the words the sheet uses', async () => {
@@ -159,16 +160,16 @@ test('the head names every kind of fix that the sheet has, with the words the sh
   });
   const text = (await runCli(['scan', mixed, '--no-color'])).out;
   const head = text.slice(0, text.indexOf('\n\n', text.indexOf('To see the safe fixes')));
-  assert.match(head, /fix \[auto\] +safe to apply on their own/);
-  assert.match(head, /fix \[review\] +change what the code does, so read each one first/);
-  assert.match(head, /fix \[manual\] +yours to decide: the fix line has the steps/);
+  assert.match(head, /fix \[auto\] +`fix` makes these on its own, and each is safe/);
+  assert.match(head, /fix \[review\] +`fix --tier review` makes these\. They change what the code does: read each diff/);
+  assert.match(head, /fix \[manual\] +no patch: you make the change, and the fix line says how/);
   assert.match(head, /\d+ +advisories +notes with no fix, listed last/);
   assert.match(text, /^Advisories \(1\)$/m, 'the heading says the word the legend and the count say');
   assert.doesNotMatch(text, /Worth knowing/);
   const foot = text.trimEnd().split('\n');
   assert.match(foot.at(-3), /^\d+ fixes \[auto\] are safe to apply on their own\. .* previews the change\.$/);
-  assert.match(foot.at(-2), /^\d+ more \[review\] needs? a look first\. The fix line under each says what to change\.$/);
-  assert.match(foot.at(-1), /^\d+ \[manual\] needs? you to decide\. The fix line has the steps\.$/);
+  assert.match(foot.at(-2), /^\d+ more \[review\] (is|are) made by fix --tier review, and changes? what the code does\. .* shows (it|them) first\.$/);
+  assert.match(foot.at(-1), /^\d+ \[manual\] (has|have) no patch: the fix line says how to make the change yourself\.$/);
 });
 
 test('at a narrow width the code line under a finding and the summary wrap too, and no word moves', () => {

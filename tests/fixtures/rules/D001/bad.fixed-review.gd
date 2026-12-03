@@ -12,4 +12,4 @@ func _process(delta):
 	rotation = rotation + SPIN  #~ D001
 
 func _physics_process(_delta):
-	global_position.y -= 180 * _delta
+	global_position.y -= 3  #~ D001

@@ -142,28 +142,38 @@ defineRule({
     for (const call of ctx.nodes('Call')) {
       const c = call.callee;
       if (c.type !== 'Name' || c.name !== 'yield' || c._ref?.kind !== 'unknown') continue;
-      const [obj, sig] = call.args;
-      let edits;
-      let note = 'Godot 4 waits with `await signal`.';
-      if (call.args.length === 2 && sig.type === 'Literal' && sig.kind === 'string' && /^[A-Za-z_]\w*$/.test(sig.value ?? '')) {
-        const name = { idle_frame: 'process_frame' }[sig.value] ?? sig.value;
-        const isTree = obj.type === 'Call' && obj.callee.type === 'Name' && obj.callee.name === 'get_tree';
-        if (isTree && (name === 'process_frame' || name === 'physics_frame' || name === 'idle_frame')) {
-          edits = [{ s: call.s, e: call.e, text: `await get_tree().${name}` }];
-        } else {
-          edits = [{ s: call.s, e: call.e, text: `await ${ctx.text(obj)}.${name}` }];
-        }
-        note = `Replace with \`${edits[0].text}\`.`;
-      }
+      const recipe = yieldRecipe(ctx, call);
       ctx.report(rule, {
         s: c.s, e: c.e,
-        message: '`yield(object, "signal")` is Godot 3; Godot 4 writes `await object.signal`.',
-        fix: { tier: 'review', note, edits },
+        message: recipe.message ?? '`yield(object, "signal")` is Godot 3; Godot 4 writes `await object.signal`.',
+        fix: { tier: 'review', note: recipe.note, edits: recipe.edits },
         facts: { from: 'yield', to: 'await' },
       });
     }
   },
 });
+
+const isTreeCall = (node) => node.type === 'Call' && node.callee.type === 'Name' && node.callee.name === 'get_tree' && node.args.length === 0;
+
+/**
+ * The Godot 4 line for a Godot 3 `yield(object, "signal")`: `await object.signal`. The signal is
+ * checked against the engine's own list when the code says what the object is (the tree), because
+ * a name the object does not have would become a line that fails in Godot 4 as it did in Godot 3.
+ * Then there is no edit, only the two real ways to wait.
+ */
+function yieldRecipe(ctx, call) {
+  const [obj, sig] = call.args;
+  if (call.args.length !== 2 || sig.type !== 'Literal' || sig.kind !== 'string' || !/^[A-Za-z_]\w*$/.test(sig.value ?? '')) return { note: 'Godot 4 waits with `await signal`.' };
+  const name = { idle_frame: 'process_frame' }[sig.value] ?? sig.value;
+  if (isTreeCall(obj) && !ctx.facts.resolve('SceneTree', name, { kinds: ['signal'] })) {
+    return {
+      message: `\`yield(get_tree(), "${sig.value}")\` is Godot 3 syntax, and the scene tree has no signal called \`${sig.value}\`, so it never worked.`,
+      note: 'Say which wait you meant. One frame: `await get_tree().process_frame` (or `physics_frame` for the next physics tick). A time: `await get_tree().create_timer(1.0).timeout`, with your number of seconds.',
+    };
+  }
+  const text = `await ${ctx.text(obj)}.${name}`;
+  return { note: `Replace with \`${text}\`.`, edits: [{ s: call.s, e: call.e, text }] };
+}
 
 function reportExport(ctx, rule, u) {
   const { file } = ctx;

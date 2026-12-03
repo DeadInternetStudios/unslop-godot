@@ -90,7 +90,10 @@ test('tools/list names the tools the instructions mention, each with a schema a 
     assert.deepEqual(hints(name), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} leaves the code alone but writes .unslop/state.json into the project, so it is not read-only`);
     assert.match(byName[name].description, /\.unslop folder/, `${name} says where its notes go`);
   }
-  assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, 'a fix writes, can be undone, and does the same the second time');
+  assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, 'a fix rewrites files in the project, so a host is told to ask first; the backup is the way back, and the second run does the same');
+  assert.match(byName.unslop_fix.description, /first line of the answer names the project/, 'the description says that a write names the project it changed');
+  assert.ok('short' in byName.unslop_scan.inputSchema.properties, 'a long scan can be asked for one line a finding');
+  assert.match(byName.unslop_scan.inputSchema.properties.format.description, /not both/, 'a model is told to ask for text or json, not both');
   assert.deepEqual(hints('unslop_report'), { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, 'a report ends the session, so asking twice is not the same');
   assert.deepEqual(Object.keys(byName.unslop_fix.inputSchema.properties).sort(), ['apply', 'backup', 'files', 'format', 'godot', 'only', 'project', 'skip', 'tier']);
   assert.ok(!('allow_dirty' in byName.unslop_fix.inputSchema.properties), 'the tool never offers to skip the safety net');
@@ -287,6 +290,59 @@ test('unslop_scan gives the terminal\'s own text, and the JSON document on reque
   }
 });
 
+test('unslop_scan with short gives one line for each finding and nothing else, so a long scan costs a model little', async () => {
+  const t = project({ 'player.gd': GODOT3, 'clean.gd': 'extends Node\n' });
+  try {
+    const short = await one(call(1, 'unslop_scan', { project: t.root, short: true }));
+    assert.equal(short.result.isError, false);
+    const lines = text(short).split('\n').filter(Boolean);
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /^player\.gd:1:9: error V001 /);
+    assert.ok(!/fix \[|why:/.test(text(short)), 'no fix lines and no reasons in the short form');
+    assert.ok(text(short).length < text(await one(call(2, 'unslop_scan', { project: t.root }))).length);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('an argument the tool does not take is refused before anything runs, and the answer names the ones it takes', async () => {
+  const t = project();
+  try {
+    // `path` is what the command line calls the folder: a model reaches for it, and the folder it was given must not be ignored.
+    const wrong = await one(call(1, 'unslop_fix', { path: t.root, apply: true, backup: true }));
+    assert.equal(wrong.result.isError, true);
+    assert.match(text(wrong), /^unknown argument "path": unslop_fix takes project, files, only, skip, tier, apply, backup, godot, format\. The folder goes in project\. Nothing was run\.$/);
+    assert.equal(readFileSync(join(t.root, 'player.gd'), 'utf8'), GODOT3, 'nothing was written');
+    assert.ok(!existsSync(join(t.root, '.unslop')), 'and no backup or note was made');
+
+    for (const [name, args] of [['unslop_scan', { projekt: t.root }], ['unslop_version', { project: t.root, bogus: 1 }], ['unslop_lookup', { name: 'Node2D', path: t.root }], ['unslop_report', { path: t.root }], ['unslop_explain', { rule: 'V001', file: 'x' }]]) {
+      const said = await one(call(2, name, args));
+      assert.equal(said.result.isError, true, name);
+      assert.match(text(said), new RegExp(`^unknown arguments? .*: ${name} takes .*Nothing was run\\.$`), name);
+    }
+    const two = await one(call(3, 'unslop_scan', { project: t.root, a: 1, b: 2 }));
+    assert.match(text(two), /^unknown arguments "a", "b": unslop_scan takes /);
+    assert.ok(!existsSync(join(t.root, '.unslop')), 'a refused call leaves no trace in the project');
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a fix that writes says which project it changed on its first line, so the folder the server started in is never a surprise', async () => {
+  const t = project();
+  try {
+    const applied = await one(call(1, 'unslop_fix', { project: t.root, apply: true, backup: true }));
+    assert.equal(applied.result.isError, false);
+    assert.equal(text(applied).split('\n')[0], `Project: ${t.root}`);
+    const dry = await one(call(2, 'unslop_fix', { project: t.root }));
+    assert.ok(!text(dry).startsWith('Project:'), 'a preview writes nothing and says nothing about where');
+    const inFile = await one(call(3, 'unslop_fix', { project: join(t.root, 'player.gd'), apply: true, backup: true }));
+    assert.equal(text(inFile).split('\n')[0], `Project: ${t.root}`, 'a file in the project names the project, not the file');
+  } finally {
+    t.cleanup();
+  }
+});
+
 test('a scan that finds mistakes is an answer, not an error; a folder with no project is an error', async () => {
   const t = project();
   const empty = mkdtempSync(join(tmpdir(), 'unslop-mcp-empty-'));
@@ -372,7 +428,8 @@ test('unslop_explain never reads a file or standard input because of what the me
     }
     const ignored = await one(call(20, 'unslop_explain', { log: secret }));
     assert.equal(ignored.result.isError, true, 'a file name is not an argument');
-    assert.match(text(ignored), /^rule or message is needed/);
+    assert.match(text(ignored), /^unknown argument "log": unslop_explain takes rule, message, project, godot, format\./, 'the call is refused and says so, instead of being read without it');
+    assert.match(text(await one(call(21, 'unslop_explain', {}))), /^rule or message is needed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

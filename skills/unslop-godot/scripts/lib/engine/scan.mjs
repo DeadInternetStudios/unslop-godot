@@ -77,7 +77,8 @@ class FileContext {
     if (data.fix) {
       const tier = data.fix.tier ?? rule.tier;
       finding.fix = { tier, note: data.fix.note ?? null };
-      if (data.fix.edits?.length) {
+      // An advisory is a note to read, not a change to make: it carries the advice and no patch, so no count and no fixer treats it as work.
+      if (data.fix.edits?.length && finding.severity !== 'advisory') {
         finding.fix.edits = data.fix.edits.map((ed) => ({ start: ed.s, end: ed.e, text: ed.text }));
         finding.fix.fileHash = this.file.hash;
       }

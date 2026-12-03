@@ -54,6 +54,29 @@ cascadeRule('Z903', { cascades: true, fixX: true });
 cascadeRule('Z904', { cascades: false, fixX: true });
 cascadeRule('Z905', { cascades: true, fixX: false });
 
+// Two rules for a harm that only shows over all the passes. Fixing `z906_a` uncovers findings of
+// Z907 that were hidden while it stood; the next pass fixes one of them and cannot fix the other.
+// Each pass is no worse than the one before, but the file ends with more Z907 than it began with.
+defineRule({
+  id: 'Z906', family: 'Z', title: 'test: a fix that hides findings of another rule', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only',
+  check(ctx, rule) {
+    for (const n of ctx.nodes('Name')) {
+      if (n.name === 'z906_a') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'z906_b' }] } });
+    }
+  },
+});
+defineRule({
+  id: 'Z907', family: 'Z', title: 'test: findings that were hidden by another rule', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only',
+  check(ctx, rule) {
+    const names = ctx.nodes('Name');
+    if (names.some((n) => n.name === 'z906_a')) return;
+    for (const n of names) {
+      if (n.name === 'z907_a') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'z907_b' }] } });
+      else if (n.name === 'z907_h') ctx.report(rule, { node: n, message: 'test' });
+    }
+  },
+});
+
 const SLOP = 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
 const FIXED = 'extends CharacterBody2D\n\n@export var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
 
@@ -351,6 +374,27 @@ test('a rule that cascades is put back when the passes end with more findings th
   assert.deepEqual(result.files, []);
   assert.match(result.reverted[0].reason, /Z905 fires more often after the fix than before/);
   assert.equal(result.applied.length, 0);
+});
+
+test('a file that ends with more findings of a rule it fixed than it began with is put back, in a preview as in the real run', () => {
+  const text = 'extends Node\n\nfunc _ready():\n\tz906_a\n\tz907_a\n\tz907_h\n';
+  const root = makeProject({ 'c.gd': text, 'ok.gd': SLOP }, { git: true });
+  const before = snapshot(root);
+  const options = { only: ['Z906', 'Z907', 'V001', 'V002'] };
+
+  const preview = applyFixes(root, { ...options, dryRun: true });
+  assert.deepEqual(snapshot(root), before, 'a preview writes nothing');
+  assert.deepEqual(preview.files.map((f) => f.rel), ['ok.gd'], 'the preview does not promise the file the real run puts back');
+  assert.deepEqual(preview.reverted.map((r) => r.file), ['c.gd']);
+  assert.match(preview.reverted[0].reason, /Z907 fires more often after the fix than before/);
+  assert.ok(preview.applied.every((a) => a.file === 'ok.gd'), 'and counts only the fixes that would stay');
+
+  const real = applyFixes(root, options);
+  assert.equal(real.refused, null);
+  assert.equal(read(root, 'c.gd'), text, 'the real run puts it back too');
+  assert.deepEqual(real.files.map((f) => f.rel), preview.files.map((f) => f.rel), 'the same files');
+  assert.deepEqual(real.applied.map((a) => `${a.file}:${a.id}:${a.line}`), preview.applied.map((a) => `${a.file}:${a.id}:${a.line}`), 'the same fixes');
+  assert.deepEqual(real.reverted.map((r) => [r.file, r.reason.replace(/; the original was put back$/, '')]), preview.reverted.map((r) => [r.file, r.reason]), 'for the same reason');
 });
 
 test('only the chosen tiers are applied', () => {
