@@ -1,0 +1,13 @@
+config_version=5
+
+<<<<<<< HEAD ;~ P005
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.2")
+=======
+[application]
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+>>>>>>> feature

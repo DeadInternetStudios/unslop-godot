@@ -74,6 +74,26 @@ function similarPaths(root, name) {
 
 // ---- F001: the node tree does not hold together ----------------------------------------------
 
+/** A node line that cannot be placed in the tree: see `brokenNodes` in project/scene.mjs. */
+function reportUnplaceable(ctx, rule, broken, rootName) {
+  const who = broken.name ? backtick(broken.name) : 'a node';
+  const say = {
+    parent: {
+      message: `The \`parent=\` of ${who} is cut off or is not a quoted path, so Godot cannot place the node. The end of the file may have been lost.`,
+      note: 'Write the line again as parent="." for a child of the root, or parent="Path/To/Parent", and check that nothing after it was lost.',
+    },
+    name: {
+      message: `The name of a node on this line is not a quoted string, so Godot cannot read the node.`,
+      note: 'Write name="Something" with the name in quotes.',
+    },
+    'second-root': {
+      message: `${who} has no \`parent=\`, which makes it a second root: a scene has one${rootName ? `, ${backtick(rootName)}` : ''}. Godot does not load the scene. If this line was cut short, the rest of it was lost.`,
+      note: 'Give it parent="." to make it a child of the root, or move it into a scene of its own.',
+    },
+  }[broken.reason];
+  ctx.report(rule, { s: broken.s, e: broken.e, message: say.message, fix: { tier: 'manual', note: say.note } });
+}
+
 defineRule({
   id: 'F001',
   family: 'F',
@@ -82,12 +102,13 @@ defineRule({
   confidence: 'high',
   tier: 'manual',
   languages: ['scene'],
-  summary: 'A node whose parent is not in the scene, two siblings with one name, a root that has a parent, or a signal connection to a node that does not exist.',
-  why: 'A scene is a tree written parent first. When a parent path points at nothing, Godot prints "Parent path ... has vanished when instantiating" and hangs the node somewhere else under a changed name (Ghost#Child). With two siblings of one name, Godot 4.2 and 4.4 quietly keep only one of them and 4.6 and later keep both under one name. Either way $Name finds the wrong node, or none.',
+  summary: 'A node whose parent is not in the scene or is cut off, two siblings with one name, a root that has a parent, a second root, or a signal connection to a node that does not exist.',
+  why: 'A scene is a tree written parent first. When a parent path points at nothing, Godot prints "Parent path ... has vanished when instantiating" and hangs the node somewhere else under a changed name (Ghost#Child). With two siblings of one name, Godot 4.2 and 4.4 quietly keep only one of them and 4.6 and later keep both under one name. Either way $Name finds the wrong node, or none.\n\nA node line that is cut off, or a second line with no parent, usually means the file lost its end or was edited by hand: a scene has one root, and Godot cannot place the node, nor can this tool.',
   checkScene(ctx, rule) {
     const file = ctx.file;
     if (!file.isScene) return;
     const { parsed } = file;
+    for (const broken of parsed.brokenNodes) reportUnplaceable(ctx, rule, broken, parsed.nodes.find((n) => n.parent === null)?.name);
     const first = parsed.nodes[0];
     if (first && first.parent !== null) {
       const at = first.attrs.get('parent');
@@ -212,6 +233,7 @@ defineRule({
 defineRule({
   id: 'P003',
   needsProject: true,
+  needsConfig: true,
   family: 'P',
   title: 'Main scene is missing',
   severity: 'error',
@@ -253,6 +275,71 @@ defineRule({
       confidence: 'medium',
       message: `The project has ${scenes.length === 1 ? 'a scene' : `${scenes.length} scenes`} but no main scene, so Play has nothing to start.`,
       fix: { tier: 'manual', note: 'Project > Project Settings > Application > Run > Main Scene: pick the scene the game starts in.' },
+    });
+  },
+});
+
+// ---- P005: project.godot is damaged ---------------------------------------------------------
+
+/** What is wrong with a line of project.godot, and what to do about it. */
+function describeDamage(problem) {
+  const where = `Line ${problem.line} of project.godot`;
+  switch (problem.kind) {
+    case 'binary':
+      return {
+        message: `project.godot has a NUL character at line ${problem.line}: it is not a plain text file (a file saved as UTF-16 looks like this).`,
+        note: 'Save it again as UTF-8 text, or put back the last good copy (git checkout project.godot).',
+      };
+    case 'conflict':
+      return {
+        message: `${where} is a merge-conflict marker (${backtick(problem.text)}) that was committed with the file.`,
+        note: 'Keep one side of the conflict: delete the three marker lines (<<<<<<<, =======, >>>>>>>) and the side you do not want.',
+      };
+    case 'section':
+      return {
+        message: `${where} (${backtick(problem.text)}) starts a section and never closes it with \`]\`.`,
+        note: 'Write it as [section_name] on a line of its own.',
+      };
+    case 'open':
+      return {
+        message: `The value of ${backtick(problem.text)} at line ${problem.line} of project.godot never closes its brackets or quotes, so the file ends inside it. It looks cut short.`,
+        note: 'Close the value, or put back the last good copy of the file (git checkout project.godot).',
+      };
+    default:
+      return {
+        message: `${where} (${backtick(problem.text)}) is neither a [section] nor a key=value line. Godot does not stop on it: it reads the line together with the name of the next setting, so that setting is lost and nothing is said.`,
+        note: 'Delete the line, or write it as key=value under the section it belongs to.',
+      };
+  }
+}
+
+defineRule({
+  id: 'P005',
+  needsProject: true,
+  family: 'P',
+  title: 'project.godot is damaged',
+  severity: 'error',
+  confidence: 'high',
+  tier: 'manual',
+  languages: ['project'],
+  summary: 'project.godot has a merge-conflict marker, a section or value that never closes, a line that is neither [section] nor key=value, or a NUL character.',
+  why: 'Godot reads project.godot whole when it opens a project. A merge-conflict marker, a bracket or quote that never closes, or a NUL character makes it refuse: the project does not open, and the exit code can still be 0. A stray line is read as part of the name of the next setting, so that setting is lost without a word.\n\nThe usual causes are a merge conflict that was committed with its markers, a file cut short by a crashed save or by an assistant that rewrote it, a hand edit that dropped a bracket, and a file saved as UTF-16. This tool cannot read the Godot version from a file Godot refuses.',
+  checkProject(scan, rule) {
+    const project = scan.project;
+    const [problem] = project.config.problems;
+    if (!problem) return;
+    const config = project.configFile;
+    const ctx = scan.context(config);
+    const s = config.lineStarts[problem.line - 1];
+    const e = config.lineStarts[problem.line] ?? config.src.length;
+    const { message, note } = describeDamage(problem);
+    // Only a file Godot refuses leaves the scan without the settings: a stray line costs the next setting, which is read the same way here.
+    const refused = project.config.refusal ? ' Godot cannot open the project. This scan cannot tell which Godot version it is for, and what depends on the settings (input actions, autoloads, the main scene) may be wrong until the file is fixed.' : '';
+    ctx.report(rule, {
+      s, e,
+      ...(problem.kind === 'binary' ? { evidence: '' } : {}),
+      message: `${message}${refused}`,
+      fix: { tier: 'manual', note },
     });
   },
 });

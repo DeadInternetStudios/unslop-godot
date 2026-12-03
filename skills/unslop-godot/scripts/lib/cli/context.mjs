@@ -55,22 +55,36 @@ export function nextCommand(args, words) {
   return [invocation(), words, named && typedPath(named), ...options].filter(Boolean).join(' ');
 }
 
+let versionOfThisCopy;
+
+/**
+ * The version of this copy of the tool. `SKILL.md` carries it in its front matter, and every way of installing the skill puts that file
+ * beside the scripts, so a folder copied on its own still knows what it is. `package.json` is the fallback for a checkout that lost it.
+ */
 export function packageVersion() {
+  if (versionOfThisCopy) return versionOfThisCopy;
+  const skillRoot = join(HERE, '..', '..', '..');
   try {
-    return JSON.parse(readFileSync(join(HERE, '..', '..', '..', '..', '..', 'package.json'), 'utf8')).version;
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(join(skillRoot, 'SKILL.md'), 'utf8'))?.[1] ?? '';
+    const found = /^[ \t]+version:[ \t]*"?([\w.+-]+)"?[ \t]*$/m.exec(front)?.[1];
+    if (found) return (versionOfThisCopy = found);
+  } catch { /* no SKILL.md beside the scripts: try the package */ }
+  try {
+    return (versionOfThisCopy = JSON.parse(readFileSync(join(skillRoot, '..', '..', 'package.json'), 'utf8')).version);
   } catch {
-    return '0.0.0';
+    return 'unknown';
   }
 }
 
 function sourceNote(project) {
   if (project.loose && project.target.source !== 'flag') return '(no project.godot here and no --godot: the newest Godot; pass --godot 4.3 if the code is for that version)';
+  const damaged = !!project.config.refusal; // a file Godot refuses to load says little about the version
   switch (project.target.source) {
-    case 'project.godot': return '(from project.godot)';
+    case 'project.godot': return damaged ? '(from project.godot, which has a line Godot cannot read: see P005)' : '(from project.godot)';
     case 'flag': return '(from --godot)';
     case 'unslop.toml': return '(from .unslop.toml)';
     case 'godot3': return '(a Godot 3 project: checked against the newest Godot 4)';
-    default: return '(project.godot names no version: newest facts)';
+    default: return damaged ? '(project.godot cannot be read, so no version is known: newest facts)' : '(project.godot names no version: newest facts)';
   }
 }
 

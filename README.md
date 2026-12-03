@@ -95,7 +95,7 @@ Every command that reports takes `--json` and prints one document. [`docs/json.m
 
 ## What it checks
 
-60 rules in 15 families scan your code, scenes, resources and shaders.
+61 rules in 15 families scan your code, scenes, resources and shaders.
 
 | Family | What it finds | Example |
 |---|---|---|

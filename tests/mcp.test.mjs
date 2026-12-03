@@ -374,15 +374,28 @@ test('an argument the tool does not take is refused before anything runs, and th
 });
 
 test('a fix that writes says which project it changed on its first line, so the folder the server started in is never a surprise', async () => {
-  const t = project();
+  const t = project({ 'player.gd': GODOT3, 'enemy.gd': GODOT3 });
   try {
-    const applied = await one(call(1, 'unslop_fix', { project: t.root, apply: true, backup: true }));
+    const applied = await one(call(1, 'unslop_fix', { project: t.root, files: ['player.gd'], apply: true, backup: true }));
     assert.equal(applied.result.isError, false);
     assert.equal(text(applied).split('\n')[0], `Project: ${t.root}`);
     const dry = await one(call(2, 'unslop_fix', { project: t.root }));
     assert.ok(!text(dry).startsWith('Project:'), 'a preview writes nothing and says nothing about where');
-    const inFile = await one(call(3, 'unslop_fix', { project: join(t.root, 'player.gd'), apply: true, backup: true }));
+    const inFile = await one(call(3, 'unslop_fix', { project: join(t.root, 'enemy.gd'), apply: true, backup: true }));
     assert.equal(text(inFile).split('\n')[0], `Project: ${t.root}`, 'a file in the project names the project, not the file');
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a fix that wrote nothing does not open with the line that says a project was changed', async () => {
+  const t = project({ 'player.gd': 'extends Node\n\nfunc _ready():\n\tpass\n' });
+  try {
+    const none = await one(call(1, 'unslop_fix', { project: t.root, apply: true, backup: true }));
+    assert.equal(none.result.isError, false);
+    assert.match(text(none), /^No safe fixes to make against Godot 4\.2\./, 'the first line is the answer');
+    assert.doesNotMatch(text(none), /^Project:/m);
+    assert.ok(!existsSync(join(t.root, '.unslop', 'backups')), 'and no backup was made for it');
   } finally {
     t.cleanup();
   }

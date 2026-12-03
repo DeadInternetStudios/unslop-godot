@@ -5,6 +5,7 @@ import { annotateFile } from '../analysis/infer.mjs';
 import { Resolver } from '../analysis/resolver.mjs';
 import { checkIgnore, CONFIG_NAME } from '../project/unslop-config.mjs';
 import { allRules, idMatches } from '../rules/registry.mjs';
+import { printable } from '../util/printable.mjs';
 import { indexFile } from './index.mjs';
 import { parseSuppressions } from './suppress.mjs';
 
@@ -50,7 +51,8 @@ class FileContext {
 
   /**
    * Record a finding. Give `node` (any AST node or token with s/e) or explicit `s`/`e`.
-   * `fix` is { tier?, note?, edits?: [{ s, e, text }] }.
+   * `fix` is { tier?, note?, edits?: [{ s, e, text }] }. `evidence` replaces the line of the file that is shown under the finding:
+   * a file that is no text has no line worth showing.
    */
   report(rule, data) {
     const s = data.s ?? data.node?.s ?? 0;
@@ -68,15 +70,15 @@ class FileContext {
       col: start.col,
       endLine: end.line,
       endCol: end.col,
-      evidence: this.file.lineText(start.line).trim().slice(0, 200),
-      message: data.message,
+      evidence: data.evidence ?? printable(this.file.lineText(start.line).trim().slice(0, 200)), // a line of the file, which may hold what a terminal would obey
+      message: printable(data.message),
       why: data.why ?? rule.why,
       fix: null,
       target: this.target.label,
     };
     if (data.fix) {
       const tier = data.fix.tier ?? rule.tier;
-      finding.fix = { tier, note: data.fix.note ?? null };
+      finding.fix = { tier, note: data.fix.note == null ? null : printable(data.fix.note) };
       // An advisory is a note to read, not a change to make: it carries the advice and no patch, so no count and no fixer treats it as work.
       if (data.fix.edits?.length && finding.severity !== 'advisory') {
         finding.fix.edits = data.fix.edits.map((ed) => ({ start: ed.s, end: ed.e, text: ed.text }));
@@ -184,6 +186,7 @@ export class Scan {
       if (only?.length && !only.some((p) => idMatches(p, r.id))) return false;
       if (skip.length && skip.some((p) => idMatches(p, r.id))) return false;
       if (r.needsProject && this.project.loose) return false; // it reads project.godot or files a pasted script does not bring
+      if (r.needsConfig && this.project.config.refusal) return false; // Godot cannot load the settings it reads: P005 says so, and a gap in them is no mistake of the code
       return true;
     });
   }
@@ -280,7 +283,7 @@ export class Scan {
       suppressed: this.suppressed,
       unusedSuppressions: this.unusedSuppressions,
       internalErrors: this.internalErrors,
-      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, ...this.project.foreignFiles, unreadable: unreadable(files), rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
+      stats: { files: files.length, scenes: scenes.length, shaders: shaders.length, ...this.project.foreignFiles, symlinks: this.project.symlinks, unreadable: unreadable(files), rules: rules.length, ms: Date.now() - started, excluded: skipped.size, hidden, minConfidence: this.minConfidence, config: this.config ? { file: CONFIG_NAME, ignore: this.config.ignore, paths_exclude: this.config.pathsExclude } : null },
     };
   }
 }

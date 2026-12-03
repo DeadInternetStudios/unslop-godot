@@ -68,6 +68,7 @@
 | `shaders` | number | Shaders read. |
 | `csharp` | number | C# files of the project's own (not in `addons/`, `bin/` or `obj/`). The scan does not read them. |
 | `gdextension` | number | GDExtension files of the project's own. The scan does not read them. |
+| `symlinks` | array | Symbolic links in the project that lead to a script, scene, shader or folder outside it, as paths from the project folder (a folder ends with `/`). The scan does not follow links, so it did not read what they lead to. |
 | `unreadable` | array | Scripts the parser could not read in full. What it cannot read, no rule sees, so a clean scan of these covers less. A script in Godot 3 syntax is one: Godot 4 cannot read it either. |
 | `rules` | number | Rules that ran. |
 | `ms` | number | The time the scan took. |
@@ -366,6 +367,7 @@ An entry of `safe_fixes`, `review_fixes`, `needs_you` or `advisories`.
 | `uncovered` | array | Findings that are there after the repairs and were not before: the old code hid them. |
 | `files` | array | The files that changed, as paths from the project folder. |
 | `remaining` | number | Findings left after the last pass. |
+| `unreadable` | number | Scripts the last scan could not read in full, with no finding on the line where the parser stopped. Checks never ran on the part it could not read, so `remaining: 0` does not make such a script clean. |
 
 ### fix uncovered
 

@@ -3,7 +3,7 @@
 // projects named instead of scanned as loose files, and a mistyped name matched to the real one.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -17,6 +17,7 @@ const { invocation, nextCommand } = await lib('cli/context.mjs');
 const { parseArgs } = await lib('cli/args.mjs');
 const { SPECS } = await lib('cli/specs.mjs');
 const { nearest } = await lib('util/distance.mjs');
+const { forTerminal, printable } = await lib('util/printable.mjs');
 await lib('rules/index.mjs');
 
 const SLOP = 'extends KinematicBody2D\n\nexport var hp = 3\n\nfunc _ready():\n\tprint(hp)\n';
@@ -230,6 +231,52 @@ test('a project with C# or a GDExtension says that a clean scan covers less; add
   const gd = make({ 'project.godot': projectGodot('4.3'), 'player.gd': 'extends Node\n' });
   assert.doesNotMatch((await runCli(['scan', gd, '--no-color'])).out, /C# file|GDExtension file/, 'a GDScript project gets no such sentence');
   assert.doesNotMatch((await runCli(['scan', root, '--short'])).out, /C# file/, '--short is the findings and nothing else');
+});
+
+test('a link to code outside the project is named, because the scan does not follow it; a link to code inside it is not', async (t) => {
+  if (process.platform === 'win32') return t.skip('a link needs a privilege on Windows');
+  const outside = make({ 'bad.gd': SLOP, 'shared/also.gd': SLOP, 'notes.txt': 'not code\n' });
+  const root = make({ 'project.godot': projectGodot('4.3'), 'real.gd': 'extends Node\n' });
+  symlinkSync(join(outside, 'bad.gd'), join(root, 'linked.gd'));
+  symlinkSync(join(outside, 'shared'), join(root, 'shared'));
+  symlinkSync(join(root, 'real.gd'), join(root, 'alias.gd')); // inside: the real file is scanned
+  symlinkSync(join(outside, 'notes.txt'), join(root, 'notes.txt')); // not a script, a scene or a shader
+  symlinkSync(join(outside, 'missing.gd'), join(root, 'dangling.gd')); // leads nowhere: nothing is unread
+  const text = await runCli(['scan', root, '--no-color']);
+  assert.match(text.out, /\n2 symbolic links in this project \(linked\.gd, shared\/\) lead outside it\. The scan does not follow links, so what they lead to was not read, and a clean scan covers less\. Copy the code into the project to scan it\.\n?/);
+  assert.match(text.out, /1 script ·/, 'only the real script was read');
+  const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
+  assert.deepEqual(json.stats.symlinks, ['linked.gd', 'shared/']);
+  const one = make({ 'project.godot': projectGodot('4.3'), 'real.gd': 'extends Node\n' });
+  symlinkSync(join(outside, 'bad.gd'), join(one, 'linked.gd'));
+  assert.match((await runCli(['scan', one, '--no-color'])).out, /\nA symbolic link in this project \(linked\.gd\) leads outside it\. The scan does not follow links, so what it leads to was not read, and a clean scan covers less\./);
+  const plain = make({ 'project.godot': projectGodot('4.3'), 'real.gd': 'extends Node\n' });
+  assert.doesNotMatch((await runCli(['scan', plain, '--no-color'])).out, /symbolic link/, 'a project with no links gets no such sentence');
+  assert.deepEqual(JSON.parse((await runCli(['scan', plain, '--json'])).out).stats.symlinks, []);
+});
+
+test('a byte order mark at the start of a file is no column: the same line says the same column with it and without it', async () => {
+  const text = 'extends KinematicBody2D\n\nvar speed = 200\n';
+  const plain = make({ 'project.godot': projectGodot('4.3'), 'a.gd': text });
+  const marked = make({ 'project.godot': projectGodot('4.3'), 'a.gd': `\uFEFF${text}` });
+  const where = async (root) => JSON.parse((await runCli(['scan', root, '--json'])).out).findings.map((f) => `${f.rule}@${f.line}:${f.col}`);
+  const a = await where(plain);
+  assert.ok(a.includes('V001@1:9'), a.join(' '));
+  assert.deepEqual(await where(marked), a);
+});
+
+test('a control character in a scanned file is shown by name, so the file cannot act on the terminal that prints the finding', async () => {
+  const line = '\tvar x = yield(get_tree(), "idle_frame") # \u001b]52;c;ZWNobyBoaQ==\u0007 \u001b[31mred\u001b[0m\u0000 \u202e\r';
+  const root = make({ 'project.godot': projectGodot('4.3'), 'a.gd': `extends Node\n\nfunc _ready():\n${line}\n` });
+  const piped = await runCli(['scan', root, '--no-color']);
+  assert.match(piped.out, /V002/);
+  assert.doesNotMatch(piped.out, /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202e]/, 'no control character reaches the output');
+  assert.match(piped.out, /# ␛\]52;c;ZWNobyBoaQ==␇ ␛\[31mred␛\[0m␀ <U\+202E>/);
+  const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
+  assert.match(json.findings.find((f) => f.rule === 'V002').evidence, /^var x = yield\(get_tree\(\), "idle_frame"\) # ␛\]52/);
+  // What is shown on a terminal keeps the colours the tool paints and names everything else.
+  assert.equal(forTerminal('\u001b[1mbold\u001b[0m a\tb\r\nc \u001b]0;title\u0007 \u001b[2J \rx \u009b'), '\u001b[1mbold\u001b[0m a\tb\r\nc ␛]0;title␇ ␛[2J ␍x <U+009B>');
+  assert.equal(printable('a\tb\nc\u007f'), 'a\tb\nc␡');
 });
 
 test('on a terminal a long text wraps under its first word, and only the spaces between words change', () => {

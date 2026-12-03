@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
@@ -30,6 +30,16 @@ defineRule({
   check(ctx, rule) {
     for (const n of ctx.nodes('Name')) {
       if (n.name === 'still_here') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'still_here' }] } });
+    }
+  },
+});
+
+// A fix that writes more than one line. The text says `\n`, as every rule does.
+defineRule({
+  id: 'Z910', family: 'Z', title: 'test: a fix that adds a line', severity: 'error', confidence: 'high', tier: 'auto', summary: 'test only',
+  check(ctx, rule) {
+    for (const n of ctx.nodes('Name')) {
+      if (n.name === 'add_a_line') ctx.report(rule, { node: n, message: 'test', fix: { tier: 'auto', edits: [{ s: n.s, e: n.e, text: 'added_one()\n\tadded_two()' }] } });
     }
   },
 });
@@ -308,6 +318,54 @@ test('line endings, a byte order mark and spacing outside the patch stay exactly
   const want = text.replace('KinematicBody2D', 'CharacterBody2D').replace('export var', '@export var');
   assert.equal(result.refused, null);
   assert.ok(readFileSync(join(root, 'crlf.gd')).equals(Buffer.from(want, 'utf8')));
+});
+
+test('a fix that adds a line to a file with Windows line endings adds it with Windows line endings', () => {
+  const lines = ['extends Node', '', 'func _ready():', '\tadd_a_line', '\tpass', ''];
+  const crlf = makeProject({ 'a.gd': lines.join('\r\n') });
+  applyFixes(crlf, { allowDirty: true });
+  assert.equal(read(crlf, 'a.gd'), 'extends Node\r\n\r\nfunc _ready():\r\n\tadded_one()\r\n\tadded_two()\r\n\tpass\r\n', 'no line ends with a bare line feed');
+  const lf = makeProject({ 'a.gd': lines.join('\n') });
+  applyFixes(lf, { allowDirty: true });
+  assert.equal(read(lf, 'a.gd'), 'extends Node\n\nfunc _ready():\n\tadded_one()\n\tadded_two()\n\tpass\n', 'a file with line feeds gets line feeds');
+  const mixed = makeProject({ 'a.gd': 'extends Node\n\nfunc _ready():\n\tadd_a_line\n\tpass\n# one odd line\r\n' });
+  applyFixes(mixed, { allowDirty: true });
+  assert.equal(read(mixed, 'a.gd'), 'extends Node\n\nfunc _ready():\n\tadded_one()\n\tadded_two()\n\tpass\n# one odd line\r\n', 'the line ending most of the file uses wins');
+});
+
+test('a file that is read-only is left as it is, and the rest is fixed', { skip: process.platform === 'win32' && 'a read-only file is a different thing on Windows' }, () => {
+  const root = makeProject({ 'locked.gd': SLOP, 'open.gd': SLOP });
+  chmodSync(join(root, 'locked.gd'), 0o444);
+  const result = applyFixes(root, { allowDirty: true });
+  assert.equal(read(root, 'locked.gd'), SLOP, 'the read-only file keeps its bytes');
+  assert.equal(statSync(join(root, 'locked.gd')).mode & 0o777, 0o444, 'and its mode');
+  assert.equal(read(root, 'open.gd'), FIXED);
+  assert.deepEqual(result.skipped.filter((s) => s.file === 'locked.gd').map((s) => s.reason), ['it is read-only, so it is left as it is. Make it writable to fix it']);
+  assert.deepEqual(result.files.map((f) => f.rel), ['open.gd']);
+});
+
+test('fix at the safe tier says which file it skipped because it is read-only, and the closing line does not claim the project is clean', async () => {
+  if (process.platform === 'win32') return;
+  const root = makeProject({ 'locked.gd': SLOP });
+  chmodSync(join(root, 'locked.gd'), 0o444);
+  const r = await runCli(['fix', root, '--allow-dirty', '--no-color']);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /^No safe fixes to make against Godot 4\.3\.$/m);
+  assert.match(r.out, /skipped locked\.gd: it is read-only, so it is left as it is\. Make it writable to fix it/);
+  assert.equal(read(root, 'locked.gd'), SLOP);
+});
+
+test('when a fix leaves no errors in a project that holds a script the parser could not read, the closing line says so, and --json counts it', async () => {
+  const torn = 'extends Node\n\nfunc _ready():\n\tvar x = "never closed\n';
+  const root = makeProject({ 'a.gd': SLOP, 'torn.gd': torn });
+  const dry = JSON.parse((await runCli(['fix', root, '--dry-run', '--json'])).out);
+  assert.equal(dry.unreadable, 1, 'a count of 1 beside remaining that does not include it');
+  const r = await runCli(['fix', root, '--allow-dirty', '--no-color']);
+  assert.equal(r.code, 0, r.err);
+  const last = r.out.trimEnd().split('\n').at(-1);
+  assert.match(last, /^No errors left in what the scan could read\. 1 script did not read cleanly: torn\.gd:4 \(a string is never closed\)\. It may hold more\. .* check .* has a real Godot load the project, which finds more\.$/);
+  assert.doesNotMatch(r.out, /No errors left in the scan\./);
+  assert.equal(read(root, 'torn.gd'), torn, 'the torn script is not touched');
 });
 
 test('when a check after the write fails, the file goes back byte for byte', () => {

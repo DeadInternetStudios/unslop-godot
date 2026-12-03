@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { projectGodot, scanFiles } from './harness.mjs';
 import { lib } from './helpers.mjs';
 
 const { parseScene, nodePathOf, decodeValue } = await lib('project/scene.mjs');
@@ -135,6 +136,39 @@ test('text that is not a scene never throws and says what it could not read', ()
   assert.equal(s.nodes.length, 1);
   assert.equal(s.errors.length, 1);
   assert.equal(s.errors[0].line, 3);
+});
+
+const BODY = '[gd_scene format=3]\n\n[node name="Main" type="Node2D"]\n\n[node name="Player" type="Node2D" parent="."]\n';
+
+test('a node line that cannot be placed is set apart, and no list holds a half-read value', () => {
+  const cases = [
+    ['a parent that is cut off', `${BODY}[node name="Sprite" type="Sprite2D" parent="`, 'parent'],
+    ['a header cut before parent=', `${BODY}[node name="Sprite" type="Sprite2D" pare`, 'second-root'],
+    ['a second line with no parent', `${BODY}[node name="Stray" type="Node2D"]\n`, 'second-root'],
+    ['a name that is not in quotes', `${BODY}[node name=Stray type="Node2D" parent="."]\n`, 'name'],
+  ];
+  for (const [what, text, reason] of cases) {
+    const s = parseScene(text);
+    assert.deepEqual(s.brokenNodes.map((b) => b.reason), [reason], what);
+    assert.deepEqual(s.nodes.map((n) => n.name), ['Main', 'Player'], `${what}: the tree holds the nodes that could be placed`);
+    for (const n of s.nodes) for (const key of ['name', 'type', 'parent']) assert.ok(n[key] === null || typeof n[key] === 'string', `${what}: ${key} is a string or null`);
+  }
+  const whole = parseScene(BODY);
+  assert.equal(whole.brokenNodes.length, 0, 'a whole scene sets nothing apart');
+  assert.equal(whole.root.attrs.get('name').value, 'Main');
+});
+
+test('a scene cut off anywhere is one finding at most: no internal error, no half a value in a message', () => {
+  const cuts = new Set();
+  for (let at = 0; at <= PLAYER.length; at += 5) cuts.add(at);
+  for (let at = PLAYER.length - 60; at <= PLAYER.length; at++) cuts.add(at);
+  const trouble = [];
+  for (const cut of cuts) {
+    const { findings, internalErrors } = scanFiles({ 'project.godot': projectGodot('4.3', 'main.tscn'), 'main.tscn': PLAYER.slice(0, cut) });
+    if (internalErrors.length) trouble.push(`cut at ${cut}: ${JSON.stringify(internalErrors[0])}`);
+    for (const f of findings) if (/\[object Object\]|\bundefined\b|\bNaN\b/.test(f.message)) trouble.push(`cut at ${cut}: ${f.id} says "${f.message}"`);
+  }
+  assert.deepEqual(trouble, []);
 });
 
 test('decodeValue reads strings, numbers, references and arrays', () => {

@@ -105,10 +105,12 @@ function parseAttrs(text, i, end, base) {
 /**
  * Parse a scene or resource file.
  *
- * Returns { kind: 'scene' | 'resource' | null, header, extResources, subResources, nodes,
+ * Returns { kind: 'scene' | 'resource' | null, header, extResources, subResources, nodes, root, brokenNodes,
  * connections, editables, resource, blocks, errors } where `header` has the attributes of the
  * first block, each node is { name, type, parent, instance, groups, props, line, s, e, ... },
- * and `props` is a Map of key -> { raw, value, line, s, e }.
+ * and `props` is a Map of key -> { raw, value, line, s, e }. A node that cannot be placed in the tree
+ * (its parent is cut off or no string, or it is a second root) is in `brokenNodes` with the reason, not in `nodes`.
+ * Names, types, paths and ids in the lists are strings or null, never a half-read value.
  */
 export function parseScene(text) {
   const out = {
@@ -118,6 +120,8 @@ export function parseScene(text) {
     extResources: new Map(),
     subResources: new Map(),
     nodes: [],
+    root: null, // the block of the first node that has no parent
+    brokenNodes: [],
     connections: [],
     editables: [],
     resource: null,
@@ -190,6 +194,12 @@ export function refOf(raw) {
 
 const attr = (block, name) => block.attrs.get(name)?.value;
 
+/** An attribute that reads as a quoted string, or null. A value that was cut off or written some other way is no name and no path. */
+const stringAttr = (block, name) => {
+  const value = attr(block, name);
+  return typeof value === 'string' ? value : null;
+};
+
 function register(out, block) {
   const { tag } = block;
   switch (tag) {
@@ -200,26 +210,37 @@ function register(out, block) {
       out.format = typeof attr(block, 'format') === 'number' ? attr(block, 'format') : null;
       break;
     case 'ext_resource': {
-      const id = String(attr(block, 'id') ?? '');
+      const id = stringAttr(block, 'id') ?? String(attr(block, 'id') ?? '');
       out.extResources.set(id, {
-        id, type: attr(block, 'type') ?? null, path: attr(block, 'path') ?? null, uid: attr(block, 'uid') ?? null, line: block.line, block,
+        id, type: stringAttr(block, 'type'), path: stringAttr(block, 'path'), uid: stringAttr(block, 'uid'), line: block.line, block,
       });
       break;
     }
     case 'sub_resource': {
-      const id = String(attr(block, 'id') ?? '');
-      out.subResources.set(id, { id, type: attr(block, 'type') ?? null, line: block.line, block });
+      const id = stringAttr(block, 'id') ?? String(attr(block, 'id') ?? '');
+      out.subResources.set(id, { id, type: stringAttr(block, 'type'), line: block.line, block });
       break;
     }
     case 'node': {
       const groups = attr(block, 'groups');
       const instance = block.attrs.get('instance');
+      const parent = block.attrs.has('parent') ? stringAttr(block, 'parent') : null;
+      // A node that cannot be placed is kept apart from the tree, so no rule reads half of it: a parent that is cut off, a name that
+      // is no string, or a second node with no parent in a scene that already has its root.
+      const unplaceable = block.attrs.has('parent') && parent === null ? 'parent'
+        : block.attrs.has('name') && stringAttr(block, 'name') === null ? 'name'
+          : !block.attrs.has('parent') && out.root ? 'second-root' : null;
+      if (unplaceable) {
+        out.brokenNodes.push({ reason: unplaceable, name: stringAttr(block, 'name') ?? '', line: block.line, s: block.s, e: block.e, block });
+        break;
+      }
+      if (parent === null) out.root = block;
       out.nodes.push({
-        name: attr(block, 'name') ?? '',
-        type: attr(block, 'type') ?? null,
-        parent: block.attrs.has('parent') ? String(attr(block, 'parent')) : null,
+        name: stringAttr(block, 'name') ?? '',
+        type: stringAttr(block, 'type'),
+        parent,
         instance: instance ? refOf(instance.raw) : null,
-        instancePlaceholder: attr(block, 'instance_placeholder') ?? null,
+        instancePlaceholder: stringAttr(block, 'instance_placeholder'),
         groups: Array.isArray(groups) ? groups.filter((g) => typeof g === 'string') : [],
         props: block.props,
         attrs: block.attrs,
@@ -232,18 +253,18 @@ function register(out, block) {
     }
     case 'connection':
       out.connections.push({
-        signal: attr(block, 'signal') ?? '',
-        from: attr(block, 'from') ?? '',
-        to: attr(block, 'to') ?? '',
-        method: attr(block, 'method') ?? '',
-        flags: attr(block, 'flags') ?? 0,
+        signal: stringAttr(block, 'signal') ?? '',
+        from: stringAttr(block, 'from') ?? '',
+        to: stringAttr(block, 'to') ?? '',
+        method: stringAttr(block, 'method') ?? '',
+        flags: typeof attr(block, 'flags') === 'number' ? attr(block, 'flags') : 0,
         line: block.line,
         attrs: block.attrs,
         block,
       });
       break;
     case 'editable':
-      out.editables.push({ path: attr(block, 'path') ?? '', line: block.line, block });
+      out.editables.push({ path: stringAttr(block, 'path') ?? '', line: block.line, block });
       break;
     case 'resource':
       out.resource = block;

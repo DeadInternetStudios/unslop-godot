@@ -14,6 +14,7 @@ import { version } from '../cli/commands/version.mjs';
 import { invocation } from '../cli/context.mjs';
 import { io } from '../cli/io.mjs';
 import { findProjectRoot } from '../project/project.mjs';
+import { printable } from '../util/printable.mjs';
 
 /** Run `fn` with the commands' output collected instead of printed. */
 export async function capture(fn) {
@@ -62,7 +63,7 @@ const printsCommands = (text) => text.includes(`${invocation()} `);
 /** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. `meaning` says what 1 means for this command. */
 export function result(done, format, meaning = 'the command found something') {
   const failed = done.code !== 0 && done.code !== 1;
-  const text = inToolWords((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'));
+  const text = inToolWords(printable((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'))); // a host may show this on a terminal
   if (format === 'json' && !failed) {
     try {
       const structured = JSON.parse(done.out);
@@ -105,7 +106,10 @@ function unknownArguments(spec, args) {
   return `unknown argument${extra.length === 1 ? '' : 's'} ${extra.map((key) => `"${key}"`).join(', ')}: ${spec.name} takes ${known.join(', ')}.${hint} Nothing was run.`;
 }
 
-/** The project a call that writes will change, as a line a model reads before the result: the folder the server started in is easy to forget. */
+/** The line `fix` prints when it has changed files. A call that found nothing to fix, or refused, prints none of it. */
+const WROTE = /^Fixed \d+ findings? in \d+ files?\.$/m;
+
+/** The project a call that wrote has changed, as a line a model reads before the result: the folder the server started in is easy to forget. */
 function projectLine(args) {
   const start = resolve(str(args.project) ?? process.cwd());
   let folder = start;
@@ -128,7 +132,7 @@ function tool(spec, build, command, { budget = 0 } = {}) {
       let done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
       if (budget && format === 'text' && !args.short && done.out.length > budget) done = await asList(done, () => command([...argv, '--short']), budget);
       const answer = result(done, format, spec.exitOne);
-      return spec.namesProject?.(args) && !answer.structured ? { ...answer, text: `${projectLine(args)}${answer.text}` } : answer;
+      return !answer.structured && spec.namesProject?.(args, done) ? { ...answer, text: `${projectLine(args)}${answer.text}` } : answer;
     },
   };
 }
@@ -177,7 +181,7 @@ export function buildTools() {
     tool({
       name: 'unslop_fix',
       title: 'Fix what the scan found',
-      description: 'Apply the safe fixes of a scan (renames, typed-code repairs and the like), or show them. By default nothing is written: you get the diff. Set apply to true to write: it changes files in the project, and the first line of the answer names the project. tier "review" adds the fixes that change behaviour (delta, signals); make those one at a time and say why. It refuses to write when git has uncommitted changes unless backup is true, and it never touches addons/, .godot/, *.import, *.uid or project.godot.',
+      description: 'Apply the safe fixes of a scan (renames, typed-code repairs and the like), or show them. By default nothing is written: you get the diff. Set apply to true to write: it changes files in the project, and when it wrote, the first line of the answer names the project. tier "review" adds the fixes that change behaviour (delta, signals); make those one at a time and say why. It refuses to write when git has uncommitted changes unless backup is true, and it never touches addons/, .godot/, *.import, *.uid or project.godot.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -194,7 +198,7 @@ export function buildTools() {
         additionalProperties: false,
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-      namesProject: (a) => a.apply === true,
+      namesProject: (a, done) => a.apply === true && WROTE.test(done.out),
     }, (a) => [
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip), ...option('tier', str(a.tier)),
       ...(a.apply === true ? [] : ['--dry-run']), ...flag('backup', a.backup), ...option('godot', str(a.godot)),

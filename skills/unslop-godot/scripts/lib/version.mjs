@@ -24,10 +24,14 @@ export function describeProject(project) {
   if (declared && lowerBound && compareVersions(lowerBound.minor, declared) > 0) {
     notes.push(`project.godot says ${declared}, but ${lowerBound.why}: the project has been opened in Godot ${lowerBound.minor} or newer.`);
   }
+  const damage = cfg.refusal;
   if (!declared && !cfg.isGodot3) {
-    notes.push(lowerBound
-      ? `project.godot names no Godot version. The files say ${lowerBound.minor} or newer (${lowerBound.why}). Checking against the newest facts.`
-      : 'project.godot names no Godot version. Checking against the newest facts.');
+    if (damage) notes.push(`project.godot cannot be read (line ${damage.line}), so no Godot version is known. Checking against the newest facts.`);
+    else {
+      notes.push(lowerBound
+        ? `project.godot names no Godot version. The files say ${lowerBound.minor} or newer (${lowerBound.why}). Checking against the newest facts.`
+        : 'project.godot names no Godot version. Checking against the newest facts.');
+    }
   }
   return {
     root: project.root,

@@ -14,6 +14,8 @@
 // `why` is what the scan prints under a finding, so the first paragraph says what breaks in words
 // a beginner can follow, in at most WHY_LIMIT characters. Measurements and the limits of the rule
 // go after a blank line: `rule.detail` holds them, and `explain` and the catalog show them.
+// `needsConfig: true` says that the rule judges the code by what project.godot holds (the input map, the main scene). While
+// project.godot cannot be read, what is missing from it is not the person's mistake, so such a rule stays out of the scan.
 // `cascades: true` says that the fix can uncover more findings of the same rule further down
 // (`var a := n` becomes `var a = n`, and a later `var z := a` is now refused). `fix` judges such a
 // rule by where the passes end up, not by each pass.

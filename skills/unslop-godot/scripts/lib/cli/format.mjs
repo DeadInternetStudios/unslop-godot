@@ -310,6 +310,12 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     const only = foreign.length === 1 && /^1 /.test(foreign[0]);
     sentence(`${foreign.join(' and ')} ${only ? 'is' : 'are'} in this project. The scan reads GDScript, scenes and shaders, not C# or native code, so a clean scan covers less.`, { paint: c.dim });
   }
+  const linked = stats.symlinks ?? [];
+  if (linked.length) {
+    const one = linked.length === 1;
+    const names = `${linked.slice(0, 3).join(', ')}${linked.length > 3 ? ` and ${linked.length - 3} more` : ''}`;
+    sentence(`${one ? 'A symbolic link' : `${linked.length} symbolic links`} in this project (${names}) ${one ? 'leads' : 'lead'} outside it. The scan does not follow links, so what ${one ? 'it leads' : 'they lead'} to was not read, and a clean scan covers less. Copy the code into the project to scan it.`, { paint: c.dim });
+  }
   if (hidden) sentence(`${pluralize(hidden, 'finding')} below "${minConfidence}" confidence ${hidden === 1 ? 'is' : 'are'} hidden. --min-confidence judgment shows every one.`, { paint: c.dim });
   if (config && (config.ignore.length || config.paths_exclude.length)) {
     const parts = [config.ignore.length ? `ignoring ${config.ignore.join(', ')}` : null, config.paths_exclude.length ? `leaving out ${config.paths_exclude.join(', ')}${excluded ? ` (${pluralize(excluded, 'file')})` : ''}` : null].filter(Boolean);

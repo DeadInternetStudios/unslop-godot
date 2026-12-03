@@ -238,17 +238,17 @@
     },
     "F001": {
       "file": "main.tscn",
-      "line": 3,
+      "line": 7,
       "code": [
-        "[node name=\"Main\" type=\"Node2D\" parent=\".\"]"
+        "[node name=\"Sprite\" type=\"Sprite2D\" pare"
       ],
-      "message": "The first node of the scene, `Main`, has a parent (`.`). The root node of a scene has none.",
+      "message": "`Sprite` has no `parent=`, which makes it a second root: a scene has one, `Main`. Godot does not load the scene. If this line was cut short, the rest of it was lost.",
       "docs": [],
       "fix": {
         "tier": "manual",
         "before": [],
         "after": [],
-        "note": "Remove parent=\"...\" from the first [node] line, and give the other nodes parents inside the scene."
+        "note": "Give it parent=\".\" to make it a child of the root, or move it into a scene of its own."
       }
     },
     "F002": {
@@ -479,6 +479,22 @@
         "before": [],
         "after": [],
         "note": "Project > Project Settings > Application > Run > Main Scene: pick a scene that exists."
+      }
+    },
+    "P005": {
+      "file": "project.godot",
+      "line": 3,
+      "code": [
+        "<<<<<<< HEAD",
+        "[application]"
+      ],
+      "message": "Line 3 of project.godot is a merge-conflict marker (`<<<<<<< HEAD`) that was committed with the file. Godot cannot open the project. This scan cannot tell which Godot version it is for, and what depends on the settings (input actions, autoloads, the main scene) may be wrong until the file is fixed.",
+      "docs": [],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Keep one side of the conflict: delete the three marker lines (<<<<<<<, =======, >>>>>>>) and the side you do not want."
       }
     },
     "R001": {

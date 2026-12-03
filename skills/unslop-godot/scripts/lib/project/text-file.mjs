@@ -57,6 +57,8 @@ export class TextFile {
       const mid = (lo + hi + 1) >> 1;
       if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
     }
-    return { line: lo + 1, col: offset - starts[lo] + 1 };
+    // An editor's byte order mark sits before the first character of line 1 and is no column of it.
+    const mark = lo === 0 && this.src.charCodeAt(0) === 0xfeff ? 1 : 0;
+    return { line: lo + 1, col: Math.max(1, offset - starts[lo] + 1 - mark) };
   }
 }

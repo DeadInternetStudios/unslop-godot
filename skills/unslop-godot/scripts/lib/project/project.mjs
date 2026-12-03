@@ -2,7 +2,7 @@
 // files that matter and indexing every script, so rules can ask "is this class
 // or member declared anywhere in the project" before they call something wrong.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { Facts, parseVersion } from '../facts.mjs';
 import { buildModel } from '../analysis/model.mjs';
@@ -21,6 +21,8 @@ export function looseLimit() {
   const n = Number(process.env.UNSLOP_LOOSE_LIMIT);
   return Number.isInteger(n) && n > 0 ? n : 20_000;
 }
+/** The files a scan reads, as far as a link to one matters. */
+const LINKED_KINDS = /\.(?:gd|tscn|tres|gdshader|gdshaderinc)$/;
 export const TEXT_EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc', '.cs', '.godot', '.cfg', '.import', '.gdextension']);
 
 export { sha1 };
@@ -50,14 +52,28 @@ export function toRes(rel) {
  * Folders are read breadth first, so the files nearest the top come first. With a `limit` the walk
  * stops after that many directory entries and sets `.truncated`: a folder of loose files is a
  * guess at what the person meant, and `/tmp` or a home folder must not take minutes to answer.
+ * A symbolic link is not followed (a link that points back up would never end). One that leads to
+ * a script, scene, shader or folder outside the project is recorded in `.links`, because what it
+ * leads to goes unread; a link to something inside the project is read by its real path.
  */
 function listFiles(root, { skipProjects = false, limit = Infinity } = {}) {
   const out = [];
   out.ignoredDirs = [];
   out.nestedProjects = [];
+  out.links = [];
   out.truncated = false;
   const queue = [root];
   let seen = 0;
+  let realRoot = null;
+  const leadsOutside = (abs) => {
+    try {
+      realRoot ??= realpathSync(root);
+      const real = realpathSync(abs);
+      return real !== realRoot && !real.startsWith(realRoot + sep);
+    } catch {
+      return false; // a link to nothing: there is nothing unread
+    }
+  };
   for (let i = 0; i < queue.length; i++) {
     const dir = queue[i];
     let entries;
@@ -76,6 +92,14 @@ function listFiles(root, { skipProjects = false, limit = Infinity } = {}) {
         queue.push(sub);
       } else if (e.isFile()) {
         out.push(join(dir, e.name));
+      } else if (e.isSymbolicLink() && !skipProjects && !SKIP_DIRS.has(e.name)) {
+        const abs = join(dir, e.name);
+        let kind = null;
+        try {
+          const target = statSync(abs);
+          kind = target.isDirectory() ? 'folder' : target.isFile() && LINKED_KINDS.test(e.name) ? 'file' : null;
+        } catch { /* a link to nothing */ }
+        if (kind && leadsOutside(abs)) out.links.push({ abs, folder: kind === 'folder' });
       }
     }
   }
@@ -134,10 +158,11 @@ export class Project {
     this.config = readProject(this.configText);
     this.userConfig = this.loose ? null : readUnslopConfig(root); // .unslop.toml, or null
     this.allFiles = options.fileList
-      ? Object.assign([...options.fileList], { ignoredDirs: [], nestedProjects: [], truncated: false })
+      ? Object.assign([...options.fileList], { ignoredDirs: [], nestedProjects: [], links: [], truncated: false })
       : listFiles(root, { skipProjects: this.loose, limit: this.loose ? this.looseLimit : Infinity });
     this.truncated = this.allFiles.truncated; // loose files only: the walk stopped before it had seen everything
     this.nestedProjects = this.allFiles.nestedProjects.map((abs) => relative(root, abs).split(sep).join('/')).sort(); // loose files only: the projects left out
+    this.symlinks = this.allFiles.links.map(({ abs, folder }) => relative(root, abs).split(sep).join('/') + (folder ? '/' : '')).sort(); // links the walk did not follow, leading outside the project
     this.configFile = new TextFile(this, join(root, 'project.godot'), this.configText, { rel: 'project.godot' });
     this.scripts = new Map(); // res path -> ScriptFile
     this.scenes = new Map(); // res path -> SceneFile (.tscn and .tres)

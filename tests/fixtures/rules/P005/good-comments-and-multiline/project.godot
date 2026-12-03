@@ -1,0 +1,14 @@
+; Engine configuration file.
+config_version=5
+
+[application] ; the game itself
+
+config/name="fixture"
+config/features=PackedStringArray("4.3")
+
+[input]
+
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"keycode":32,"unicode":32)]
+}

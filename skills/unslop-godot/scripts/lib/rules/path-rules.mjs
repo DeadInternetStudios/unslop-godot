@@ -269,6 +269,7 @@ function knownActions(scan) {
 defineRule({
   id: 'R002',
   needsProject: true,
+  needsConfig: true,
   family: 'R',
   title: 'Input action that is not defined',
   severity: 'error',

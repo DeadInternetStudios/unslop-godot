@@ -29,6 +29,18 @@ export function fixKind(finding) {
   return fix.note ? 'manual' : null;
 }
 
+/** The line ending that most of the text uses, so a line a fix adds does not put a second ending into the file. */
+function lineEnding(text) {
+  const crlf = text.match(/\r\n/g)?.length ?? 0;
+  const lf = (text.match(/\n/g)?.length ?? 0) - crlf;
+  return crlf > lf ? '\r\n' : '\n';
+}
+
+/** The edits of one fix, with the file's line ending in the text they insert. A rule writes `\n`: a file saved with CRLF gets CRLF. */
+function inLineEnding(edits, eol) {
+  return eol === '\n' ? edits : edits.map((e) => (e.text.includes('\n') ? { ...e, text: e.text.replace(/\r?\n/g, eol) } : e));
+}
+
 /** Where an edit's text ends up in the patched file, given every edit that applies to it. */
 function shifted(edit, all) {
   let shift = 0;
@@ -59,10 +71,11 @@ export function planFixes(findings, project, { tiers = ['auto'] } = {}) {
     const script = project.fileAt(toRes(rel));
     if (!script) { for (const f of list) skipped.push({ finding: f, reason: 'the file is not a script or scene of this project' }); continue; }
     const candidates = [];
+    const eol = lineEnding(script.src);
     for (const f of list) {
       if (f.fix.fileHash !== script.hash) { skipped.push({ finding: f, reason: 'the file changed after the scan; scan again' }); continue; }
       if (!validGroup(f.fix.edits, script.src.length)) { skipped.push({ finding: f, reason: 'the fix has overlapping or out-of-range edits' }); continue; }
-      candidates.push({ finding: f, edits: f.fix.edits, range: groupRange(f.fix.edits) });
+      candidates.push({ finding: f, edits: inLineEnding(f.fix.edits, eol), range: groupRange(f.fix.edits) });
     }
     candidates.sort((a, b) => a.range.start - b.range.start || a.range.end - b.range.end);
     const accepted = [];

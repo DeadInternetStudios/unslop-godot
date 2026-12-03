@@ -12,6 +12,7 @@ import { snakeKeys } from '../../schema.mjs';
 import { recordFixes } from '../../state.mjs';
 import { checkedFiles, openFromArgs, typedPath } from '../context.mjs';
 import { pluralize, useColor } from '../format.mjs';
+import { placesOf } from '../../unreadable.mjs';
 import { checkRuleFilters } from '../rule-filter.mjs';
 import { dict } from '../../util/dict.mjs';
 import { io } from '../io.mjs';
@@ -106,6 +107,7 @@ export function fixJson(result) {
     uncovered: result.uncovered.map((f) => ({ id: f.id, file: f.file, line: f.line, severity: f.severity })),
     files: result.files.map((f) => f.rel),
     remaining: result.findingsAfter.length,
+    unreadable: result.unreadableAfter.length,
   });
 }
 
@@ -173,6 +175,12 @@ export async function fix(argv) {
   }
   for (const s of result.skipped.slice(0, 8)) out(`Skipped ${skipText(s)}.`);
   const left = result.findingsAfter.filter((f) => f.severity === 'error').length;
-  if (!result.dryRun) out(left ? `${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.` : `No errors left in the scan. ${ctx.cmd('check')} has a real Godot load the project, which finds more.`);
+  const torn = result.unreadableAfter;
+  if (!result.dryRun) {
+    if (left) out(`${pluralize(left, 'error')} still to fix. Run ${ctx.cmd('scan')} to see them.`);
+    // A script that did not read in full has checks that never ran, so "no errors" is about the rest of the project.
+    else if (torn.length) out(`No errors left in what the scan could read. ${pluralize(torn.length, 'script')} did not read cleanly: ${placesOf(torn)}. ${torn.length === 1 ? 'It may' : 'They may'} hold more. ${ctx.cmd('check')} has a real Godot load the project, which finds more.`);
+    else out(`No errors left in the scan. ${ctx.cmd('check')} has a real Godot load the project, which finds more.`);
+  }
   return 0;
 }

@@ -8,7 +8,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 
 ### Scan
 
-- 60 rules in 15 families look for the mistakes AI assistants make in Godot 4 code, scenes, resources, shaders and `project.godot`. 35 of them report errors, 20 warnings and 5 advice. Each finding says why it breaks and what to write instead.
+- 61 rules in 15 families look for the mistakes AI assistants make in Godot 4 code, scenes, resources, shaders and `project.godot`. 36 of them report errors, 20 warnings and 5 advice. Each finding says why it breaks and what to write instead.
 - `unslop rules --all` also lists 222 catalogued mistakes that do not scan yet. Each has a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
 - Names, signatures and the version a name appeared in come from the Godot source at 26 stable versions, 4.0 to 4.7.2. A project that names a newer Godot gets advice that says the facts end at 4.7.2.
 - A `.unslop.toml` file sets the rules to skip, the paths to leave out and the minimum confidence. A comment `# unslop:ignore ID` silences one line, and a scan lists the comments that silence nothing.
@@ -17,6 +17,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `R005` names the function the script already has. A scene that connects `_on_start_button_pressed` to a script with `_on_start_pressed` now says to point the connection there, and `--tier review` makes that edit. A name only a few letters off is a hint with no patch, because it may be another handler. A handler that another line already connects to the same signal gets the advice to remove the duplicate connection.
 - `V002` no longer teaches `await get_tree().timeout`, a signal the scene tree does not have. `yield(get_tree(), "idle_frame")` becomes `await get_tree().process_frame`, and `yield(get_tree(), "timeout")` stays an error whose fix line asks which wait you meant: one frame, or a time with `create_timer`.
 - `D002` takes out the whole line when removing `* delta` would leave `velocity = velocity`. `D004` claims a line such as `position.x += 2` in a body and `D001` stays quiet there, so one line no longer gets two repairs that contradict each other. `D004` also reads a script that still extends `KinematicBody2D`.
+- `P005` reports a `project.godot` that Godot cannot read: a merge-conflict marker, a section or value that never closes, a line that is neither `[section]` nor `key=value`, or a NUL character (a file saved as UTF-16). The header then says that the file names no version, and `P003` and `R002`, which judge the code by what the file holds, stay out until it is fixed.
+- A scene cut off in the middle of a node line, or with a second root, gets one `F001` finding that names the line. A node the tool cannot place stays out of the tree, so no rule reads half of it and no message shows `[object Object]`.
+- A scan names the symbolic links it did not follow when they lead to a script, scene, shader or folder outside the project (`stats.symlinks` in `--json`). A link to code inside the project is read by its real path.
 
 ### Reading the output
 
@@ -47,6 +50,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - Confidence has one vocabulary in the sheet, the report, `--json`, `SKILL.md` and the MCP schema: `high` (no mark), `medium` (`(likely)`), `context` (`(context)`) and `judgment` (an advisory). A report line carries the mark, and the report says "the tool read the code; no Godot ran it" when no engine ran.
 - Printed commands use the name this copy was started with: `unslop-godot ...` when the package is installed, `node <path>/unslop.mjs ...` from a clone, with quotes when the path has a space. `explain`, `lookup`, `facts`, `rules`, the decoder and `--help` follow, and the help says what stands for the name in its examples.
 - `--width` also cuts a call chain after a dot or a bracket, and a single word wider than the row. A command stays whole, so it still copies. `facts` prints the source commit of each version only in `--json`. `doctor` and `version` name a pre-release binary the same way (`4.8-rc1 (pre-release)`).
+- A control character in a scanned file is shown by name in a finding: `␛` for escape, `␀` for NUL, `<U+202E>` for a right-to-left override. On a terminal, a script cannot write the clipboard or clear the screen with `ESC` codes, and the colours the tool paints itself still work. Into a pipe, a diff keeps the bytes of the file.
+- The column of a finding on line 1 does not count a byte order mark: a script saved with one and without one gives the same column.
+- When `fix` leaves no errors in a project that holds a script the parser could not read, the closing line says so and names the script (`unreadable` in `fix --json`). It no longer says "No errors left in the scan" over a script the scan could not read.
 
 ### Fix
 
@@ -57,6 +63,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `fix` at the safe tier says how many more fixes wait for `--tier review` and prints the command that previews them. The undo line for a clean git tree names the files the fix changed, not the whole tree.
 - It checks each file after it writes, and puts the bytes back when the file got worse. A second run changes nothing.
 - `backup` and `restore` copy the files a fix may change and put them back.
+- `fix` leaves a read-only file as it is and says so. A line it adds to a file with Windows line endings has Windows line endings.
 
 ### Engine check and probe
 
@@ -81,13 +88,14 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `init` sets a project up: settings, session and post-edit hooks for Claude Code and Cursor, a copy of the skill and, with `--mcp`, the MCP server. A second run changes nothing.
 - `mcp` serves eight tools over the Model Context Protocol: version, scan, fix, check, probe, lookup, explain and report. Only version, lookup and explain are marked read-only. Scan, check and probe leave the code alone but write `.unslop/state.json`, and their descriptions say so.
 - `report` lists the fixes it made, what needs a person and how it checked each one.
+- A copy of the `skills/unslop-godot/` folder on its own says which version it is: the number comes from `SKILL.md`, which every way of installing the skill puts beside the scripts.
 - Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
 - A mistyped option stops the run and names the nearest real one.
 - `SKILL.md` covers a user who only says what the game does ("the player falls through the floor") and points to the note for each symptom. A missing input action (R002) is the one thing an agent may write into `project.godot`. `references/domains/input.md` has the lines and the key codes, and a test holds the codes to the class reference.
 - `scan --files` lists the findings in the files it names. A rule that reads the whole project, such as the main scene or the connections of a scene, used to add a finding in another file to `scan --files player.gd`, so "1 script" came with three files and the counts did not match `fix --files`. The post-edit hook still names such a finding, on one line below its own list.
 - The post-edit hook lists the problems in the files the edit touched, with their folders and one `explain` command for all the rules. What is open elsewhere is one line below it, "Also open, not from this edit". The session card gives the `--files` form for a project that is not in git.
 - `SKILL.md` labels each block: run in order, or pick one. It shows `--files` paths from the project folder, puts `--backup` on the first `fix`, names the skill folder in each reference path and runs `probe` only under its condition.
-- The MCP server refuses an argument a tool does not take (`path` instead of `project`) before it runs anything. `unslop_fix` carries the destructive hint, and its first line names the project it changed. `unslop_scan` takes `short`, and a sheet over 40,000 characters arrives as the counts and one line for each finding, with the way to ask for the detail. A text answer that prints shell commands ends with a line that turns them into tool calls.
+- The MCP server refuses an argument a tool does not take (`path` instead of `project`) before it runs anything. `unslop_fix` carries the destructive hint, and when it wrote files its first line names the project it changed. `unslop_scan` takes `short`, and a sheet over 40,000 characters arrives as the counts and one line for each finding, with the way to ask for the detail. A text answer that prints shell commands ends with a line that turns them into tool calls.
 
 ### Maintenance
 

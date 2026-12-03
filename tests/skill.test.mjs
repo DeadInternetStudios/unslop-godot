@@ -3,10 +3,11 @@
 // reader only to Godot names that exist.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { projectGodot } from './harness.mjs';
 import { ROOT, SKILL, lib, runCli } from './helpers.mjs';
 
@@ -67,6 +68,19 @@ test('the version in the front matter is the package version, and the facts rang
   const first = manifest.versions[0].id;
   const last = manifest.versions.at(-1).id;
   assert.match(metadata, new RegExp(`facts: "${first.replace(/\./g, '\\.')}-${last.replace(/\./g, '\\.')}"`), 'run the facts build and update metadata.facts');
+});
+
+test('a copy of the skill folder on its own, in a folder with a space and a letter with an accent, says which version it is', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'unslop alone æ-'));
+  try {
+    const copy = join(home, 'unslop-godot');
+    cpSync(SKILL, copy, { recursive: true });
+    const { packageVersion } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'context.mjs')).href);
+    assert.equal(existsSync(join(copy, 'package.json')), false, 'the skill folder has no package.json: the version has to come from SKILL.md');
+    assert.equal(packageVersion(), pkg.version);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test('SKILL.md stays under 2,000 words, front matter included', () => {

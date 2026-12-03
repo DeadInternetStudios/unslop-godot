@@ -20,6 +20,7 @@ import { relative, sep } from 'node:path';
 import { scanProject } from '../engine/scan.mjs';
 import { openProject, toRes } from '../project/project.mjs';
 import { getRule } from '../rules/registry.mjs';
+import { unexplained } from '../unreadable.mjs';
 import { backupCovers, createBackup, rawHashes } from './backup.mjs';
 import { gitState } from './git.mjs';
 import { planFixes } from './plan.mjs';
@@ -95,6 +96,15 @@ function writeAtomic(abs, text) {
   renameSync(tmp, abs);
 }
 
+/** A file whose owner cannot write it: someone made it read-only, and a fix does not undo that. */
+function isReadOnly(abs) {
+  try {
+    return (statSync(abs).mode & 0o200) === 0;
+  } catch {
+    return false;
+  }
+}
+
 /** The bytes on disk are exactly this text, so writing text back changes nothing but the patches. */
 function isRoundTrip(abs, text) {
   try {
@@ -110,7 +120,8 @@ function isRoundTrip(abs, text) {
  * @param options  { tiers, only, skip, godot, scope: Set of relative paths, dryRun, allowDirty,
  *                   backupFirst, maxPasses, beforeWrite, verifyHook }
  *                 `beforeWrite` and `verifyHook` exist so the tests can make the world misbehave.
- * @returns {{ refused, passes, applied, reverted, skipped, files, safety, findingsBefore, findingsAfter, uncovered }}
+ * @returns {{ refused, passes, applied, reverted, skipped, files, safety, findingsBefore, findingsAfter, unreadableAfter, uncovered }}
+ *          `unreadableAfter` lists the scripts that the final scan still could not read in full and no finding explains.
  */
 export function applyFixes(root, options = {}) {
   const report = runFixes(root, options);
@@ -121,7 +132,12 @@ export function applyFixes(root, options = {}) {
 function runFixes(root, options) {
   const { tiers = ['auto'], only, skip, godot, scope = null, dryRun = false, allowDirty = false, backupFirst = false, maxPasses = 5 } = options;
   const open = (extra) => openProject(root, { godot, ...options.open, ...extra });
-  const report = { dryRun, refused: null, passes: 0, applied: [], reverted: [], skipped: [], files: [], safety: null, findingsBefore: [], findingsAfter: [] };
+  const report = { dryRun, refused: null, passes: 0, applied: [], reverted: [], skipped: [], files: [], safety: null, findingsBefore: [], findingsAfter: [], unreadableAfter: [] };
+  /** What is left is what the last scan found, and the scripts that scan could not read: "no errors" over a torn script is not a clean script. */
+  const settle = (result) => {
+    report.findingsAfter = result.findings;
+    report.unreadableAfter = unexplained(result);
+  };
   const overlay = new Map();
   const original = new Map();
   const locked = new Set();
@@ -139,6 +155,9 @@ function runFixes(root, options) {
         if (script && !isRoundTrip(script.abs, script.src)) {
           locked.add(rel);
           report.skipped.push({ file: rel, line: null, id: null, reason: 'it is not plain UTF-8 text, so a fix could change bytes it should not touch' });
+        } else if (script && isReadOnly(script.abs)) {
+          locked.add(rel);
+          report.skipped.push({ file: rel, line: null, id: null, reason: 'it is read-only, so it is left as it is. Make it writable to fix it' });
         }
       }
     }
@@ -150,7 +169,7 @@ function runFixes(root, options) {
       seenSkips.add(key);
       report.skipped.push({ file: s.finding.file, line: s.finding.line, id: s.finding.id, reason: s.reason });
     }
-    if (!plan.files.length) { report.findingsAfter = scan.findings; settled = true; break; }
+    if (!plan.files.length) { settle(scan); settled = true; break; }
 
     report.passes = pass;
     const rels = plan.files.map((f) => f.rel);
@@ -185,7 +204,7 @@ function runFixes(root, options) {
       fixedIds.set(f.rel, ids);
     }
   }
-  if (!settled) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
+  if (!settled) settle(scanProject(open({ overlay }), { only, skip }));
 
   // A rule that cascades is judged by where the passes ended up: a file that ends with more
   // findings of such a rule than it started with goes back to what it was.
@@ -219,7 +238,7 @@ function runFixes(root, options) {
       putBack = true;
     }
   }
-  if (putBack) report.findingsAfter = scanProject(open({ overlay }), { only, skip }).findings;
+  if (putBack) settle(scanProject(open({ overlay }), { only, skip }));
 
   for (const [abs, text] of overlay) {
     const was = original.get(abs);
@@ -272,6 +291,6 @@ function runFixes(root, options) {
     report.files = report.files.filter((x) => x !== f);
     report.applied = report.applied.filter((a) => a.file !== f.rel);
   }
-  report.findingsAfter = scanProject(open(), { only, skip }).findings;
+  settle(scanProject(open(), { only, skip }));
   return report;
 }
