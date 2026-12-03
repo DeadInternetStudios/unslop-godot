@@ -178,7 +178,7 @@ The four programs need only Node. Each calls the tool's own functions on a small
 
 "Exhaustive" means the program visited every reachable state of its model. For the others I chose the cases, so the ledger says sampled whatever the program prints.
 
-The walk through the demo (`tests/demo.test.mjs`: scan, fix, hand edits, second run, report) guards the main flow. It passes 11 of 13 tests, and the other 2 need an engine. With an engine, all 13 pass on each of five engines. So do all 84 engine tests ([`docs/phase0.md`](phase0.md) section 6b), run on commit `556c522`. With a `fix` that stops after one pass, 5 of the 11 fail.
+The walk through the demo (`tests/demo.test.mjs`: scan, fix, hand edits, second run, report) guards the main flow. It passes 14 of 16 tests, and the other 2 need an engine. With an engine, all 16 pass on each of five engines. So do all 88 engine tests ([`docs/phase0.md`](phase0.md) section 6b), run on commit `e90bb22`. With a `fix` that stops after one pass, 5 of the 14 fail.
 
 ### How hard each check is to fool
 
@@ -225,7 +225,7 @@ The scan sample left 60 survivors. 42 changed a word in a table or a message, an
 - The 8 gaps in the table above are 7 things nothing checks:
   - the wording of the refusal in a folder that is not under git (`tests/mcp.test.mjs` pins it, and these rows do not)
   - a folder inside a bare repository or a `.git` folder
-  - a symlink to a script, and a script named only `.gd`
+  - a symlink to a script, and a script named only `.gd` (the scan counts a link that leaves the project and names it under the sheet, `tests/output.test.mjs` pins that, and these rows do not)
   - a restore that cannot write a file by either of its two ways
   - an engine that reads its standard input (the runner gives it none, and the stand-ins never read it)
   - a temp folder that someone removed before the cleanup

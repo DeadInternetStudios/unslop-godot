@@ -372,17 +372,17 @@ Every class the engine has and the reference lacks is an internal one. They are 
 
 **The tests.** One command runs the engine tests: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, and the message table. They also compare the classes and the messages of a running game. Without the variable, seven of their tests skip.
 
-The last full run used the tree of commit `556c522`, with nothing uncommitted, one engine at a time. That commit comes after the temp-folder cleanup changed `engine/oracle.mjs`, and the run before it used `f9ac379` and gave the same counts. The wall times depend on the machine: the load average stayed between 40 and 66 because other jobs ran on it.
+The last full run used the tree of commit `e90bb22`, with nothing uncommitted, one engine at a time. The wall times depend on the machine: the load average was above 100 when the runs began, because other jobs ran on it.
 
 | Engine | Tests | Passed | Failed | Wall time |
 | --- | --- | --- | --- | --- |
-| 4.2.2 | 84 | 84 | 0 | 86 s |
-| 4.4.1 | 84 | 84 | 0 | 219 s |
-| 4.6.3 | 84 | 84 | 0 | 175 s |
-| 4.7.2 | 84 | 84 | 0 | 112 s |
-| 4.8-rc1 | 84 | 84 | 0 | 82 s |
+| 4.2.2 | 88 | 88 | 0 | 96 s |
+| 4.4.1 | 88 | 88 | 0 | 182 s |
+| 4.6.3 | 88 | 88 | 0 | 243 s |
+| 4.7.2 | 88 | 88 | 0 | 85 s |
+| 4.8-rc1 | 88 | 88 | 0 | 79 s |
 
-`tests/bakeoff.test.mjs` has one more test that needs an engine. It runs each task of `evals/` as given and with its reference solution through `check` and `probe`, on the engine of the task's version (4.2.2 and 4.4.1), and it passed on the same tree: 21 of 21 tests in the file, 518 s.
+`tests/bakeoff.test.mjs` has one more test that needs an engine. It runs each task of `evals/` as given and with its reference solution through `check` and `probe`, on the engine of the task's version (4.2.2 and 4.4.1), and it passed on the same tree: 21 of 21 tests in the file, 384 s.
 
 ## 7. Not settled yet
 

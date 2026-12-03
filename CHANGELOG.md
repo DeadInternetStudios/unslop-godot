@@ -72,7 +72,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - Stop `check` or `probe` with Ctrl-C, a closed terminal or `kill`, and the engine stops too. The tool removes the copy of the project and each run's home folder. A stopped `check` used to leave a full copy of the project, with its `override.cfg`, in the temp folder. A test stops `check` with SIGTERM, SIGINT and SIGHUP, then looks at the temp folder, the project's files and the engine's processes.
 - `probe` plays a scene at two frame rates and two physics tick rates, with scripted input. It lists the nodes that ended up somewhere else and the rule that likely explains each.
 - A table of 26 engine messages says which rule each belongs to and where the five engines word it differently. Godot 4.4 and 4.6 name an indentation fault on an earlier line, and `check` still ties it to the finding.
-- Opt-in tests run the demo, the probe lab, the message table, the class comparison and the messages of a running game. They ran on Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and all 84 pass on each.
+- Opt-in tests run the demo, the probe lab, the message table, the class comparison and the messages of a running game. They ran on Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and all 88 pass on each.
 
 ### What Godot printed
 

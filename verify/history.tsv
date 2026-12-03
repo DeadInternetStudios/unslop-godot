@@ -366,3 +366,25 @@ ts	id	event	commit	hash	note	result
 2026-12-03T02:20:46Z	fix-no-worse	sync	aa780c8	58e7e2a24b627d77	Read the diff of fix/apply.mjs: the syntax-error comparison and put-back are untouched; settle() reads the same final scan. verify/again.check.mjs passes on every fixture with a fix and on the demo.	holds
 2026-12-03T02:20:49Z	fix-git-rail	sync	aa780c8	d1c5060e3179013c	Read the diff of fix/apply.mjs: the git state check and its refusal come before everything that changed, and the new read-only lock is below it. The tests named in the row pass.	holds
 2026-12-03T02:20:53Z	scan-control	sync	aa780c8	e6c8bf796bc03c05	Read the diff of engine/scan.mjs and the rules folder: selectRules skips R002 and P003 only when Godot refuses project.godot, evidence, message and note pass through printable(), stats gain symlinks, P005 is new and F001 reports cut and second-root nodes. The control corpus holds the new P005 and F001 fixtures: every good fixture raises nothing and every bad one matches its marks. The tests named in the row pass.	holds
+2026-12-03T02:48:34Z	plan-forbidden	run	e90bb22	e6dd1c68bbc725b3	exit 0, 2.2 s	holds
+2026-12-03T02:48:36Z	plan-fresh	run	e90bb22	e6dd1c68bbc725b3	exit 0, 2.8 s	holds
+2026-12-03T02:48:39Z	plan-no-clash	run	e90bb22	e6dd1c68bbc725b3	exit 0, 2.9 s	holds
+2026-12-03T02:48:41Z	plan-bytes	run	e90bb22	e6dd1c68bbc725b3	exit 0, 2.7 s	holds
+2026-12-03T02:48:44Z	plan-nothing-lost	run	e90bb22	e6dd1c68bbc725b3	exit 0, 1.4 s	holds
+2026-12-03T02:48:46Z	plan-answers	run	e90bb22	e6dd1c68bbc725b3	exit 0, 1.3 s	holds
+2026-12-03T02:48:47Z	run-forbidden	run	e90bb22	9e143e4d1020339e	exit 0, 7.1 s	holds
+2026-12-03T02:48:54Z	run-fresh	run	e90bb22	9e143e4d1020339e	exit 0, 6.9 s	holds
+2026-12-03T02:49:01Z	run-chosen	run	e90bb22	9e143e4d1020339e	exit 0, 6.9 s	holds
+2026-12-03T02:49:08Z	run-bytes	run	e90bb22	9e143e4d1020339e	exit 0, 6.4 s	holds
+2026-12-03T02:49:14Z	run-restores	run	e90bb22	9e143e4d1020339e	exit 0, 6.8 s	holds
+2026-12-03T02:49:21Z	run-backup	run	e90bb22	9e143e4d1020339e	exit 0, 6.9 s	holds
+2026-12-03T02:49:28Z	run-second	run	e90bb22	9e143e4d1020339e	exit 0, 7.6 s	holds
+2026-12-03T02:49:36Z	run-leaves-nothing	run	e90bb22	9e143e4d1020339e	exit 0, 14.1 s	holds
+2026-12-03T02:49:50Z	fix-twice	run	e90bb22	58e7e2a24b627d77	exit 0, 7 s	holds
+2026-12-03T02:49:57Z	fix-no-worse	run	e90bb22	58e7e2a24b627d77	exit 0, 7.6 s	holds
+2026-12-03T02:50:04Z	engine-ends	run	e90bb22	7da15e5b4f22dd52	exit 0, 8.9 s	holds
+2026-12-03T02:50:13Z	engine-safe	run	e90bb22	7da15e5b4f22dd52	exit 0, 8.5 s	holds
+2026-12-03T02:50:22Z	engine-copy	run	e90bb22	7da15e5b4f22dd52	exit 0, 8.7 s	holds
+2026-12-03T02:50:30Z	engine-stopped	run	e90bb22	7da15e5b4f22dd52	exit 0, 31.9 s	holds
+2026-12-03T02:51:02Z	fix-git-rail	run	e90bb22	d1c5060e3179013c	exit 0, 4 s	holds
+2026-12-03T02:51:06Z	scan-control	run	e90bb22	e6c8bf796bc03c05	exit 0, 8.6 s	holds
