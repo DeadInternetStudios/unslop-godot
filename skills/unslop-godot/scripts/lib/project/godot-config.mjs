@@ -170,7 +170,7 @@ export function readProject(text) {
     // 4.2 and the other 4.4, and whichever the reader happens to keep last is not the
     // project's version. The settings below are still read, as the scan's own P005
     // finding says they may be wrong; the version is not guessed from them.
-    cfg, problems: cfg.problems, refusal: cfg.refusal, configVersion: cfg.refusal ? null : configVersion, features, version: cfg.refusal ? null : version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
+    cfg, problems: cfg.problems, refusal: cfg.refusal, configVersion: cfg.refusal ? null : configVersion, features: cfg.refusal ? [] : features, version: cfg.refusal ? null : version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
     renderer: unquote(setting('rendering', 'renderer/rendering_method') ?? '') ?? features.find((f) => /^(Forward Plus|Mobile|GL Compatibility)$/.test(f)) ?? null,
     setting,
     // A file Godot refuses says nothing about the version: a merge conflict can put

@@ -79,6 +79,7 @@ test('a merge conflict over config_version itself is not read as a Godot 3 proje
   assert.equal(described.godot3, false);
   assert.equal(described.declared, null, 'no version is taken from a file Godot refuses');
   assert.equal(described.configVersion, null, 'and no config_version is claimed from it');
+  assert.deepEqual(described.features, [], 'and no feature list is published from it');
   assert.match(described.notes.join(' '), /project\.godot cannot be read \(line 1\)/);
   const v = await runCli(['version', '--json', root]);
   assert.equal(JSON.parse(v.out).project.godot3, false, 'version --json does not call it Godot 3 either');
