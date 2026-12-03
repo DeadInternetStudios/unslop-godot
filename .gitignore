@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 .unslop/
+.100x/
 *.log
 .godot/
 /dist/
