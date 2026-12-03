@@ -23,10 +23,10 @@ Checking against Godot 4.2 (from project.godot).
 
 64 findings (39 errors, 21 warnings, 4 advisories) in 16 scripts, 21 scenes and 1 shader.
   18  fix [auto]    `fix` makes these on its own, and each is safe
-  16  fix [review]  `fix --tier review` makes these. They change what the code does: read each diff
-  26  fix [manual]  no patch: you make the change, and the fix line says how
+  17  fix [review]  `fix --tier review` makes these. They change what the code does: read each diff
+  25  fix [manual]  no patch: you make the change, and the fix line says how
    4  advisories    notes with no fix, listed last
-Of these, 10 are (likely): a lead to read, not a verdict.
+Of these, 10 are (likely) and 2 are (context): a lead to read, not a verdict.
 Start with the errors: they break the game, and some stop a script from loading at all. Warnings and advisories can wait.
 To see the safe fixes as a diff before they are made: node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena
 ```
@@ -48,8 +48,8 @@ The sheet ends with the totals for the whole project and says what to do next:
 ```
 unslop-godot · 16 scripts · 21 scenes · 1 shader · 64 findings (39 errors, 21 warnings, 4 advisories) · 448 ms
 18 fixes [auto] are safe to apply on their own. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena previews the change.
-16 more [review] are made by fix --tier review, and change what the code does. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run --tier review examples/slop-arena shows them first.
-26 [manual] have no patch: the fix line says how to make the change yourself.
+17 more [review] are made by fix --tier review, and change what the code does. node skills/unslop-godot/scripts/unslop.mjs fix --dry-run --tier review examples/slop-arena shows them first.
+25 [manual] have no patch: the fix line says how to make the change yourself.
 ```
 
 Add `--short` for one line per finding. The scan finds every item in `expected.json`, on the line it gives, and nothing else. [`tests/demo.test.mjs`](../../tests/demo.test.mjs) checks that on every run of the test suite.
@@ -84,7 +84,7 @@ The scan found 28 errors
   The engine did not mention these. That is expected for a member that does not exist on a typed
   object, a wrong API for this version, or a bad path: the engine finds them only when the line
   runs.
-  scenes/game_over.tscn:69 R005  The scene connects `pressed` of `Panel/Buttons/RetryButton` to `_on_retry_pressed`, but `scripts/game_over.gd` has no function with that name.
+  scenes/game_over.tscn:69 R005  The scene connects `pressed` of `Panel/Buttons/RetryButton` to `_on_retry_pressed`, but `scripts/game_over.gd` has no function with that name. It has `_on_retry_button_pressed`.
   scenes/shop.tscn:3       F002  `res://scripts/shop_keeper.gd` does not exist.
   scenes/torch.tscn:11     F001  `Flame` says its parent is `Stand/Top`, but the scene has no node at that path.
   scripts/audio_manager.gd:9 V010  `AudioStreamPlayer.volume_linear` was added in Godot 4.4; this project targets 4.2.
@@ -109,16 +109,17 @@ node skills/unslop-godot/scripts/unslop.mjs fix /tmp/slop-arena --tier review --
 By default `fix` makes only the 18 fixes that are safe on their own. `--tier review` adds the ones that need a look, and prints the diff of each. The run ends with this summary of what it changed:
 
 ```
-Fixed 35 findings in 15 files.
+Fixed 36 findings in 16 files.
 Undo: `node skills/unslop-godot/scripts/unslop.mjs restore 2026-12-02T00-54-54-251Z /tmp/slop-arena`.
-15 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs scan /tmp/slop-arena to see them.
+1 of these fixes was not in the scan: an earlier fix made it visible (T009 at scripts/spider.gd:10).
+14 errors still to fix. Run node skills/unslop-godot/scripts/unslop.mjs scan /tmp/slop-arena to see them.
 ```
 
-That is 35 findings and the list has 34 to fix. Nobody planted the extra one: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.
+That is 36 findings and the list has 35 to fix. Nobody planted the extra one, and the third line names it: once `V001` turns the spider into a `CharacterBody2D`, its own `var velocity` hides the one the class already has. The fixer finds that on its second pass and removes the line. `restore` puts every file back the way it was before the fix.
 
 ### What is left for you
 
-15 errors are left. Each needs a person: a name to pick, a node that is not there, an action nobody made. `manual-steps.mjs` makes the 15 edits, so you can see the result without typing them:
+14 errors are left. Each needs a person: a name to pick, a node that is not there, an action nobody made. `manual-steps.mjs` makes the 14 edits, so you can see the result without typing them:
 
 ```sh
 node examples/slop-arena/manual-steps.mjs /tmp/slop-arena
@@ -128,7 +129,6 @@ node examples/slop-arena/manual-steps.mjs /tmp/slop-arena
 | --- | --- | --- |
 | P003 | `project.godot` | The main scene is `scenes/main.tscn`. |
 | R002 | `scripts/player.gd:39` | Add the `shoot` action to the input map. |
-| R005 | `scenes/game_over.tscn:69` | Connect to `_on_retry_button_pressed`, the name the script has. |
 | F002 | `scenes/shop.tscn:3` | Drop the script that is not in the project. |
 | F001 | `scenes/torch.tscn:11` | Hang the flame on `Stand`. |
 | V010 | `scripts/audio_manager.gd:9` | `volume_db = linear_to_db(0.8)`, which 4.2 has. |
@@ -229,7 +229,7 @@ node --test tests/demo.test.mjs
 UNSLOP_ENGINE_TESTS=1 node --test tests/demo.test.mjs
 ```
 
-The first needs no Godot. It copies the demo and checks five things. The scan finds what `expected.json` lists. `fix` makes the repairs and the count it gives. The 15 edits leave 0 errors. A second run of `fix` changes nothing, and the README's numbers are the list's.
+The first needs no Godot. It copies the demo and checks five things. The scan finds what `expected.json` lists. `fix` makes the repairs and the count it gives. The 14 edits leave 0 errors. A second run of `fix` changes nothing, and the README's numbers are the list's.
 
 The second runs a real Godot as well, headless and with no sound, on copies only: 15 engine errors before, none after, and the probe verdicts above.
 

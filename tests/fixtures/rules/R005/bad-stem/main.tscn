@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_abc"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_abc")
+
+[node name="StartButton" type="Button" parent="."]
+
+[node name="RetryButton" type="Button" parent="."]
+
+[node name="QuitButton" type="Button" parent="."]
+
+[node name="Hitbox" type="Area2D" parent="."]
+
+[node name="Timer" type="Timer" parent="."]
+
+[connection signal="pressed" from="StartButton" to="." method="_on_start_button_pressed"] ;~ R005
+[connection signal="pressed" from="RetryButton" to="." method="_on_retry_pressed"] ;~ R005
+[connection signal="pressed" from="QuitButton" to="." method="_on_quit_button_pressed"]
+[connection signal="pressed" from="QuitButton" to="." method="_on_quit_pressed"] ;~ R005
+[connection signal="body_entered" from="Hitbox" to="." method="_on_hitbox_body_entered"] ;~ R005
+[connection signal="timeout" from="Timer" to="." method="_on_tiemr_timeout"] ;~ R005

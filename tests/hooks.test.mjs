@@ -125,7 +125,7 @@ test('a Godot 3 script that was just written is reported, with where, what and w
     assert.equal(lines[0], 'unslop-godot: 2 problems in player.gd (target Godot 4.2)');
     assert.match(lines[1], /^ +1: V001 `KinematicBody2D` is the Godot 3 name/);
     assert.match(lines[2], /^ +7: V005 `move_and_slide\(\)` takes no arguments/);
-    assert.equal(lines.at(-1), 'Fix these before you continue. Details: unslop explain V001');
+    assert.equal(lines.at(-1), 'Fix these before you continue. Details: unslop explain V001 V005', 'one command for every rule that is listed');
     assert.equal(lines.length, 4);
   } finally {
     t.cleanup();
@@ -214,12 +214,54 @@ test('a long list is cut after six lines and says how to see the rest', () => {
   assert.equal(lines.filter((l) => /problem number/.test(l)).length, 6);
   assert.equal(lines[7], '  …and 3 more: unslop scan --files player.gd');
   assert.equal(lines.length, 9);
-  const long = renderProblems([{ id: 'T001', file: 'a.gd', line: 3, message: 'x'.repeat(400) }], { command: 'unslop', target: '4.2' });
-  assert.ok(long.split('\n')[1].length < 175, 'one long message does not fill the screen');
-  assert.match(long.split('\n')[1], /…$/);
+  const long = renderProblems([{ id: 'T001', file: 'a.gd', line: 3, message: `${'x'.repeat(400)} and the end` }], { command: 'unslop', target: '4.2' });
+  assert.match(long.split('\n')[1], /x and the end$/, 'a message the agent is told to act on is never cut short');
   const two = renderProblems([{ id: 'V001', file: 'a.gd', line: 1, message: 'm' }, { id: 'V002', file: 'b.gd', line: 2, message: 'n' }], { command: 'unslop', target: '4.2' });
   assert.match(two, /2 problems in 2 files/);
   assert.match(two, /a\.gd:1: V001 m/);
+});
+
+// A project whose main scene is a file that is not there: a problem that no edit of a script made.
+const NO_MAIN_SCENE = (root) => {
+  const file = join(root, 'project.godot');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('config/name="fixture"\n', 'config/name="fixture"\nrun/main_scene="res://scenes/gone.tscn"\n'));
+};
+
+test('the list is the problems in the file that was edited: one in another file is a line below it, said once, and never alone', () => {
+  const t = project({ 'scripts/player.gd': GODOT3_SCRIPT, 'scripts/clean.gd': CLEAN_SCRIPT });
+  NO_MAIN_SCENE(t.root);
+  try {
+    const opts = { command: 'unslop', folder: t.state };
+    const alone = postEdit(claudeEdit(t.root, 'scripts/clean.gd', 'a'), opts);
+    assert.equal(alone.context, null, 'a clean edit has nothing to answer for, and a project problem is no reply to it');
+    assert.equal(alone.skipped, 'nothing in the edited files');
+
+    const r = postEdit(claudeEdit(t.root, 'scripts/player.gd', 'a'), opts);
+    const lines = r.context.split('\n');
+    assert.equal(lines[0], 'unslop-godot: 2 problems in scripts/player.gd (target Godot 4.2)', 'the path from the project folder, not the file name');
+    assert.deepEqual(r.findings.map((f) => f.file), ['scripts/player.gd', 'scripts/player.gd'], 'only the edited file is in the list');
+    assert.equal(lines[3], 'Fix these before you continue. Details: unslop explain V001 V005', 'a command for each rule that is listed');
+    assert.match(lines[4], /^Also open, not from this edit: project\.godot:\d+ P003\. Leave it unless the user asks; unslop scan lists it\.$/);
+    assert.equal(lines.length, 5);
+
+    const again = postEdit(claudeEdit(t.root, 'scripts/player.gd', 'a'), opts);
+    assert.equal(again.context, null, 'what was said is not said again');
+    const later = postEdit(claudeEdit(t.root, 'scripts/player.gd', 'b'), opts);
+    assert.match(later.context, /Also open, not from this edit: project\.godot:\d+ P003\./, 'another session hears it again');
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('files in a folder, named with a space, are shown from the project folder and typed as one word', () => {
+  const t = project({ 'my scripts/a b.gd': Array.from({ length: 8 }, (_, i) => `func f${i}():\n\tvar v${i} = move_and_slide(Vector2(${i}, 0))\n`).join('\n').replace(/^/, 'extends CharacterBody2D\n\n') });
+  try {
+    const r = postEdit(claudeEdit(t.root, 'my scripts/a b.gd'), { command: 'unslop', folder: t.state });
+    assert.match(r.context, /^unslop-godot: 8 problems in my scripts\/a b\.gd /);
+    assert.match(r.context, /…and 2 more: unslop scan --files "my scripts\/a b\.gd"\n/);
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('what the hook remembers is kept small: a day, twenty sessions, four hundred findings', () => {
@@ -269,18 +311,19 @@ test('where it remembers what it said: the host\'s data folder, else the temp fo
 
 // ----- the card a session starts with ------------------------------------------------------------
 
-test('the card names the project and its version, stays under 400 bytes and says nothing outside a project', () => {
+test('the card names the project and its version, writes each command out whole, stays under 700 bytes and says nothing outside a project', () => {
   const t = project({}, { version: '4.3' });
   try {
     const card = sessionCard(t.root, 'node /x/unslop.mjs');
     assert.match(card, /^\[unslop-godot\] Godot project "fixture": target 4\.3 \(project\.godot\)\. Facts cover Godot 4\.0 to 4\.\d+(\.\d+)?\.\n/);
-    assert.match(card, /Tool: node \/x\/unslop\.mjs\./);
-    assert.match(card, /lookup <Class\.member>/);
-    assert.match(card, /scan --changed/);
-    assert.ok(Buffer.byteLength(card) <= 400, `${Buffer.byteLength(card)} bytes`);
+    assert.match(card, /\nCheck a Godot name you are not sure of: node \/x\/unslop\.mjs lookup <Class\.member>\n/, 'a command that can be run as it stands: no path to carry over from another sentence');
+    assert.match(card, /\nAfter you edit: node \/x\/unslop\.mjs scan --changed \(not in git: node \/x\/unslop\.mjs scan --files <the files you edited>\)$/, 'and a way to say what changed when the project is not in git');
+    assert.ok(Buffer.byteLength(card) <= 700, `${Buffer.byteLength(card)} bytes`);
+    const typical = sessionCard(t.root, 'node /Users/someone/Documents/GitHub/my-game/.agents/skills/unslop-godot/scripts/unslop.mjs');
+    assert.ok(Buffer.byteLength(typical) <= 700 && typical.includes('/.agents/skills/unslop-godot/scripts/unslop.mjs lookup'), 'a real install path fits');
     const long = sessionCard(t.root, `node ${'/very/long/path'.repeat(12)}/unslop.mjs`);
-    assert.ok(Buffer.byteLength(long) <= 400, `${Buffer.byteLength(long)} bytes with a long path`);
-    assert.match(long, /Tool: unslop-godot\./, 'a path that does not fit is left out');
+    assert.ok(Buffer.byteLength(long) <= 700, `${Buffer.byteLength(long)} bytes with a long path`);
+    assert.match(long, /Check a Godot name you are not sure of: unslop-godot lookup/, 'a path that does not fit is left out');
     const nowhere = mkdtempSync(join(tmpdir(), 'unslop-nowhere-'));
     try {
       assert.equal(sessionCard(nowhere, 'unslop'), null);
@@ -368,7 +411,7 @@ test('hook post-edit: Claude Code gets the problems on standard error and exit c
     assert.equal(r.code, 2);
     assert.equal(r.out, '');
     assert.match(r.err, /^unslop-godot: 2 problems in player\.gd \(target Godot 4\.2\)\n/);
-    assert.match(r.err.split('\n').at(-2), /^Fix these before you continue\. Details: (node \S+|unslop-godot) explain V001$/, 'the command is the one that ran the hook, whatever the folder is called');
+    assert.match(r.err.split('\n').at(-2), /^Fix these before you continue\. Details: (node \S+|unslop-godot) explain V001 V005$/, 'the command is the one that ran the hook, whatever the folder is called');
     const second = await runHook(['hook', 'post-edit', '--host', 'claude'], JSON.stringify(claudeEdit(t.root, 'player.gd')), t.root);
     assert.deepEqual([second.code, second.out, second.err], [0, '', ''], 'said once');
   } finally {
@@ -432,7 +475,7 @@ test('hook session-start: the card as text for Claude Code and as JSON for Curso
     const claude = await runHook(['hook', 'session-start', '--host', 'claude'], JSON.stringify({ session_id: 's', cwd: t.root, hook_event_name: 'SessionStart', source: 'startup' }), nowhere);
     assert.equal(claude.code, 0);
     assert.match(claude.out, /^\[unslop-godot\] Godot project "fixture": target 4\.2/);
-    assert.ok(Buffer.byteLength(claude.out) <= 401);
+    assert.ok(Buffer.byteLength(claude.out) <= 701, `${Buffer.byteLength(claude.out)} bytes`);
     const cursor = await runHook(['hook', 'session-start', '--host', 'cursor'], JSON.stringify({ session_id: 's', workspace_roots: [t.root] }), nowhere);
     assert.match(JSON.parse(cursor.out).additional_context, /^\[unslop-godot\] Godot project "fixture"/);
     const none = await runHook(['hook', 'session-start', '--host', 'claude'], JSON.stringify({ session_id: 's', cwd: nowhere }), nowhere);

@@ -111,7 +111,7 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 | `rule` | string or null | The rule, like `V013`. `null` for an engine message that no rule explains. |
 | `family` | string or null | The first letter of the rule. |
 | `severity` | string | `error`, `warning` or `advisory`. |
-| `confidence` | string | How sure the finding is: `high`, `medium`, `context` or `judgment`. |
+| `confidence` | string | How far to trust the finding. `high`: wrong as written, and no mark on the sheet. `medium`: likely wrong, printed `(likely)`: read the code first. `context`: wrong or fine depending on the rest of the game, printed `(context)`: read the code first. `judgment`: an opinion about the design, not a bug, and the sheet lists it under Advisories. |
 | `file` | string | `res://` and the path. |
 | `path` | string | The path from the project folder. |
 | `line` | number or null | The line. `null` when the engine did not give one. |

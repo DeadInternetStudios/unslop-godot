@@ -20,6 +20,7 @@ const { decodeText, derive } = await lib('decode/index.mjs');
 const { decodeRequest } = await lib('cli/commands/decode.mjs');
 const { parseArgs } = await lib('cli/args.mjs');
 const { io } = await lib('cli/io.mjs');
+const { invocation, typedCommands } = await lib('cli/context.mjs');
 const { Facts } = await lib('facts.mjs');
 const { getRule } = await lib('rules/registry.mjs');
 
@@ -399,6 +400,23 @@ test('--godot names the version and --project still names the project, so the li
   assert.match(r.out, /\n {10}return s\.instance\(\)\n/);
 });
 
+test('the commands an explanation names are written as they are typed here, in text and in JSON', async () => {
+  const typed = invocation();
+  assert.equal(
+    typedCommands('`unslop-godot lookup X`, then unslop-godot scan --only V003, but unslop-godot is only a name and "unslop-godot-x scan" is another'),
+    `\`${typed} lookup X\`, then ${typed} scan --only V003, but unslop-godot is only a name and "unslop-godot-x scan" is another`,
+    'a command word after the name is a command; the name alone is not',
+  );
+  const message = "Invalid call. Nonexistent function 'instance' in base 'PackedScene'.";
+  const text = await runCli(['explain', message]);
+  assert.equal(text.code, 0, text.err);
+  assert.ok(text.out.includes(`${typed} lookup PackedScene.instance`), 'the command the explanation gives for the name runs here');
+  assert.ok(text.out.includes(`${typed} scan\n`) || text.out.includes(`${typed} scan --only V003`), 'and so does the scan it points to');
+  assert.doesNotMatch(text.out, /unslop-godot (lookup|scan|fix)\b/, 'no command in the old spelling is left');
+  const json = JSON.parse((await runCli(['explain', message, '--json'])).out);
+  assert.ok(JSON.stringify(json).includes(`${typed} lookup PackedScene.instance`), 'a program gets the same command');
+});
+
 test('explain - reads standard input, and nothing on it is an error that says how to pipe a log in', async () => {
   const saved = io.in;
   try {
@@ -409,7 +427,7 @@ test('explain - reads standard input, and nothing on it is an error that says ho
     io.in = async () => '';
     const none = await runCli(['explain', '-']);
     assert.equal(none.code, 2);
-    assert.match(none.err, /nothing came in on standard input\. Pipe the log in: godot --headless --path \. 2>&1 \| unslop-godot explain -/);
+    assert.ok(none.err.includes(`nothing came in on standard input. Pipe the log in: godot --headless --path . 2>&1 | ${invocation()} explain -`), 'the command to pipe into is the one that runs here');
   } finally {
     io.in = saved;
   }
@@ -458,6 +476,6 @@ test('the rule pages are as they were: explain V002 and an unknown id', async ()
   assert.match(bad.err, /no rule called Z999/);
   const none = await runCli(['explain']);
   assert.equal(none.code, 2);
-  assert.match(none.err, /Usage: unslop-godot explain <rule id>\.\.\./);
+  assert.ok(none.err.startsWith(`Usage: ${invocation()} explain <rule id>...`), 'the usage names the command as it is typed here');
   assert.match(none.err, /--log <file>/);
 });

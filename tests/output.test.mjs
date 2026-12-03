@@ -186,6 +186,25 @@ test('at a narrow width the code line under a finding and the summary wrap too, 
   assert.ok(summary.length >= 1);
 });
 
+test('at a narrow width a call chain wider than a row breaks after a dot or a bracket, and the rows put together are the code', () => {
+  const src = 'extends CharacterBody2D\n\nfunc _physics_process(delta):\n\tvelocity.y += 9.8 * delta\n';
+  const root = make({ 'project.godot': projectGodot('4.3'), 'body.gd': src });
+  const result = scanProject(openProject(root), {});
+  const ctx = { targetLabel: '4.3', targetNote: '', command: 'unslop-godot', cmd: (w) => `unslop-godot ${w}` };
+  const chain = 'ProjectSettings.get_setting("physics/2d/default_gravity")';
+  const wide = formatText(result, ctx, {});
+  assert.ok(wide.includes(chain), 'the fix names the project gravity by this call');
+  assert.ok(wide.split('\n').some((l) => l.includes(chain) && !l.includes('  ' + chain)), 'one line of the plain sheet holds the whole call');
+  const narrow = formatText(result, ctx, { width: 60 });
+  const rows = narrow.split('\n');
+  for (const row of rows) assert.ok(row.length <= 60, `${row.length} columns: ${row}`);
+  assert.equal(narrow.replace(/· \d+ ms/, '').replace(/\s+/g, ''), wide.replace(/· \d+ ms/, '').replace(/\s+/g, ''), 'nothing is lost: the rows of the call put together are the call');
+  const first = rows.findIndex((l) => l.includes('ProjectSettings'));
+  assert.ok(first >= 0 && !rows[first].includes(chain), 'the call did not fit a row, so it is on more than one');
+  assert.match(rows[first], /[.(/,]$/, 'the first row of the call ends at a dot or a bracket');
+  assert.match(rows[first + 1], /^ {24}\S/, 'and the rest of it lines up under the message');
+});
+
 test('a fix that has no review-tier fix beside it says nothing about the tier', async () => {
   const root = make({ 'project.godot': projectGodot('4.3'), 'player.gd': SLOP });
   const r = await runCli(['fix', root, '--dry-run', '--no-color']);
@@ -283,7 +302,7 @@ test('a mistyped command is answered in one line that names the nearest one', as
   assert.equal(typo.code, 2);
   assert.equal(typo.out, '');
   assert.equal(typo.err.trim().split('\n').length, 1, typo.err);
-  assert.match(typo.err, /^unslop-godot: no command called "scna"\. Did you mean scan\? Run unslop-godot --help to list them\.\n$/);
+  assert.equal(typo.err, `unslop-godot: no command called "scna". Did you mean scan? Run ${invocation()} --help to list them.\n`, 'the command to type is the one that runs here');
   assert.match((await runCli(['Explian'])).err, /Did you mean explain\?/);
   const far = await runCli(['frobnicate']);
   assert.equal(far.code, 2);
@@ -391,14 +410,19 @@ test('a word the command does not take is refused, not ignored; a path or a file
 });
 
 test('the bare tool outside a project says so, lists the commands and exits 2 as scan does, without the whole help', async () => {
-  const empty = await run([], { cwd: make({ 'readme.txt': '' }) });
+  const here = make({ 'readme.txt': '' });
+  const empty = await run([], { cwd: here });
   assert.equal(empty.code, 2, 'nothing ran, so it is not a success');
   assert.equal(empty.out, '', 'standard output is for what the tool made');
   assert.match(empty.err, /^unslop-godot: no project\.godot at or above .*\. Run this in a Godot project folder, or name one: .* scan <path>\n\nCommands:\n  scan \[path\] /);
   assert.match(empty.err, /\n  explain <ID> .*\n/, 'every command is listed');
   assert.doesNotMatch(empty.err, /Exit codes:|Files and variables:|--min-confidence|Examples:/, 'the commands, not every option of every command');
   assert.ok(empty.err.trimEnd().split('\n').length <= 30, `${empty.err.split('\n').length} lines: the one useful line is not buried`);
-  assert.match(empty.err, /unslop-godot --help has the examples and every option\.\n$/);
+  const before = process.cwd();
+  process.chdir(here); // the command to type is written from the folder it runs in
+  const typed = invocation();
+  process.chdir(before);
+  assert.ok(empty.err.endsWith(`${typed} --help has the examples and every option.\n`));
   const projects = make({ 'one/project.godot': projectGodot('4.3'), 'one/a.gd': SLOP });
   const below = await run([], { cwd: projects });
   assert.equal(below.code, 2);

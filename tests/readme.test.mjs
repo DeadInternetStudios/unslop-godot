@@ -4,12 +4,13 @@
 // the help text only; the engine tests run them for real.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ROOT, runCli } from './helpers.mjs';
+import { lib, ROOT, runCli } from './helpers.mjs';
 
+const { invocation } = await lib('cli/context.mjs');
 const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
 const BARE = 'node skills/unslop-godot/scripts/unslop.mjs';
 
@@ -75,11 +76,28 @@ function outputBlock(needle) {
   return block.text.split('\n').filter(Boolean);
 }
 
-test('the scan lines the README shows are lines of the real scan', async () => {
+test('the scan line the README shows is a line of the real scan', async () => {
   const real = (await runCli(['scan', 'examples/slop-arena', '--short', '--no-color'], { cwd: ROOT })).out.split('\n');
   const shown = outputBlock('KinematicBody2D');
-  assert.equal(shown.length, 5);
+  assert.equal(shown.length, 1);
   for (const line of shown) assert.ok(real.includes(line), `not in the scan output: ${line}`);
+});
+
+test('the head of the scan that the README shows is what the scan prints, from the root of this repository', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-readme-head-'));
+  try {
+    cpSync(join(ROOT, 'examples', 'slop-arena'), dir, { recursive: true, filter: (src) => !/[\\/]\.(unslop|godot)$/.test(src) });
+    const here = process.cwd();
+    process.chdir(ROOT);
+    const typed = invocation(); // as the person types it: from the root of this repository
+    process.chdir(here);
+    const text = (await runCli(['scan', dir, '--no-color'], { cwd: ROOT })).out.replaceAll(typed, BARE).replaceAll(dir, 'examples/slop-arena');
+    const head = text.slice(0, text.indexOf('\n\n', text.indexOf('To see the safe fixes')));
+    assert.match(head, /^Checking against Godot 4\.2 \(from project\.godot\)\.\n\n\d+ findings \(/, 'it is the head with the totals');
+    assert.ok(readme.includes(head), `the README's head is not what the scan prints:\n${head}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the init output the README shows is what init says in a project with .claude and .cursor', async () => {

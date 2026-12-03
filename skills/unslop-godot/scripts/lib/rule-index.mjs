@@ -19,6 +19,19 @@ export const STATUS_MEANING = {
 export const STATUSES = Object.keys(STATUS_MEANING);
 
 /**
+ * What a level of confidence asks of a reader. `high` needs no words: the finding is wrong as written.
+ * The sheet marks `medium` as (likely) and `context` as (context); `judgment` findings are the Advisories.
+ */
+export const CONFIDENCE_MEANS = {
+  medium: 'likely wrong: read the code before you act',
+  context: 'wrong or fine depending on the rest of the game: read the code before you act',
+  judgment: 'an opinion about the design, not a bug',
+};
+
+/** The words after "confidence" on a rule's page: the level, and for any level but `high` what it asks of the reader. */
+export const confidenceLine = (level) => (CONFIDENCE_MEANS[level] ? `${level} (${CONFIDENCE_MEANS[level]})` : level);
+
+/**
  * The line above the fix an example shows. A rule's tier is the most careful one any of its cases has,
  * so the case shown can be a lighter tier, and the line says so instead of seeming to disagree with the rule's.
  */

@@ -19,11 +19,24 @@ export function invocation() {
   const script = process.argv[1] ?? 'unslop.mjs';
   if (basename(script).startsWith('unslop-godot')) return 'unslop-godot';
   const rel = relative(process.cwd(), script);
-  return `node ${rel && !rel.startsWith('..') ? rel : script}`;
+  return `node ${typedPath(rel && !rel.startsWith('..') ? rel : script)}`;
 }
 
 /** A path as it is typed after a command: plain when it can be, in quotes when it has a space or another character the shell reads. */
-export const typedPath = (path) => (/^[\w@%+=:,./~-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, '\\$1')}"`);
+export function typedPath(path) {
+  return /^[\w@%+=:,./~-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, '\\$1')}"`;
+}
+
+const COMMAND_WORDS = 'scan|check|probe|fix|report|backup|restore|rules|explain|lookup|facts|version|init|doctor|mcp|hook';
+
+/**
+ * Text that names a command by the tool's name (`unslop-godot lookup X`), with the command as it is typed on this
+ * machine: the page, the catalog and the usage lines are written once, and a reader copies what runs.
+ */
+export function typedCommands(text) {
+  const typed = invocation();
+  return typed === 'unslop-godot' ? text : String(text).replace(new RegExp(`\\bunslop-godot (?=(?:${COMMAND_WORDS})\\b)`, 'g'), `${typed} `);
+}
 
 // What narrows a command to some files or to one Godot version. The next command needs the same words, or it acts on more than this one looked at.
 const CARRIED = ['godot', 'files', 'only', 'rules', 'skip', 'workspace'];

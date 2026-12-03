@@ -29,9 +29,10 @@ const squash = (s) => s.toLowerCase().replace(/[_\s-]/g, '');
  * Names in `candidates` that `name` was probably meant to be, best first. A name matches when it
  * is the same word in another case or with other underscores (`_on_Button_pressed` and
  * `_on_button_pressed`), when one starts with the other (`Sprite` and `Sprite2D`), or when a few
- * letters differ. At most `limit` come back.
+ * letters differ. At most `limit` come back. `edits` caps the letters that may differ: a long name
+ * has room for a whole other word (`_on_start_button_pressed`, `_on_quit_button_pressed`).
  */
-export function nearest(name, candidates, { limit = 3 } = {}) {
+export function nearest(name, candidates, { limit = 3, edits = Infinity } = {}) {
   const want = squash(name);
   const scored = [];
   for (const c of candidates) {
@@ -41,7 +42,7 @@ export function nearest(name, candidates, { limit = 3 } = {}) {
     if (have === want) score = 0;
     else if (Math.min(want.length, have.length) >= 3 && (have.startsWith(want) || want.startsWith(have)) && Math.abs(have.length - want.length) <= 4) score = 1 + Math.abs(have.length - want.length) / 10;
     else {
-      const allowed = Math.max(1, Math.floor(want.length / 4));
+      const allowed = Math.min(edits, Math.max(1, Math.floor(want.length / 4)));
       if (Math.abs(have.length - want.length) > allowed) continue; // an edit changes the length by one: skip the far ones without counting
       const d = editDistance(want, have);
       if (d <= allowed) score = 2 + d;
@@ -67,5 +68,35 @@ export function strongMatch(name, candidates) {
   });
   const exact = hits.filter((c) => squash(c) === want);
   if (exact.length === 1) return exact[0];
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/**
+ * The handler a script already has for a connection whose method it lacks: a name that starts like
+ * an editor handler (`_on_`), ends with the same signal and says the same thing about the node in
+ * between, with a word more or a word less (`_on_retry_pressed` and `_on_retry_button_pressed`).
+ * Null when nothing fits or two fit, because a wrong guess in an edit is worse than none.
+ */
+export function handlerFor(method, signal, candidates) {
+  const words = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split('_').filter(Boolean);
+  const tail = String(signal).toLowerCase().split('_').filter(Boolean);
+  /** The words between `on` and the signal, or null when the name is not shaped like a handler of this signal. */
+  const middle = (name) => {
+    const all = words(name);
+    if (all[0] !== 'on' || all.length < tail.length + 2 || tail.some((word, i) => all[all.length - tail.length + i] !== word)) return null;
+    return all.slice(1, all.length - tail.length);
+  };
+  const inOrder = (small, big) => {
+    let at = 0;
+    for (const word of big) if (word === small[at]) at++;
+    return at === small.length;
+  };
+  const want = middle(method);
+  if (!want) return null;
+  const hits = candidates.filter((c) => {
+    if (c === method) return false;
+    const have = middle(c);
+    return have && (have.length <= want.length ? inOrder(have, want) : inOrder(want, have));
+  });
   return hits.length === 1 ? hits[0] : null;
 }

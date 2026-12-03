@@ -17,8 +17,8 @@ import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
 import { version } from './commands/version.mjs';
-import { noProjectNote, packageVersion } from './context.mjs';
-import { HELP, helpFor, shortHelp } from './help.mjs';
+import { invocation, noProjectNote, packageVersion } from './context.mjs';
+import { helpFor, printedHelp, shortHelp } from './help.mjs';
 import { io } from './io.mjs';
 
 export { invocation, packageVersion } from './context.mjs';
@@ -33,7 +33,7 @@ const VERSION_WORDS = new Set(['--version', '-v']);
 /** A word that is no command, in one line: the nearest command if there is one, and where the list is. */
 function noSuchCommand(word) {
   const close = nearest(word, Object.keys(COMMANDS), { limit: 1 })[0];
-  io.err(`unslop-godot: no command called "${word}".${close ? ` Did you mean ${close}?` : ''} Run unslop-godot --help to list them.\n`);
+  io.err(`unslop-godot: no command called "${word}".${close ? ` Did you mean ${close}?` : ''} Run ${invocation()} --help to list them.\n`);
   return 2;
 }
 
@@ -42,7 +42,7 @@ export async function main(argv) {
   if (HELP_WORDS.has(command)) {
     const topic = rest[0];
     if (topic && !topic.startsWith('-') && !COMMANDS[topic]) return noSuchCommand(topic);
-    io.out(COMMANDS[topic] ? helpFor(topic) : HELP);
+    io.out(COMMANDS[topic] ? helpFor(topic) : printedHelp());
     return 0;
   }
   if (VERSION_WORDS.has(command)) {

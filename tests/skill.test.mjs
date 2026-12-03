@@ -84,7 +84,7 @@ test('the steps come in order: version, scan, engine check, review, fix, verify,
 });
 
 test('every file and folder SKILL.md names exists, and every reference page is named', () => {
-  const named = [...new Set([...text.matchAll(/`((?:references|scripts|facts)\/[\w./-]*)`/g)].map((m) => m[1]))];
+  const named = [...new Set([...text.matchAll(/`(?:<skill folder>\/)?((?:references|scripts|facts)\/[\w./-]*)`/g)].map((m) => m[1]))];
   assert.ok(named.length >= 8, 'the references are listed');
   const missing = named.filter((p) => !existsSync(join(SKILL, p)));
   assert.deepEqual(missing, []);
@@ -114,11 +114,13 @@ test('the commands the skill shows run against a project', async () => {
   try {
     mkdirSync(join(root, 'scripts'), { recursive: true });
     writeFileSync(join(root, 'project.godot'), projectGodot('4.3'));
-    writeFileSync(join(root, 'player.gd'), 'extends KinematicBody2D\n\nvar velocity = Vector2.ZERO\n\nfunc _physics_process(delta):\n\tvelocity = move_and_slide(velocity)\n');
-    writeFileSync(join(root, 'enemy.gd'), 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 2\n');
+    // The skill shows paths from the project folder, so the scripts are in a folder, as a game keeps them.
+    writeFileSync(join(root, 'scripts', 'player.gd'), 'extends KinematicBody2D\n\nvar velocity = Vector2.ZERO\n\nfunc _physics_process(delta):\n\tvelocity = move_and_slide(velocity)\n');
+    writeFileSync(join(root, 'scripts', 'enemy.gd'), 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 2\n');
 
     const inline = [...text.matchAll(/`(unslop [^`]+)`/g)].map((m) => m[1]);
-    const lines = [...fenced(text).flatMap((block) => block.split('\n')).map((l) => l.trim()).filter((l) => l.startsWith('unslop ')), ...inline];
+    // A line in a block may end with a comment that says which step it is.
+    const lines = [...fenced(text).flatMap((block) => block.split('\n')).map((l) => l.trim().replace(/\s+#.*$/, '')).filter((l) => l.startsWith('unslop ')), ...inline];
     assert.ok(lines.length >= 12, `found ${lines.length} commands`);
     const ran = [];
     for (const line of lines) {

@@ -4,7 +4,7 @@
 // Every line stays within 100 columns, so a terminal that is not wide does not break a row.
 
 import { EVERYWHERE } from './args.mjs';
-import { packageVersion } from './context.mjs';
+import { invocation, packageVersion } from './context.mjs';
 import { dashed, optionsOf } from './specs.mjs';
 
 /** What exit code 1 means, for the commands that have a meaning for it. */
@@ -74,7 +74,7 @@ Options:
   --files <paths>        scan, fix, check: only these files, comma separated
   --changed              scan: only the files git says changed since the last commit
   --all                  scan: ignore the ignore and paths_exclude of .unslop.toml
-  --min-confidence <c>   scan: hide findings less sure than high, medium, context or judgment
+  --min-confidence <c>   scan: hide findings below high, medium (likely), context or judgment
   --fail-on <level>      scan: exit 1 for error (default), warning, advisory or never
   --verbose              scan: say why on every finding, not once per rule
   --short                scan: plain lines (file:line:col: severity ID message), no wrap, no color
@@ -133,7 +133,7 @@ Files and variables:
 What it cannot do: it reads the GDScript, scenes, resources, shaders and project.godot of Godot 4.
 It does not read C#, nodes the game makes while it runs, or names built in strings. It does not
 port a Godot 3 project. A class from an addon whose folder is not in the project gets advice, not
-an error. It has run on macOS only. A finding marked (likely) or (unsure) is a lead to read, not a
+an error. It has run on macOS only. A finding marked (likely) or (context) is a lead to read, not a
 verdict. scan needs no Godot binary. check and probe need one.
 `;
 
@@ -174,7 +174,15 @@ function belongs(row, command) {
 /** The command list alone, for the person who ran the tool where there is nothing to scan. */
 export function shortHelp() {
   const commands = under(HELP.split('\n'), 'Commands:').filter(Boolean);
-  return ['Commands:', ...commands, '', 'unslop-godot --help has the examples and every option.', ''].join('\n');
+  return ['Commands:', ...commands, '', `${invocation()} --help has the examples and every option.`, ''].join('\n');
+}
+
+/**
+ * The whole help as it is printed here. It names the tool by its name; where this machine runs it by a path
+ * (a clone, a skill folder), one line says what stands for the name in the examples, so a reader can copy them.
+ */
+export function printedHelp(typed = invocation()) {
+  return typed === 'unslop-godot' ? HELP : HELP.replace('\n\nExamples:\n', `\nHere, ${typed} stands for unslop-godot.\n\nExamples:\n`);
 }
 
 /**
@@ -197,7 +205,7 @@ export function helpFor(command) {
     'Exit codes:',
     exitCodes(command),
     '',
-    'unslop-godot --help lists every command and option.',
+    `${invocation()} --help lists every command and option.`,
     '',
   ].join('\n');
 }

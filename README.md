@@ -8,27 +8,38 @@ More and more people build Godot games by asking an AI to write the code, with l
 
 This tool reads the project for them. It says what is wrong, why it breaks and what to write instead.
 
-It is a skill that an AI agent loads, a command line that anyone can run, and an MCP server. It needs Node 20 or newer and nothing else. A Godot program is optional.
+It comes three ways. As a skill: a folder of instructions and scripts that an AI coding agent loads when you ask it about Godot. As a command line that anyone can run. And as an MCP server: a program that an agent app talks to when it has no terminal to run commands in. It needs Node 20 or newer and nothing else. A Godot program is optional.
 
 ## Try it
 
 Get this repository onto your machine (clone it, or download it as a ZIP and unpack it) and open a terminal in its folder. Then:
 
 ```sh
-node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena --short
+node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena
 ```
 
-`examples/slop-arena` is a small game with 64 planted mistakes, written in the shapes AI assistants give them. The scan prints a line for each. These are five of them:
+`examples/slop-arena` is a small game with 64 planted mistakes, written in the shapes AI assistants give them. The scan reads the files and starts no program. It opens with a head that counts what it found and says what each kind of fix means:
+
+```
+Checking against Godot 4.2 (from project.godot).
+
+64 findings (39 errors, 21 warnings, 4 advisories) in 16 scripts, 21 scenes and 1 shader.
+  18  fix [auto]    `fix` makes these on its own, and each is safe
+  17  fix [review]  `fix --tier review` makes these. They change what the code does: read each diff
+  25  fix [manual]  no patch: you make the change, and the fix line says how
+   4  advisories    notes with no fix, listed last
+Of these, 10 are (likely) and 2 are (context): a lead to read, not a verdict.
+Start with the errors: they break the game, and some stop a script from loading at all. Warnings and advisories can wait.
+To see the safe fixes as a diff before they are made: node skills/unslop-godot/scripts/unslop.mjs fix --dry-run examples/slop-arena
+```
+
+Below the head, each finding has its line, its fix and the reason it breaks. `--short` prints one line for each finding instead, like this one:
 
 ```
 scripts/spider.gd:1:9: error V001 `KinematicBody2D` is the Godot 3 name; Godot 4 calls it `CharacterBody2D` (extends).
-scripts/hud.gd:16:14: error V003 `add_color_override` is the Godot 3 name; Godot 4 calls it `add_theme_color_override`.
-scripts/main.gd:25:8: error A003 An f-string is Python. GDScript formats with `%`: `"score: %d" % score`, or `"{x}".format({"x": x})`.
-scripts/bat.gd:18:3: warning D001 `position.x` changes by a fixed amount every frame, so it runs faster at higher frame rates.
-scripts/bullet.gd:22:20: error R001 `disabled` is changed inside `_on_body_entered`, which runs while physics is flushing queries. Godot rejects the change.
 ```
 
-Leave out `--short` and each finding comes with its fix and the reason, after a head that counts them and says what each kind of fix means. The scan reads your files and starts no program. It keeps a note of the run in `.unslop/state.json`, which git ignores, and `UNSLOP_NO_STATE=1` stops that. To see what the safe fixes would change:
+The scan keeps a note of the run in `.unslop/state.json`, which git ignores, and `UNSLOP_NO_STATE=1` stops that. To see what the safe fixes would change:
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
@@ -36,11 +47,15 @@ node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
 
 [`examples/slop-arena`](examples/slop-arena/README.md) walks through the whole demo, with the output of a real Godot next to it.
 
-In the rest of this file, `unslop` means `node skills/unslop-godot/scripts/unslop.mjs`. From another folder, use the full path to that file.
+In the rest of this file, `unslop` is shorthand for that command. To make it one in your terminal, paste this line once, from the root of this repository. It lasts until you close the terminal, and it works from any folder:
+
+```sh
+alias unslop="node $PWD/skills/unslop-godot/scripts/unslop.mjs"
+```
 
 ## Use it with an agent
 
-`skills/unslop-godot/` is the skill: `SKILL.md`, the scripts, the facts and the reference pages. An agent that reads skills loads it when you ask it to check, review or fix Godot code. It also loads it when an error such as "Identifier not declared in the current scope" shows up. This repository is also a Claude Code and Cursor plugin: `.claude-plugin/` and `.cursor-plugin/` hold the manifests.
+`skills/unslop-godot/` is the skill: `SKILL.md`, the scripts, the facts (what Godot has in each version, read from its source) and the reference pages. An agent that reads skills loads it when you ask it to check, review or fix Godot code. It also loads it when an error such as "Identifier not declared in the current scope" shows up. This repository is also a Claude Code and Cursor plugin: `.claude-plugin/` and `.cursor-plugin/` hold the manifests.
 
 To set a project up, run `init` in the project folder. In a project that has `.claude/` and `.cursor/` folders, this is what it would do:
 
@@ -125,7 +140,7 @@ unslop explain --log run.txt
 godot --headless --path . 2>&1 | unslop explain -
 ```
 
-It reads the lines of the terminal, the editor's debugger and the Output panel. Repeats become one entry with a count. A message that follows from an earlier one says so, because the later one often goes away with the first. It does not run the game.
+`godot` is your Godot program. If it is not on your path, `unslop doctor` shows the one it found. It reads the lines of the terminal, the editor's debugger and the Output panel. Repeats become one entry with a count. A message that follows from an earlier one says so, because the later one often goes away with the first. It does not run the game.
 
 Run in a project folder, it shows the line of code a message names and reads the scripts around it. For a name that Godot cannot find, it offers the closest name the script declares. For a function, it says which Godot class has it. For a file that is missing, it says where one of that name is. It also says which scan rules find the same mistake.
 
@@ -139,13 +154,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: <owner>/unslop-godot@<tag>
+      - uses: OWNER/unslop-godot@TAG
         with:
           path: .
           fail-on: error
 ```
 
-The action puts an annotation on each error and fails the job when there is one. `fail-on` takes `error`, `warning`, `advisory` or `never`. [`action.yml`](action.yml) lists the other inputs and the outputs.
+Replace `OWNER` with the account that holds your copy of this repository, and `TAG` with a tag or commit of it. The action puts an annotation on each error and fails the job when there is one. `fail-on` takes `error`, `warning`, `advisory` or `never`. [`action.yml`](action.yml) lists the other inputs and the outputs.
 
 ## Does it help?
 
@@ -177,7 +192,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 npm test
 ```
 
-There is nothing to install. The suite runs about 1,400 tests in one to three minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
+There is nothing to install. The suite runs about 1,500 tests in three to five minutes. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a rule, how to prove a claim about the engine, and how to report a wrong finding. [`SECURITY.md`](SECURITY.md) says what the tool runs and what it writes.
 
 ## License
 

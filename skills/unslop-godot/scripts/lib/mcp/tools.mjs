@@ -11,6 +11,7 @@ import { probe } from '../cli/commands/probe.mjs';
 import { report } from '../cli/commands/report.mjs';
 import { scan } from '../cli/commands/scan.mjs';
 import { version } from '../cli/commands/version.mjs';
+import { invocation } from '../cli/context.mjs';
 import { io } from '../cli/io.mjs';
 import { findProjectRoot } from '../project/project.mjs';
 
@@ -54,6 +55,10 @@ const FOR_TOOLS = [
 ];
 const inToolWords = (text) => FOR_TOOLS.reduce((t, [pattern, words]) => t.replace(pattern, words), text);
 
+// A text result prints the commands of the command line. A host with no shell reads this line to turn each one into a call.
+const AS_CALLS = 'The commands above are calls here, not shell lines: scan is unslop_scan; fix --dry-run is unslop_fix; fix is unslop_fix with apply true (--tier review is tier "review", --backup is backup true); report is unslop_report; explain <id> is unslop_explain with rule. restore, backup and init have no tool: ask the person to run them.';
+const printsCommands = (text) => text.includes(`${invocation()} `);
+
 /** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. `meaning` says what 1 means for this command. */
 export function result(done, format, meaning = 'the command found something') {
   const failed = done.code !== 0 && done.code !== 1;
@@ -66,7 +71,29 @@ export function result(done, format, meaning = 'the command found something') {
       // not JSON after all: fall through to the text
     }
   }
-  return { text: failed ? text : `${text}${done.code === 1 ? `\n(exit code 1: ${meaning})` : ''}`, isError: failed, code: done.code };
+  if (failed) return { text, isError: true, code: done.code };
+  const calls = printsCommands(text) ? `\n${AS_CALLS}` : '';
+  return { text: `${text}${calls}${done.code === 1 ? `\n(exit code 1: ${meaning})` : ''}`, isError: false, code: done.code };
+}
+
+// A host meters every character it is handed, and some cut or refuse a long answer. A scan whose sheet is longer than this arrives as the list.
+export const LONG_SHEET = 40_000;
+
+/**
+ * The scan as a list for an answer that is too long: the counts, one line for each finding, and how to ask for the detail of the
+ * ones to work on. A list that is still too long is cut at a line, and says how many findings it leaves out.
+ */
+async function asList(full, command, budget) {
+  const list = await capture(command);
+  if (list.code !== full.code || !list.out.trim()) return full;
+  const counts = /^\d+ findings? \(.*$/m.exec(full.out)?.[0];
+  const lines = list.out.trim().split('\n');
+  const head = `${counts ? `${counts}\n` : ''}The full sheet is ${full.out.length.toLocaleString('en-US')} characters, too long for one answer, so this is the list: one line for each finding, with no reasons and no fix lines. Call unslop_scan again with files set to the files you work on, and each finding comes with why it breaks and how to fix it.\n\n`;
+  let used = head.length + 120; // room for the line that counts what is left out
+  let shown = 0;
+  while (shown < lines.length && used + lines[shown].length + 1 <= budget) used += lines[shown++].length + 1;
+  const rest = lines.length - shown;
+  return { ...list, out: `${head}${lines.slice(0, shown).join('\n')}${rest ? `\n...and ${rest} more ${rest === 1 ? 'finding is' : 'findings are'} not listed here. Ask for part of the project with files.` : ''}\n` };
 }
 
 /** The arguments a call gave that the tool does not take, as the one line that says which ones it does. Null when every argument is known. */
@@ -88,7 +115,7 @@ function projectLine(args) {
   return `Project: ${findProjectRoot(folder) ?? start}\n`;
 }
 
-function tool(spec, build, command) {
+function tool(spec, build, command, { budget = 0 } = {}) {
   return {
     ...spec,
     annotations: { title: spec.title, ...spec.annotations },
@@ -98,7 +125,8 @@ function tool(spec, build, command) {
       const format = args.format === 'json' ? 'json' : 'text';
       const argv = build(args);
       if (argv.error) return { text: argv.error, isError: true };
-      const done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
+      let done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
+      if (budget && format === 'text' && !args.short && done.out.length > budget) done = await asList(done, () => command([...argv, '--short']), budget);
       const answer = result(done, format, spec.exitOne);
       return spec.namesProject?.(args) && !answer.structured ? { ...answer, text: `${projectLine(args)}${answer.text}` } : answer;
     },
@@ -122,7 +150,7 @@ export function buildTools() {
     tool({
       name: 'unslop_scan',
       title: 'Scan Godot code for mistakes',
-      description: 'Find the mistakes AI assistants make in Godot code: APIs that do not exist or are newer than the project, Godot 3 code in a Godot 4 project, frame-rate and delta bugs, physics changes in signal callbacks, missing input actions and node paths, and more. Each finding says where, why it breaks and the fix. Use `files` after an edit to look at what changed. Keeps its notes in the project\'s .unslop folder; the code is not touched.',
+      description: 'Find the mistakes AI assistants make in Godot code: APIs that do not exist or are newer than the project, Godot 3 code in a Godot 4 project, frame-rate and delta bugs, physics changes in signal callbacks, missing input actions and node paths, and more. Each finding says where, why it breaks and the fix. Use `files` after an edit to look at what changed. A project with a great many findings answers with the list, one line each, because a whole sheet would be too long: ask again with `files` for the ones you work on. Keeps its notes in the project\'s .unslop folder; the code is not touched.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -131,7 +159,7 @@ export function buildTools() {
           changed: { type: 'boolean', description: 'Only the files git says changed since the last commit.' },
           only: { type: 'array', items: { type: 'string' }, description: 'Run only these rules or families, for example ["V010", "D*"].' },
           skip: { type: 'array', items: { type: 'string' }, description: 'Skip these rules.' },
-          min_confidence: { type: 'string', enum: ['high', 'medium', 'context', 'judgment'], description: 'Hide findings the scanner is less sure of than this.' },
+          min_confidence: { type: 'string', enum: ['high', 'medium', 'context', 'judgment'], description: 'Hide findings the scanner is less sure of than this. high: wrong as written. medium: likely wrong, marked "(likely)" in the text. context: wrong or fine depending on the rest of the game, marked "(context)". judgment: a design opinion, listed as an advisory. Read a medium or context finding before you act on it.' },
           verbose: { type: 'boolean', description: 'Give the reason on every finding, not once per rule.' },
           short: { type: 'boolean', description: 'One line for each finding (file, line, severity, rule and message), with no fix lines and no reasons. A long scan is much shorter this way: take the list first, then ask again with `files` for the findings you will work on.' },
           godot: GODOT,
@@ -144,7 +172,7 @@ export function buildTools() {
       ...(str(a.project) ? [str(a.project)] : []), ...csv('files', a.files), ...csv('only', a.only), ...csv('skip', a.skip),
       ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...flag('short', a.short), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
       '--fail-on', 'never',
-    ], scan),
+    ], scan, { budget: LONG_SHEET }),
 
     tool({
       name: 'unslop_fix',

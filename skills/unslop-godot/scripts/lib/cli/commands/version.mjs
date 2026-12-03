@@ -2,7 +2,7 @@ import { findGodotBinaries } from '../../engine/oracle.mjs';
 import { Facts } from '../../facts.mjs';
 import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { snakeKeys } from '../../schema.mjs';
-import { resolveVersions } from '../../version.mjs';
+import { binaryName, resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
 import { packageVersion } from '../context.mjs';
@@ -56,7 +56,7 @@ export function version(argv) {
   } else {
     for (const b of r.binaries) {
       const used = r.chosen && b.path === r.chosen.path ? '  <- used for engine checks' : '';
-      out.push(`binary   ${b.preRelease ? `${b.version}.${b.channel}` : b.version}${b.mono ? ' mono' : ''}${b.preRelease ? ' (pre-release)' : ''}${used}\n         ${b.path}`);
+      out.push(`binary   ${binaryName(b)}${used}\n         ${b.path}`);
     }
   }
   out.push('');

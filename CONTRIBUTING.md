@@ -16,7 +16,7 @@ npm test
 
 In this file, `unslop-godot` means `node skills/unslop-godot/scripts/unslop.mjs`.
 
-The suite has about 1,400 tests and takes one to three minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
+The suite has about 1,500 tests and takes three to five minutes on a busy laptop. The tests that start a real Godot engine are off by default. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
 
 Where things are:
 

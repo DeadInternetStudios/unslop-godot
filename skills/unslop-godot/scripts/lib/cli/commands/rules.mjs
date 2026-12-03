@@ -3,7 +3,7 @@ import { allRules } from '../../rules/registry.mjs';
 import { snakeKeys } from '../../schema.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
-import { packageVersion } from '../context.mjs';
+import { invocation, packageVersion } from '../context.mjs';
 import { wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -60,7 +60,7 @@ export function rules(argv) {
   if (!showAll) {
     const rest = STATUSES.filter((s) => s !== 'shipped' && counts[s]).map((s) => `${counts[s]} ${FOOTER_WORD[s]}`);
     const more = counts.total - counts.shipped;
-    const note = `${counts.shipped} rules scan your code. ${more} more are written down and do not scan yet: ${rest.join(', ')}. unslop-godot rules --all lists them.`;
+    const note = `${counts.shipped} rules scan your code. ${more} more are written down and do not scan yet: ${rest.join(', ')}. ${invocation()} rules --all lists them.`;
     io.out(`\n${wrapText(note, 100)}\n`);
   }
   return 0;

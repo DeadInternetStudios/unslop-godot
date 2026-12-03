@@ -30,17 +30,61 @@ export function terminalWidth(stream) {
   return stream.isTTY && stream.columns ? Math.max(60, Math.min(stream.columns, 120)) : null;
 }
 
-/** The words of `text` as rows: the first at most `first` characters, the others at most `rest`. */
-function rowsOf(text, first, rest = first) {
+/**
+ * A word wider than a row, cut in two: the part that fits `room`, and the rest. The cut falls after a member dot, a bracket,
+ * a slash or a comma when one is far enough along, so a call chain breaks where a reader would, and at the edge of the row
+ * when none is. The rest is never shorter than four characters, so no row holds just `)` and a quote.
+ * Every character is kept: the two parts put together are the word.
+ */
+function cutWord(word, room) {
+  if (word.length <= room) return [word, ''];
+  const limit = Math.min(room, word.length - 4);
+  let cut = limit;
+  for (let i = limit - 1; i >= room / 3; i--) {
+    if (('.' === word[i] && /[A-Za-z_]/.test(word[i + 1])) || '(/,'.includes(word[i])) {
+      cut = i + 1;
+      break;
+    }
+  }
+  return [word.slice(0, cut), word.slice(cut)];
+}
+
+/**
+ * The words of `text` as rows: the first at most `first` characters, the others at most `rest`.
+ * With `cut`, a single word wider than the row it would start (a call chain, a path) is broken over rows too, so that no
+ * row runs past the width. Without it the word stays whole, which a command someone will copy needs.
+ */
+function rowsOf(text, first, rest = first, { cut = false } = {}) {
   const rows = [];
   let line = '';
   for (const word of String(text).split(/\s+/).filter(Boolean)) {
-    const room = rows.length ? rest : first;
-    if (line && line.length + 1 + word.length > room) {
-      rows.push(line);
-      line = word;
-    } else {
-      line = line ? `${line} ${word}` : word;
+    let left = word;
+    while (left) {
+      const room = rows.length ? rest : first;
+      if (line && line.length + 1 + left.length <= room) {
+        line = `${line} ${left}`;
+        break;
+      }
+      if (!cut || left.length <= (line ? rest : room)) {
+        // It fits the row it starts, or it may not be cut: as it always was.
+        if (line) rows.push(line);
+        line = left;
+        break;
+      }
+      if (line && line.length + 1 < room / 2) {
+        // Half the row is still free: the word starts there and goes on over the rows that follow.
+        const [part, more] = cutWord(left, room - line.length - 1);
+        rows.push(`${line} ${part}`);
+        line = '';
+        left = more;
+      } else {
+        if (line) rows.push(line);
+        line = '';
+        const [part, more] = cutWord(left, rows.length ? rest : first);
+        if (more) rows.push(part);
+        else line = part;
+        left = more;
+      }
     }
   }
   if (line) rows.push(line);
@@ -67,8 +111,10 @@ export function pluralize(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export const CONFIDENCE_WORD = { medium: 'likely', low: 'unsure' };
+// The mark after a message for the two levels that ask a reader to look first. `high` has none, and a `judgment` finding is an advisory.
+export const CONFIDENCE_WORD = { medium: 'likely', context: 'context' };
 const LABEL = 'fix [manual]'.length; // the widest label of the lines under a finding
+const MIN_ROOM = 20; // the least a row of text may hold, however long what comes before it on the row is
 
 /** How many findings each kind of fix covers (see `fixKind`: what `fix` does with it), for the head and the "next" lines. Each finding is in one. */
 export function fixCounts(findings) {
@@ -122,7 +168,7 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
       lines.push(`${styledHead}${paint(text)}`);
       return;
     }
-    const rows = rowsOf(text, Math.max(30, width - headLength), Math.max(30, width - hang));
+    const rows = rowsOf(text, Math.max(MIN_ROOM, width - headLength), Math.max(MIN_ROOM, width - hang), { cut: true });
     rows.forEach((row, i) => lines.push(`${i === 0 ? styledHead : ' '.repeat(hang)}${paint(row)}`));
   };
   // A sentence of the heading or the footer: wrapped like the rest, and the command in it kept whole and in color.

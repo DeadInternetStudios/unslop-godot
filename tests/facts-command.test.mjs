@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runCli } from './helpers.mjs';
+import { lib, runCli } from './helpers.mjs';
+
+const { invocation } = await lib('cli/context.mjs');
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, 'skills', 'unslop-godot', 'facts', 'manifest.json'), 'utf8'));
@@ -16,7 +18,9 @@ test('facts lists every version the facts cover, with the size of each class ref
   const last = MANIFEST.counts[MANIFEST.counts.length - 1];
   assert.match(rows[rows.length - 1], new RegExp(`${last.version.replace('.', '\\.')}\\s+${last.classes} classes\\s+${last.symbols} symbols`));
   assert.match(r.out, new RegExp(`${MANIFEST.versions.length} versions`));
-  assert.match(r.out, /by tools\/build-facts\.mjs, hash [0-9a-f]{12}/);
+  assert.match(r.out, /read from the engine source \(https:\/\/github\.com\/godotengine\/godot\)\./);
+  assert.doesNotMatch(r.out, /\b[0-9a-f]{9,}\b/, 'no hash of the generator or of a commit: that is maintainer data, and --json has it');
+  assert.ok(r.out.includes(`${invocation()} facts --json has the commit each one came from.`));
 });
 
 test('facts marks the version that answers for the target, a minor version meaning its last patch release', async () => {
@@ -53,5 +57,5 @@ test('facts --update explains that this copy downloads nothing, and facts takes 
   assert.match(update.err, /does not download anything/);
   const named = await runCli(['facts', 'Node2D']);
   assert.equal(named.code, 2);
-  assert.match(named.err, /Usage: unslop-godot facts/);
+  assert.ok(named.err.startsWith(`Usage: ${invocation()} facts`), 'the usage names the command as it is typed here');
 });

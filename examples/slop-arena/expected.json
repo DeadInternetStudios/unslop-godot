@@ -5,7 +5,7 @@
   "planted": [
     {"rule": "P003", "file": "project.godot", "line": 15, "tier": "manual", "then": "manual", "what": "The main scene is set to `scenes/arena.tscn`; the scene is called `main.tscn`."},
     {"rule": "Y002", "file": "scenes/crate.tscn", "line": 18, "tier": "manual", "then": "left", "what": "The crate is a RigidBody2D that is scaled up to 1.5 in the editor.", "why": "Which of the picture and the shape is the right size is a decision about the art."},
-    {"rule": "R005", "file": "scenes/game_over.tscn", "line": 69, "tier": "review", "then": "manual", "what": "The Try again button is connected to `_on_retry_pressed`; the script calls that function `_on_retry_button_pressed`."},
+    {"rule": "R005", "file": "scenes/game_over.tscn", "line": 69, "tier": "review", "then": "fix", "what": "The Try again button is connected to `_on_retry_pressed`; the script calls that function `_on_retry_button_pressed`."},
     {"rule": "U001", "file": "scenes/hud.tscn", "line": 6, "tier": "review", "then": "left", "what": "The HUD is a full-screen Control with Mouse Filter on Stop, so the game never hears a click.", "why": "An advisory is a note, and the tool changes nothing for a note. The edit is one line: Mouse > Filter set to Ignore."},
     {"rule": "U001", "file": "scenes/main.tscn", "line": 111, "tier": "auto", "then": "fix", "what": "A see-through red DamageFlash rectangle covers the screen and takes every click."},
     {"rule": "F002", "file": "scenes/shop.tscn", "line": 3, "tier": "review", "then": "manual", "what": "The shop scene attaches `shop_keeper.gd`, a script that is not in the project."},
@@ -71,11 +71,10 @@
   "cascade": [
     {"rule": "T009", "file": "scripts/spider.gd", "note": "Not planted. Once V001 turns the spider into a CharacterBody2D, its own `var velocity` hides the one the engine class has. The fixer finds it on its second pass and removes the line."}
   ],
-  "fix": {"tier": "review", "applied": 35, "files": 15, "passes": 2, "remaining": 30},
+  "fix": {"tier": "review", "applied": 36, "files": 16, "passes": 2, "remaining": 29},
   "manual": [
     {"closes": ["P003"], "file": "project.godot", "find": "run/main_scene=\"res://scenes/arena.tscn\"", "replace": "run/main_scene=\"res://scenes/main.tscn\""},
     {"closes": ["R002"], "file": "project.godot", "find": "\n[layer_names]\n", "replace": "shoot={\n\"deadzone\": 0.5,\n\"events\": [Object(InputEventKey,\"resource_local_to_scene\":false,\"resource_name\":\"\",\"device\":-1,\"window_id\":0,\"alt_pressed\":false,\"shift_pressed\":false,\"ctrl_pressed\":false,\"meta_pressed\":false,\"pressed\":false,\"keycode\":0,\"physical_keycode\":32,\"key_label\":0,\"unicode\":32,\"echo\":false,\"script\":null)\n]\n}\n\n[layer_names]\n"},
-    {"closes": ["R005"], "file": "scenes/game_over.tscn", "find": "method=\"_on_retry_pressed\"", "replace": "method=\"_on_retry_button_pressed\""},
     {"closes": ["F002"], "file": "scenes/shop.tscn", "find": "[ext_resource type=\"Script\" path=\"res://scripts/shop_keeper.gd\" id=\"1_keeper\"]\n", "replace": ""},
     {"closes": ["F002"], "file": "scenes/shop.tscn", "find": "script = ExtResource(\"1_keeper\")\n", "replace": ""},
     {"closes": ["F001"], "file": "scenes/torch.tscn", "find": "parent=\"Stand/Top\"", "replace": "parent=\"Stand\""},

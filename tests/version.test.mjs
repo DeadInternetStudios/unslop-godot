@@ -8,7 +8,7 @@ import { afterEach, test } from 'node:test';
 import { lib, runCli } from './helpers.mjs';
 
 const { openProject } = await lib('project/project.mjs');
-const { chooseBinary, describeProject, resolveVersions } = await lib('version.mjs');
+const { binaryName, chooseBinary, describeBinary, describeProject, resolveVersions } = await lib('version.mjs');
 
 const posix = process.platform !== 'win32';
 const dirs = [];
@@ -102,6 +102,22 @@ test('a pre-release binary is labelled as one', () => {
   const found = resolveVersions({ project: openProject(root), binaries: [binary('4.8', 'rc1')] });
   assert.equal(found.chosen.preRelease, true);
   assert.match(found.mismatch, /pre-release/);
+});
+
+test('a pre-release binary has one name in the sentence, in version and in doctor', { skip: !posix }, async () => {
+  assert.equal(binaryName(describeBinary(binary('4.8', 'rc1'))), '4.8-rc1 (pre-release)');
+  assert.equal(binaryName(describeBinary(binary('4.2.2'))), '4.2.2');
+  assert.equal(binaryName(describeBinary(binary('4.2.2', 'stable', '.mono'))), '4.2.2 mono');
+  const root = project({ 'project.godot': godotFile('"4.8"'), 'a.gd': 'extends Node\n' });
+  const bin = join(root, '..', `fake-godot-${Date.now()}-rc`);
+  writeFileSync(bin, '#!/bin/sh\necho "4.8.rc1.official.abcdef123"\n');
+  chmodSync(bin, 0o755);
+  dirs.push(bin);
+  const shown = (await runCli(['version', root, '--binary', bin])).out;
+  const checked = (await runCli(['doctor', root, '--binary', bin])).out;
+  assert.match(shown, /^binary   4\.8-rc1 \(pre-release\)/m);
+  assert.match(shown, /The Godot binary \(4\.8-rc1, a pre-release\) matches/);
+  assert.match(checked, /1 binary: 4\.8-rc1 \(pre-release\)\./);
 });
 
 test('the command prints the target, the binary and the match', { skip: !posix }, async () => {

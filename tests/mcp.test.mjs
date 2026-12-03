@@ -14,7 +14,7 @@ import { FIXTURES, fakeGodot, lib, runCli } from './helpers.mjs';
 const posix = process.platform !== 'win32';
 const rpc = await lib('mcp/rpc.mjs');
 const { mcp, INSTRUCTIONS } = await lib('cli/commands/mcp.mjs');
-const { buildTools, result } = await lib('mcp/tools.mjs');
+const { LONG_SHEET, buildTools, result } = await lib('mcp/tools.mjs');
 const { resetEngineHealth } = await lib('engine/oracle.mjs');
 
 const GODOT3 = 'extends KinematicBody2D\n\nvar speed = 200\n\nfunc _physics_process(delta):\n\tvar v = Vector2(speed, 0)\n\tv = move_and_slide(v)\n';
@@ -300,6 +300,51 @@ test('unslop_scan with short gives one line for each finding and nothing else, s
     assert.match(lines[0], /^player\.gd:1:9: error V001 /);
     assert.ok(!/fix \[|why:/.test(text(short)), 'no fix lines and no reasons in the short form');
     assert.ok(text(short).length < text(await one(call(2, 'unslop_scan', { project: t.root }))).length);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a scan whose sheet is too long for one answer arrives as the list, within the budget, and says how to get the detail', async () => {
+  const many = `extends Node2D\n\n${Array.from({ length: 400 }, (_, i) => `var c${i} = Color.red\n`).join('')}`;
+  const t = project({ 'many.gd': many, 'small.gd': 'extends Node2D\n\nvar c = Color.red\n' });
+  try {
+    const sheet = (await runCli(['scan', t.root, '--no-color'])).out;
+    assert.ok(sheet.length > LONG_SHEET, 'the sheet is longer than the budget');
+    const reply = await one(call(1, 'unslop_scan', { project: t.root }));
+    assert.equal(reply.result.isError, false);
+    const answer = text(reply);
+    assert.ok(answer.length <= LONG_SHEET, `the answer is ${answer.length} characters`);
+    assert.match(answer, /^401 findings \(401 errors\) in 2 scripts\.\nThe full sheet is [\d,]+ characters, too long for one answer, so this is the list: one line for each finding, with no reasons and no fix lines\. Call unslop_scan again with files /);
+    assert.match(answer, /\nmany\.gd:3:16: error V006 /);
+    assert.ok(!/fix \[|why:/.test(answer), 'no fix lines and no reasons');
+    const left = /\.\.\.and (\d+) more findings are not listed here\. Ask for part of the project with files\.$/.exec(answer);
+    assert.ok(left, 'it counts what it leaves out');
+    assert.equal(answer.split('\n').filter((l) => /^(many|small)\.gd:\d+:\d+: error V006 /.test(l)).length + Number(left[1]), 401, 'listed plus left out is every finding');
+
+    const part = await one(call(2, 'unslop_scan', { project: t.root, files: ['small.gd'] }));
+    assert.match(text(part), /fix \[auto\]/, 'the part that fits is the whole sheet, with its fix lines');
+    assert.ok(!/too long for one answer/.test(text(part)));
+    const asked = await one(call(3, 'unslop_scan', { project: t.root, short: true }));
+    assert.ok(!/too long for one answer/.test(text(asked)), 'a list that was asked for needs no note');
+    const json = await one(call(4, 'unslop_scan', { project: t.root, format: 'json' }));
+    assert.equal(json.result.structuredContent.findings.length, 401, 'a document for a program is never cut');
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a text answer that prints shell commands ends with the line that turns them into calls; an answer with none, or in JSON, has no such line', async () => {
+  const t = project();
+  try {
+    const plain = await one(call(1, 'unslop_scan', { project: t.root }));
+    assert.match(text(plain), /\nThe commands above are calls here, not shell lines: scan is unslop_scan; fix --dry-run is unslop_fix;/);
+    assert.match(text(plain), /restore, backup and init have no tool: ask the person to run them\.$/);
+    assert.match(text(plain), /^Checking against Godot 4\.2/m, 'the answer itself comes first');
+    const short = await one(call(2, 'unslop_scan', { project: t.root, short: true }));
+    assert.ok(!/not shell lines/.test(text(short)), 'the short list prints no command');
+    const json = await one(call(3, 'unslop_scan', { project: t.root, format: 'json' }));
+    assert.ok(!/not shell lines/.test(text(json)), 'a document is data');
   } finally {
     t.cleanup();
   }

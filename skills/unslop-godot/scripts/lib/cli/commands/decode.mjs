@@ -11,7 +11,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { decodeText } from '../../decode/index.mjs';
 import { Facts } from '../../facts.mjs';
 import { snakeKeys } from '../../schema.mjs';
-import { factsNote, quickTarget } from '../context.mjs';
+import { factsNote, invocation, quickTarget, typedCommands } from '../context.mjs';
 import { pluralize, wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 
@@ -46,13 +46,13 @@ async function readInput(request) {
     } catch (err) {
       throw new Error(`cannot read ${request.file}: ${err.code === 'ENOENT' ? 'no such file' : err.message}`);
     }
-    if (size > MAX_LOG_BYTES) throw new Error(`${request.file} is ${Math.round(size / 1048576)} MB. Give explain the end of it: tail -n 2000 ${request.file} | unslop-godot explain -`);
+    if (size > MAX_LOG_BYTES) throw new Error(`${request.file} is ${Math.round(size / 1048576)} MB. Give explain the end of it: tail -n 2000 ${request.file} | ${invocation()} explain -`);
     parts.push(readFileSync(request.file, 'utf8'));
   }
   if (request.stdin || request.file === '-') {
     const text = await io.in(Infinity);
-    if (!text.trim() && !parts.length) throw new Error('nothing came in on standard input. Pipe the log in: godot --headless --path . 2>&1 | unslop-godot explain -');
-    if (text.length > MAX_LOG_BYTES) throw new Error(`more than ${MAX_LOG_BYTES / 1048576} MB came in on standard input. Give explain the end of the log: tail -n 2000 run.log | unslop-godot explain -`);
+    if (!text.trim() && !parts.length) throw new Error(`nothing came in on standard input. Pipe the log in: godot --headless --path . 2>&1 | ${invocation()} explain -`);
+    if (text.length > MAX_LOG_BYTES) throw new Error(`more than ${MAX_LOG_BYTES / 1048576} MB came in on standard input. Give explain the end of the log: tail -n 2000 run.log | ${invocation()} explain -`);
     parts.push(text);
   }
   return parts.join('\n');
@@ -117,6 +117,15 @@ export function decodedJson(result, facts, target) {
   });
 }
 
+// A command is copied whole, so wrapping a text must not split the name of the tool from its path. The spaces in it are held
+// (a character that is not white space) while the text wraps, and given back as the text is written.
+const HOLD = '\u0001';
+const hold = (text) => {
+  const typed = invocation();
+  return typed.includes(' ') ? String(text).split(typed).join(typed.replace(/ /g, HOLD)) : text;
+};
+const release = (text) => text.replace(/\u0001/g, ' ');
+
 export async function decode(args, request) {
   let text;
   try {
@@ -127,21 +136,24 @@ export async function decode(args, request) {
   }
   const target = quickTarget(args);
   const facts = Facts.load({ target: target.version ?? undefined });
-  const result = decodeText(text, { facts, root: target.root });
+  const decoded = decodeText(text, { facts, root: target.root });
+  // The catalog names the tool by its name; the reader gets the command as they typed it.
+  const result = { ...decoded, messages: decoded.messages.map((m) => ({ ...m, means: typedCommands(m.means), cause: m.cause.map(typedCommands), fix: m.fix.map(typedCommands), notes: m.notes.map(typedCommands) })) };
   const found = result.messages.length > 0;
   if (args.opts.json) {
     io.out(`${JSON.stringify(decodedJson(result, facts, target), null, 2)}\n`);
     return found ? 0 : 1;
   }
-  const invoke = 'unslop-godot';
+  const invoke = hold(invocation());
   if (!found) {
     io.out(`${result.unmatched.length ? 'Nothing that the tool knows.' : 'Nothing in that text looks like a message from Godot.'}\n`);
     for (const u of result.unmatched) io.out(`  ${u.message.slice(0, 240)}\n`);
     const words = result.unmatched.length ? ' It knows a message by the words Godot prints, quotes included, so paste the whole message from the Output panel as it is.' : '';
-    io.out(`\n${wrapText(`A message from Godot starts with ERROR:, SCRIPT ERROR: or WARNING:. ${invoke} lookup <name> says whether Godot has a function or class, and ${invoke} scan reads the code.${words}`, WIDTH)}\n`);
+    io.out(`\n${release(wrapText(`A message from Godot starts with ERROR:, SCRIPT ERROR: or WARNING:. ${invoke} lookup <name> says whether Godot has a function or class, and ${invoke} scan reads the code.${words}`, WIDTH))}\n`);
     return 1;
   }
   const from = { none: ' (no project: the newest version)', flag: ' (from --godot)', 'project.godot': ' (from project.godot)' }[target.source] ?? '';
-  io.out(`${decodedText(result, { heading: `Godot ${facts.target.label}${factsNote(facts)}${from}`, invoke })}\n`);
+  const shown = { ...result, messages: result.messages.map((m) => ({ ...m, means: hold(m.means), cause: m.cause.map(hold), fix: m.fix.map(hold), notes: m.notes.map(hold) })) };
+  io.out(`${release(decodedText(shown, { heading: `Godot ${facts.target.label}${factsNote(facts)}${from}`, invoke }))}\n`);
   return 0;
 }

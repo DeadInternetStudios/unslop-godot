@@ -11,7 +11,7 @@ export const SERVER_NAME = 'unslop-godot';
 function steps(command, { skillPath }) {
   return [
     `- Before you use a Godot class, method or signal you are not sure of, ask the Godot version of this project: \`${command} lookup <Class.member>\`.`,
-    `- After you edit GDScript, scenes, resources or shaders, scan what changed and fix what it lists: \`${command} scan --changed\`.`,
+    `- After you edit GDScript, scenes, resources or shaders, scan what changed and fix what it lists: \`${command} scan --changed\`. A project that is not in git has no "changed": name the files you edited, with their folders, as \`${command} scan --files scripts/player.gd\`.`,
     `- Before you say the work is done, run \`${command} check\` when a Godot binary exists, then \`${command} report\` and say which check backed it.`,
     ...(skillPath ? [`- The whole procedure is in \`${skillPath}\`.`] : []),
   ];

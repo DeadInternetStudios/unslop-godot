@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { discoverRuleFixtures, loadFixture, withProject } from '../tests/harness.mjs';
 import { scanProject } from '../skills/unslop-godot/scripts/lib/engine/scan.mjs';
 import { unifiedHunks } from '../skills/unslop-godot/scripts/lib/fix/diff.mjs';
-import { fixHeading, pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
+import { confidenceLine, fixHeading, pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
 import { allRules } from '../skills/unslop-godot/scripts/lib/rules/registry.mjs';
 import '../skills/unslop-godot/scripts/lib/rules/index.mjs';
 
@@ -174,7 +174,7 @@ export function buildCatalog(examples = buildExamples()) {
     }
     lines.push(`### ${r.id}`, '');
     lines.push(`**${r.title}**`, '');
-    lines.push(`Severity ${r.severity}, confidence ${r.confidence}, fix tier ${TIER_WORD[r.tier] ?? r.tier}.`, '');
+    lines.push(`Severity ${r.severity}, confidence ${confidenceLine(r.confidence)}, fix tier ${TIER_WORD[r.tier] ?? r.tier}.`, '');
     lines.push(r.summary, '');
     lines.push(`**Why it breaks.** ${r.why}`, '');
     if (r.detail) lines.push(`**Details.** ${r.detail}`, '');

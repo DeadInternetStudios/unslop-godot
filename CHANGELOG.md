@@ -14,6 +14,9 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A `.unslop.toml` file sets the rules to skip, the paths to leave out and the minimum confidence. A comment `# unslop:ignore ID` silences one line, and a scan lists the comments that silence nothing.
 - A scan of 10,176 scripts takes 10 to 19 seconds on a busy 10-core laptop.
 - `D002` also finds `velocity *= delta` and `velocity = Vector2(x * delta, y)` before `move_and_slide()`. A damping factor such as `velocity *= 1.0 - friction * delta` stays quiet.
+- `R005` names the function the script already has. A scene that connects `_on_start_button_pressed` to a script with `_on_start_pressed` now says to point the connection there, and `--tier review` makes that edit. A name only a few letters off is a hint with no patch, because it may be another handler. A handler that another line already connects to the same signal gets the advice to remove the duplicate connection.
+- `V002` no longer teaches `await get_tree().timeout`, a signal the scene tree does not have. `yield(get_tree(), "idle_frame")` becomes `await get_tree().process_frame`, and `yield(get_tree(), "timeout")` stays an error whose fix line asks which wait you meant: one frame, or a time with `create_timer`.
+- `D002` takes out the whole line when removing `* delta` would leave `velocity = velocity`. `D004` claims a line such as `position.x += 2` in a body and `D001` stays quiet there, so one line no longer gets two repairs that contradict each other. `D004` also reads a script that still extends `KinematicBody2D`.
 
 ### Reading the output
 
@@ -39,6 +42,11 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A scan names the scripts the parser could not read in full, and the report says so in "How this was checked" (`stats.unreadable` in `--json`). A clean scan over a torn script no longer reads as a clean project. A script in Godot 3 syntax counts, because Godot 4 cannot read it either.
 - A string with one quote runs over a line end to its closing quote, as in the engine. Before, such a valid string read as a syntax error. One that is never closed ends with its line, and the scan names the script.
 - `explain` takes the script's line from a message whose second `at:` line names it, when the first is the engine's own.
+- One word says what `fix` does with a finding: `auto`, `review` or `manual` (`kind` in `--json`). The head of a sheet, its footer, `fix --dry-run`, `report` and `--json` count it the same way, and the rows of the head add up to the total. The line "Of these, 10 are (likely) and 2 are (context)" counts the marked ones apart, and the head says to start with the errors.
+- `fix --dry-run --tier review` checks each file again, as the real run does, and says which file it would put back instead of counting it. When a second look after the fixes finds more, both say "at least" and name the extra ones.
+- Confidence has one vocabulary in the sheet, the report, `--json`, `SKILL.md` and the MCP schema: `high` (no mark), `medium` (`(likely)`), `context` (`(context)`) and `judgment` (an advisory). A report line carries the mark, and the report says "the tool read the code; no Godot ran it" when no engine ran.
+- Printed commands use the name this copy was started with: `unslop-godot ...` when the package is installed, `node <path>/unslop.mjs ...` from a clone, with quotes when the path has a space. `explain`, `lookup`, `facts`, `rules`, the decoder and `--help` follow, and the help says what stands for the name in its examples.
+- `--width` also cuts a call chain after a dot or a bracket, and a single word wider than the row. A command stays whole, so it still copies. `facts` prints the source commit of each version only in `--json`. `doctor` and `version` name a pre-release binary the same way (`4.8-rc1 (pre-release)`).
 
 ### Fix
 
@@ -76,12 +84,15 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - Every command that reports takes `--json`. [`docs/json.md`](docs/json.md) lists each field, and a test holds that list to what the commands print.
 - A mistyped option stops the run and names the nearest real one.
 - `SKILL.md` covers a user who only says what the game does ("the player falls through the floor") and points to the note for each symptom. A missing input action (R002) is the one thing an agent may write into `project.godot`. `references/domains/input.md` has the lines and the key codes, and a test holds the codes to the class reference.
+- The post-edit hook lists the problems in the files the edit touched, with their folders and one `explain` command for all the rules. What is open elsewhere is one line below it, "Also open, not from this edit". The session card gives the `--files` form for a project that is not in git.
+- `SKILL.md` labels each block: run in order, or pick one. It shows `--files` paths from the project folder, puts `--backup` on the first `fix`, names the skill folder in each reference path and runs `probe` only under its condition.
+- The MCP server refuses an argument a tool does not take (`path` instead of `project`) before it runs anything. `unslop_fix` carries the destructive hint, and its first line names the project it changed. `unslop_scan` takes `short`, and a sheet over 40,000 characters arrives as the counts and one line for each finding, with the way to ask for the detail. A text answer that prints shell commands ends with a line that turns them into tool calls.
 
 ### Maintenance
 
 - A GitHub Action (`action.yml`) runs the scan on a pull request and annotates each error.
 - A weekly workflow looks for a new stable Godot tag, rebuilds the facts and opens a pull request. It merges nothing.
-- The test suite runs about 1,400 tests with no dependency to install.
+- The test suite runs about 1,500 tests with no dependency to install.
 - [`verify/`](verify/) holds 22 properties of `fix`: it writes no forbidden path and no byte outside a fix, puts back a file whose check fails, changes nothing the second time and leaves nothing in the temp folder. Four programs check them, and each check has a run that fails on a planted defect. `100x verify run` checks them again, `npm test` runs the programs, and section 5 of [`docs/proofs.md`](docs/proofs.md) has the numbers, the survivors and what they do not show.
 
 ### Evaluation

@@ -9,7 +9,7 @@ import { gitState, repoRoot } from '../../fix/git.mjs';
 import { readUnslopConfig } from '../../project/unslop-config.mjs';
 import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { findGodotBinaries } from '../../engine/oracle.mjs';
-import { resolveVersions } from '../../version.mjs';
+import { binaryName, resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
 import { invocation, packageVersion } from '../context.mjs';
@@ -117,7 +117,7 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
     add('engine', 'warn', 'no Godot binary found, so check and probe cannot run. Set GODOT_BIN or pass --binary <path>. scan, fix and lookup work without one.');
   } else {
     const found = resolveVersions({ project, binaries });
-    const list = binaries.map((b) => `${b.version}${b.preRelease ? ` (${b.channel})` : ''}`).join(', ');
+    const list = found.binaries.map(binaryName).join(', ');
     add('engine', found.chosen ? 'ok' : 'warn', `${pluralize(binaries.length, 'binary', 'binaries')}: ${list}. ${found.mismatch}`);
   }
   const cache = join(homedir(), '.cache', 'unslop-godot', 'godot');

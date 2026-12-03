@@ -3,7 +3,7 @@
 // They read the parsed text of those files; none of them needs the engine.
 
 import { nodePathOf } from '../project/scene.mjs';
-import { nearest } from '../util/distance.mjs';
+import { handlerFor, nearest, strongMatch } from '../util/distance.mjs';
 import { defineRule } from './registry.mjs';
 import { loadRenames, replacementExists } from './renames-data.mjs';
 import { backtick, joinList } from './util.mjs';
@@ -291,15 +291,28 @@ defineRule({
         const hit = ctx.resolver.lookupMember(model, c.method);
         if (hit.kind) continue; // a function, an engine method or anything else with that name: not missing
         const own = [...new Set(models.flatMap((m) => [...m.funcs.keys()]))];
-        const near = nearest(c.method, own, { limit: 2 });
-        const better = near[0] && nearest(c.method, [near[0]]).length ? near[0] : null;
+        // The function the script has in place of the one the scene names. A patch only for a name that is certainly the same handler:
+        // the same name in another case, or the same handler with a word more or less (`_on_start_pressed` for `_on_start_button_pressed`).
+        // A name a few letters away may be another handler (`_on_start_button_pressed`, `_on_quit_button_pressed`): that is a hint, not a patch.
+        const sure = strongMatch(c.method, own) ?? handlerFor(c.method, c.signal, own);
+        const named = sure ? [sure] : nearest(c.method, own, { limit: 2, edits: 2 });
+        // That function may already be connected to this signal by another line: pointing this one at it would connect it twice.
+        const twice = sure && file.parsed.connections.some((o) => o !== c && o.from === c.from && o.to === c.to && o.signal === c.signal && o.method === sure);
+        const add = `add \`func ${c.method}()\` to ${script.rel}`;
+        const note = twice
+          ? `Remove this connection (Node dock > Signals): ${backtick(sure)} is already connected to \`${c.signal}\` of \`${c.from}\`.`
+          : sure
+            ? `Point the connection at ${backtick(sure)}, which ${script.rel} already has: change the method in the [connection] line. Or rename that function to ${backtick(c.method)}.`
+            : named.length
+              ? `If ${joinList(named.map(backtick), 'or')} is the handler you meant, change the method in the [connection] line to it. If not, ${add}.`
+              : `${add[0].toUpperCase()}${add.slice(1)}, or remove the connection (Node dock > Signals).`;
         ctx.report(rule, {
           s: at.s, e: at.e,
-          message: `The scene connects \`${c.signal}\` of \`${c.from}\` to \`${c.method}\`, but \`${script.rel}\` has no function with that name.${near.length ? ` It has ${joinList(near.map(backtick))}.` : ''}`,
+          message: `The scene connects \`${c.signal}\` of \`${c.from}\` to \`${c.method}\`, but \`${script.rel}\` has no function with that name.${named.length ? ` It has ${joinList(named.map(backtick))}${twice ? `, which this scene already connects to \`${c.signal}\`` : ''}.` : ''}`,
           fix: {
             tier: 'review',
-            note: better ? `Use ${backtick(better)}: change the method in the [connection] line, or rename the function.` : `Add \`func ${c.method}()\` to ${script.rel}, or remove the connection (Node dock > Signals).`,
-            edits: better ? [{ s: at.s, e: at.e, text: `"${better}"` }] : undefined,
+            note,
+            edits: sure && !twice ? [{ s: at.s, e: at.e, text: `"${sure}"` }] : undefined,
           },
           facts: { signal: c.signal, method: c.method, script: script.rel },
         });

@@ -12,7 +12,8 @@ import { lib, runCli } from './helpers.mjs';
 
 for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key]; // this file runs in its own process: no engine is looked for
 
-const { HELP, helpFor, optionRows, shortHelp } = await lib('cli/help.mjs');
+const { HELP, helpFor, optionRows, printedHelp, shortHelp } = await lib('cli/help.mjs');
+const { invocation } = await lib('cli/context.mjs');
 const { EVERYWHERE } = await lib('cli/args.mjs');
 const { dashed, optionsOf, SPECS } = await lib('cli/specs.mjs');
 
@@ -85,16 +86,28 @@ test('no line of the help is wider than 100 columns', () => {
   }
 });
 
+// The command to type is written from where it runs, so what a run in `dir` prints is what `fn` makes there.
+const inDir = (fn) => {
+  const before = process.cwd();
+  process.chdir(dir);
+  try {
+    return fn();
+  } finally {
+    process.chdir(before);
+  }
+};
+
 test('--help, -h and help <command> print the same, and the command does not run', async () => {
   for (const command of COMMANDS) {
     for (const argv of [[command, '--help'], [command, '-h'], ['help', command], ['--help', command], ['-h', command]]) {
       const r = await runCli(argv, { cwd: dir });
       assert.equal(r.code, 0, `${argv.join(' ')}: ${r.err}`);
-      assert.equal(r.out, helpFor(command), argv.join(' '));
+      assert.equal(r.out, inDir(() => helpFor(command)), argv.join(' '));
     }
   }
   assert.equal(readFileSync(join(dir, 'player.gd'), 'utf8'), SLOP, 'fix --help changed nothing');
-  assert.equal((await runCli(['help'])).out, HELP, 'help alone is the whole help');
+  assert.equal((await runCli(['help'])).out, printedHelp(), 'help alone is the whole help');
+  assert.equal(printedHelp('unslop-godot'), HELP, 'where the bin is on the path, nothing is added');
   const unknown = await runCli(['help', 'nonsense']);
   assert.equal(unknown.code, 2, 'a word that is not a command is refused in one line, as anywhere else');
   assert.equal(unknown.out, '');
@@ -110,7 +123,7 @@ test('the help for a command opens with its own name, its usage and its options,
   assert.doesNotMatch(text, /\n {2}scan \[path\]/, 'no usage row of another command');
   assert.match(text, /\nExit codes:\n {2}0 {2}It ran\.\n {2}2 {2}It could not run, or it refused/);
   assert.doesNotMatch(text, /lookup: a name|scan: a finding/, 'no meaning of exit code 1 that fix does not have');
-  assert.match(text, /\n\nunslop-godot --help lists every command and option\.\n$/);
+  assert.ok(text.endsWith(`\n\n${invocation()} --help lists every command and option.\n`), 'the pointer names the command as it is typed here');
 });
 
 test('a command that exits 1 for something says what, and one that does not leaves the line out', () => {
@@ -127,6 +140,14 @@ test('the whole help names the two ways to ask for one command, and an option a 
   for (const alias of ['--only', '--rules']) assert.ok(optionsOf('scan').includes(alias) && optionsOf('fix').includes(alias), alias);
 });
 
+test('where the tool runs by a path, the whole help says what stands for its name in the examples, once', () => {
+  const typed = 'node "/some folder/unslop.mjs"';
+  const text = printedHelp(typed);
+  assert.ok(text.includes(`\nHere, ${typed} stands for unslop-godot.\n\nExamples:\n`), 'the line sits between the usage and the examples');
+  assert.equal(text.replace(/Here, .* stands for unslop-godot\.\n/, ''), HELP, 'and nothing else changes');
+  assert.equal(text.split('stands for unslop-godot').length, 2, 'it is said once');
+});
+
 test('the help says what `report` prints, and what the session is that `--keep` leaves open', () => {
   assert.match(HELP, /^ {2}report \[path\] +Markdown summary to hand over: what changed, what needs you, how it was checked$/m);
   assert.match(HELP, /^ {2}--keep +report: keep the session open \(a report ends it by default\)$/m);
@@ -137,7 +158,7 @@ test('the short help is the command list and one line that points to the rest', 
   const lines = shortHelp().split('\n');
   assert.equal(lines[0], 'Commands:');
   assert.deepEqual([...new Set(lines.slice(1, -3).map((l) => l.match(/^ {2}([a-z]+)\b/)?.[1]).filter(Boolean))].sort(), [...COMMANDS].sort(), 'every command, and nothing else');
-  assert.equal(lines.at(-2), 'unslop-godot --help has the examples and every option.');
+  assert.equal(lines.at(-2), `${invocation()} --help has the examples and every option.`);
   assert.ok(lines.length < 30);
   assert.ok(lines.every((l) => l.length <= 100));
 });

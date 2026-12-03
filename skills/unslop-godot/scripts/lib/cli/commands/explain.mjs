@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_FACTS_DIR } from '../../facts.mjs';
-import { fixHeading, pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
+import { confidenceLine, fixHeading, pageFor, ruleList, STATUS_MEANING } from '../../rule-index.mjs';
 import { allRules, idMatches } from '../../rules/registry.mjs';
 import { nearest } from '../../util/distance.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
+import { invocation } from '../context.mjs';
 import { wrapText } from '../format.mjs';
 import { io } from '../io.mjs';
 import { decode, decodeRequest } from './decode.mjs';
@@ -60,7 +61,7 @@ export function explainUnscanned(entry) {
 
 function unscannedText(r) {
   const out = [`${r.id}  ${r.title}`];
-  if (r.status === 'covered') out.push(`Not a rule of its own: ${r.sameAs} reports the same mistake. unslop-godot explain ${r.sameAs} says what it checks.`);
+  if (r.status === 'covered') out.push(`Not a rule of its own: ${r.sameAs} reports the same mistake. ${invocation()} explain ${r.sameAs} says what it checks.`);
   else out.push(wrapText(`No rule scans for this: ${STATUS_MEANING[r.status]}.`, 92));
   const facts = [r.severity ? `severity ${r.severity}` : null, r.tier ? `fix tier ${r.tier}` : null, r.detect.length ? `check kind ${r.detect.join(' + ')}` : null].filter(Boolean);
   if (facts.length) out.push(`The design documents rate it: ${facts.join(', ')}.`);
@@ -68,8 +69,8 @@ function unscannedText(r) {
   return out.join('\n');
 }
 
-const USAGE = `Usage: unslop-godot explain <rule id>...   (unslop-godot rules lists them)
-       unslop-godot explain "<a message Godot printed>"   or   --log <file>   or   - (standard input)
+const usage = () => `Usage: ${invocation()} explain <rule id>...   (${invocation()} rules lists them)
+       ${invocation()} explain "<a message Godot printed>"   or   --log <file>   or   - (standard input)
 `;
 
 export async function explain(argv) {
@@ -77,7 +78,7 @@ export async function explain(argv) {
   const request = decodeRequest(args);
   if (request) return decode(args, request);
   if (!args._.length) {
-    io.err(USAGE);
+    io.err(usage());
     return 2;
   }
   const all = ruleList();
@@ -92,7 +93,7 @@ export async function explain(argv) {
   }
   for (const m of missing) {
     const close = nearest(m.toUpperCase(), all.map((r) => r.id), { limit: 3 });
-    io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} Run unslop-godot rules to list them.\n`);
+    io.err(`unslop-godot: no rule called ${m}.${close.length ? ` Did you mean ${close.join(' or ')}?` : ''} Run ${invocation()} rules to list them.\n`);
   }
   if (!found.length) return 2;
   const list = found.map((r) => (shipped.has(r.id) ? explainRule(shipped.get(r.id)) : explainUnscanned(r)));
@@ -107,7 +108,7 @@ export async function explain(argv) {
       continue;
     }
     out.push(`${r.id}  ${r.title}`);
-    out.push(`${r.severity}, confidence ${r.confidence}, fix: ${TIER_WORD[r.tier] ?? r.tier}`);
+    out.push(`${r.severity}, confidence ${confidenceLine(r.confidence)}, fix: ${TIER_WORD[r.tier] ?? r.tier}`);
     out.push('', wrapText(r.summary, 92));
     out.push('', wrapText(`Why it breaks: ${r.why}`, 92));
     if (r.detail) out.push('', wrapText(`Details: ${r.detail}`, 92));

@@ -302,7 +302,7 @@ defineRule({
           message: `The input action \`${name}\` is not defined. ${defined.length ? `The input map has ${joinList(defined.slice(0, 6).map(backtick))}${defined.length > 6 ? ' and more' : ''}.` : 'The input map is empty.'}${near ? '' : others.length ? ` Closest: ${joinList(others.map(backtick), 'or')}.` : ''}`,
           fix: {
             tier: edit ? 'review' : 'manual',
-            note: edit ? `Use ${backtick(near)}.` : `Add \`${name}\` under [input] in project.godot (references/domains/input.md has the lines and the key codes), or in the editor: Project > Project Settings > Input Map, type \`${name}\` in "Add New Action", press Add, then use "+" to give it a key. Use the key the user named, and ask when it is a guess.`,
+            note: edit ? `Use ${backtick(near)}.` : `Add \`${name}\` under [input] in project.godot (the skill's references/domains/input.md has the lines and the key codes), or in the editor: Project > Project Settings > Input Map, type \`${name}\` in "Add New Action", press Add, then use "+" to give it a key. Use the key the user named, and ask when it is a guess.`,
             edits: edit ? [edit] : undefined,
           },
           facts: { action: name },

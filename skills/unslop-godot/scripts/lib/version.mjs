@@ -60,6 +60,11 @@ export function describeBinary(b) {
   };
 }
 
+/** One name for an engine binary wherever it is listed: `4.2.2`, `4.2.2 mono`, `4.8-rc1 (pre-release)`. The engine cache names its folders the same way. */
+export function binaryName(b) {
+  return `${b.version}${b.preRelease ? `-${b.channel}` : ''}${b.mono ? ' mono' : ''}${b.preRelease ? ' (pre-release)' : ''}`;
+}
+
 const channelRank = (c) => (c === 'stable' ? 0 : 1);
 
 const minorOf = (version) => {
@@ -89,7 +94,7 @@ export function chooseBinary(binaries, targetMinor) {
 
 /** The mismatch matrix of the spec, as a sentence the report can print. */
 export function mismatchSentence({ relation, binary, target }) {
-  const bin = binary ? `${binary.version}${binary.preRelease ? ` (${binary.channel}, a pre-release)` : ''}` : null;
+  const bin = binary ? `${binary.version}${binary.preRelease ? `-${binary.channel}, a pre-release` : ''}` : null;
   switch (relation) {
     case 'same': return `The Godot binary (${bin}) matches the project (${target}): engine results are authoritative.`;
     case 'newer': return `The Godot binary (${bin}) is newer than the project (${target}). Parse and type errors from the engine still count. Whether an API exists is judged from the ${target} facts, because the newer engine accepts things ${target} does not have.`;

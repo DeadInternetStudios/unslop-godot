@@ -337,7 +337,7 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_characterbody2d.html#cla
 
 **Frames counted as seconds**
 
-Severity warning, confidence medium, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 `frames += 1` in _process followed by `if frames >= 60: frames = 0`: a timer that is one second at 60 FPS and half a second at 120.
 
@@ -359,7 +359,7 @@ The fix: Add the time instead: `frames += delta`, and compare with seconds (`fra
 
 **Gravity of 9.8 in a 2D pixel world**
 
-Severity warning, confidence medium, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 `velocity.y += 9.8 * delta` in a 2D script: 9.8 is meters per second squared, and a 2D game counts pixels.
 
@@ -427,7 +427,7 @@ The fix: Use `res://player.gd`.
 
 **Sounds on one audio player that cut each other off**
 
-Severity warning, confidence medium, fix tier manual: it needs a decision, so the finding only describes the fix.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier manual: it needs a decision, so the finding only describes the fix.
 
 One AudioStreamPlayer that is handed a different `stream` before each `play()` (a sound-effect function with a sound parameter), or `play()` in a loop on a player whose `max_polyphony` is the default 1: the sounds cut each other off.
 
@@ -481,7 +481,7 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-met
 
 **Gameplay input read in _input()**
 
-Severity warning, confidence context, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence context (wrong or fine depending on the rest of the game: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 An `_input(event)` function that reads gameplay actions or mouse clicks (shoot, jump, click to move) in a game that has buttons, fields or sliders.
 
@@ -507,7 +507,7 @@ The review-tier fix:
 
 **The mouse position is read in window coordinates and used as a world position**
 
-Severity warning, confidence medium, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 `get_viewport().get_mouse_position()` is a point in the window; a 2D node that aims at it or moves to it lands in the wrong place as soon as the project has a Camera2D. `get_global_mouse_position()` is the point in the world.
 
@@ -619,7 +619,7 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_json.html#class-json-met
 
 **Child removed from the tree and never freed**
 
-Severity warning, confidence medium, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 `for child in get_children(): remove_child(child)` takes the nodes out of the tree but never frees them: each stays in memory as an orphan.
 
@@ -646,7 +646,7 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-met
 
 **The pause is lifted by a node the pause has stopped**
 
-Severity warning, confidence medium, fix tier review: a fix exists, and it changes what the code does, so read it first.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier review: a fix exists, and it changes what the code does, so read it first.
 
 A script that sets `get_tree().paused` back to false from `_input`/`_process`, or from the handler of a button, on nodes that stop when the game pauses (Process Mode Inherit or Pausable): nothing can unpause the game.
 
@@ -774,7 +774,7 @@ func _physics_process(_delta: float) -> void:
 
 The scanner says: The input action `move_right` is not defined. The input map has `move_left` and `jump`.
 
-The fix: Add `move_right` under [input] in project.godot (references/domains/input.md has the lines and the key codes), or in the editor: Project > Project Settings > Input Map, type `move_right` in "Add New Action", press Add, then use "+" to give it a key. Use the key the user named, and ask when it is a guess.
+The fix: Add `move_right` under [input] in project.godot (the skill's references/domains/input.md has the lines and the key codes), or in the editor: Project > Project Settings > Input Map, type `move_right` in "Add New Action", press Add, then use "+" to give it a key. Use the key the user named, and ask when it is a guess.
 
 ### R003
 
@@ -815,7 +815,12 @@ A [connection] in a scene whose method the target node's script (or class) does 
 
 The scanner says: The scene connects `pressed` of `Button` to `_on_Button_pressed`, but `main.gd` has no function with that name. It has `_on_button_pressed`.
 
-The fix: Use `_on_button_pressed`: change the method in the [connection] line, or rename the function.
+The review-tier fix:
+
+```diff
+-[connection signal="pressed" from="Button" to="." method="_on_Button_pressed"]
++[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
+```
 
 ### R012
 
@@ -872,7 +877,7 @@ The review-tier fix:
 
 **A Node that only holds values**
 
-Severity advisory, confidence judgment, fix tier none.
+Severity advisory, confidence judgment (an opinion about the design, not a bug), fix tier none.
 
 `class_name Item extends Node` with no tree callbacks, no children and no node lookups, created with `Item.new()` and never added to the tree.
 
@@ -895,7 +900,7 @@ Docs: https://docs.godotengine.org/en/4.3/tutorials/best_practices/node_alternat
 
 **Autoload that does too much, or too many autoloads**
 
-Severity advisory, confidence judgment, fix tier none.
+Severity advisory, confidence judgment (an opinion about the design, not a bug), fix tier none.
 
 An autoload script of 400 lines and 20 functions, or a project with twelve autoloads of its own.
 
@@ -917,7 +922,7 @@ Docs: https://docs.godotengine.org/en/4.3/tutorials/best_practices/autoloads_ver
 
 **Reaching up or across the scene tree**
 
-Severity advisory, confidence judgment, fix tier none.
+Severity advisory, confidence judgment (an opinion about the design, not a bug), fix tier none.
 
 `get_parent().get_parent()`, `$"../../Player"`, `get_node("/root/Main/World/Player")`: a script that only works when the tree has exactly this shape.
 
@@ -939,7 +944,7 @@ Docs: https://docs.godotengine.org/en/4.3/tutorials/best_practices/scene_organiz
 
 **Polling for a change instead of using a signal**
 
-Severity advisory, confidence judgment, fix tier none.
+Severity advisory, confidence judgment (an opinion about the design, not a bug), fix tier none.
 
 `if health != last_health:` in `_process`, or `while not loaded: await get_tree().process_frame`.
 
@@ -1237,7 +1242,7 @@ Docs: https://docs.godotengine.org/en/4.3/tutorials/scripting/singletons_autoloa
 
 **Full-screen control that takes every click**
 
-Severity warning, confidence medium, fix tier automatic: `fix` applies it, and it keeps what the code does.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier automatic: `fix` applies it, and it keeps what the code does.
 
 A full-screen ColorRect, Panel or Control that is see-through, or named like a fade or a HUD, with Mouse > Filter left on Stop (or Pass), drawn over a button or a script that reads clicks: it takes every click, so the button does nothing and `_unhandled_input` never hears the click.
 
@@ -1605,7 +1610,7 @@ Docs: https://docs.godotengine.org/en/4.0/tutorials/scripting/gdscript/gdscript_
 
 **A collision layer written as a number the engine reads differently**
 
-Severity warning, confidence medium, fix tier manual: it needs a decision, so the finding only describes the fix.
+Severity warning, confidence medium (likely wrong: read the code before you act), fix tier manual: it needs a decision, so the finding only describes the fix.
 
 `collision_layer = 3` is a bitmask (layers 1 and 2), not "layer 3"; the layer helpers take a number from 1 to 32, so `set_collision_layer_value(0, true)` is an error and a loop that starts at 0 fails on its first round.
 

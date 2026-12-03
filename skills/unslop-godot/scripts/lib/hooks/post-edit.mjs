@@ -2,13 +2,16 @@
 // tell the agent at once, so it fixes them in its next step instead of the next review.
 //
 // It speaks only about errors the scanner is sure of (confidence "high"), once for each finding
-// in a session, so a model that cannot fix one is not nagged in a loop. It stays silent for every
-// file that is not Godot code, for a project that turned it off, and for any failure of its own.
+// in a session, so a model that cannot fix one is not nagged in a loop. The list is the problems in
+// the files that were just edited; a problem somewhere else (the project's main scene, another
+// script) is named on one line below it, as not part of this edit. It stays silent for every file
+// that is not Godot code, for a project that turned it off, and for any failure of its own.
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
+import { typedPath } from '../cli/context.mjs';
 import { scanProject } from '../engine/scan.mjs';
 import { findProjectRoot, openProject } from '../project/project.mjs';
 import '../rules/index.mjs';
@@ -17,7 +20,7 @@ import { editedFiles, sessionOf } from './payload.mjs';
 export const EXTENSIONS = new Set(['.gd', '.tscn', '.tres', '.gdshader', '.gdshaderinc']);
 const OUT_OF_BOUNDS = new Set(['addons', '.godot']);
 const SHOWN = 6;
-const LINE = 150;
+const ELSEWHERE = 3;
 const KEEP_SESSIONS = 20;
 const KEEP_SAID = 400;
 const DAY = 24 * 60 * 60 * 1000;
@@ -67,20 +70,29 @@ function saveState(file, state) {
 }
 
 const keyOf = (f) => createHash('sha1').update(`${f.id}|${f.file}|${f.evidence}`).digest('hex').slice(0, 16);
-const clip = (text) => (text.length > LINE ? `${text.slice(0, LINE - 1).trimEnd()}…` : text);
 
-/** The list the agent reads: what is wrong, where, and where to look it up. */
-export function renderProblems(findings, { command, target, single }) {
+/**
+ * The text the agent reads: what is wrong, where (the path from the project folder, the whole message),
+ * and the command for each rule. `findings` are the problems in the files that were edited. `elsewhere` are
+ * problems in other files of the project: they get one line, because they are not part of this edit.
+ */
+export function renderProblems(findings, { command, target, single, elsewhere = [] }) {
   const files = [...new Set(findings.map((f) => f.file))];
   const noun = findings.length === 1 ? 'problem' : 'problems';
-  const where = files.length === 1 ? `in ${basename(files[0])}` : `in ${files.length} files`;
+  const where = files.length === 1 ? `in ${files[0]}` : `in ${files.length} files`;
   const lines = [`unslop-godot: ${findings.length} ${noun} ${where} (target Godot ${target})`];
-  for (const f of findings.slice(0, SHOWN)) {
-    const at = files.length === 1 ? `${String(f.line).padStart(3)}:` : `${basename(f.file)}:${f.line}:`;
-    lines.push(`  ${at} ${f.id} ${clip(f.message)}`);
+  const shown = findings.slice(0, SHOWN);
+  for (const f of shown) {
+    const at = files.length === 1 ? `${String(f.line).padStart(3)}:` : `${f.file}:${f.line}:`;
+    lines.push(`  ${at} ${f.id} ${f.message}`);
   }
-  if (findings.length > SHOWN) lines.push(`  …and ${findings.length - SHOWN} more: ${command} scan --files ${single ?? files.join(',')}`);
-  lines.push(`Fix these before you continue. Details: ${command} explain ${findings[0].id}`);
+  if (findings.length > SHOWN) lines.push(`  …and ${findings.length - SHOWN} more: ${command} scan --files ${typedPath(single ?? files.join(','))}`);
+  lines.push(`Fix these before you continue. Details: ${command} explain ${[...new Set(shown.map((f) => f.id))].join(' ')}`);
+  if (elsewhere.length) {
+    const named = elsewhere.slice(0, ELSEWHERE).map((f) => `${f.file}:${f.line} ${f.id}`).join(', ');
+    const more = elsewhere.length > ELSEWHERE ? `, and ${elsewhere.length - ELSEWHERE} more` : '';
+    lines.push(`Also open, not from this edit: ${named}${more}. Leave ${elsewhere.length === 1 ? 'it' : 'them'} unless the user asks; ${command} scan lists ${elsewhere.length === 1 ? 'it' : 'them'}.`);
+  }
   return lines.join('\n');
 }
 
@@ -114,15 +126,22 @@ export function postEdit(payload, { command, cwd = process.cwd(), folder = state
   const mine = state.sessions[session] ?? { at: now, said: [] };
   const said = new Set(mine.said);
   const fresh = found.filter((f) => !said.has(keyOf(f)));
+  // The problems in the edited files are the news. Those in other files are told with them, once, and never alone: an edit that
+  // did not make a problem has nothing to answer for, and a message about the project's main scene is no reply to a one-line change.
+  const edited = new Set(files.map((f) => `${f.root}\0${f.rel}`));
+  const own = fresh.filter((f) => edited.has(`${f.root}\0${f.file}`));
+  const elsewhere = own.length ? fresh.filter((f) => !own.includes(f)) : [];
+  const told = [...own, ...elsewhere];
   mine.at = now;
-  mine.said = [...mine.said, ...fresh.map(keyOf)].slice(-KEEP_SAID);
+  mine.said = [...mine.said, ...told.map(keyOf)].slice(-KEEP_SAID);
   state.sessions[session] = mine;
   const kept = Object.entries(state.sessions).filter(([, v]) => now - v.at < DAY).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_SESSIONS);
   state.sessions = Object.fromEntries(kept);
   saveState(file, state);
   if (!fresh.length) return { context: null, skipped: 'already said', findings: found };
+  if (!own.length) return { context: null, skipped: 'nothing in the edited files', findings: found };
 
   const single = files.length === 1 ? files[0].rel : null;
-  return { context: renderProblems(fresh, { command, target, single }), skipped: null, findings: fresh };
+  return { context: renderProblems(own, { command, target, single, elsewhere }), skipped: null, findings: own };
 }
 
