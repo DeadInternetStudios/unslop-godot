@@ -112,7 +112,7 @@ export function postEdit(payload, { command, cwd = process.cwd(), folder = state
   for (const [root, rels] of byRoot) {
     const project = openProject(root);
     if (project.userConfig?.hook === 'off') continue;
-    const scan = scanProject(project, { files: rels, minConfidence: 'high' });
+    const scan = scanProject(project, { files: rels, minConfidence: 'high', spill: true });
     target ??= project.facts.target.label;
     for (const finding of scan.findings) if (finding.severity === 'error' && finding.confidence === 'high') found.push({ ...finding, root });
   }

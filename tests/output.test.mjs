@@ -409,6 +409,27 @@ test('a word the command does not take is refused, not ignored; a path or a file
   assert.equal((await run(['scan', '--files', 'res://a.gd', '--short'], { cwd: root })).code, 1, 'res:// and ./ name the same file');
 });
 
+test('--files lists the findings in the files it names, and none that a rule reading the whole project finds elsewhere', async () => {
+  const root = make({
+    'project.godot': 'config_version=5\n\n[application]\nconfig/name="Demo"\nconfig/features=PackedStringArray("4.3")\nrun/main_scene="res://missing.tscn"\n',
+    'a.gd': SLOP,
+    'b.gd': SLOP,
+  });
+  const where = (doc) => [...new Set(doc.findings.map((f) => f.path))].sort();
+  const all = JSON.parse((await run(['scan', '--json'], { cwd: root })).out);
+  assert.deepEqual(where(all), ['a.gd', 'b.gd', 'project.godot'], 'the whole project has the main scene finding and both scripts');
+  const one = JSON.parse((await run(['scan', '--files', 'a.gd', '--json'], { cwd: root })).out);
+  assert.deepEqual(where(one), ['a.gd'], 'a script that is named is the only file with findings');
+  assert.equal(one.stats.files, 1);
+  const text = (await run(['scan', '--files', 'a.gd', '--no-color'], { cwd: root })).out;
+  assert.match(text, / · 1 script · \d+ findings? /);
+  assert.ok(!/^(project\.godot|b\.gd)$/m.test(text), 'no heading for a file that was not named');
+  const main = JSON.parse((await run(['scan', '--files', 'project.godot', '--json'], { cwd: root })).out);
+  assert.deepEqual(where(main), ['project.godot'], 'the project file named is the one that has its findings');
+  const none = await run(['fix', '--dry-run', '--tier', 'review', '--files', 'a.gd', '--no-color'], { cwd: root });
+  assert.ok(!/b\.gd/.test(none.out), 'the preview and the scan agree on which files count');
+});
+
 test('the bare tool outside a project says so, lists the commands and exits 2 as scan does, without the whole help', async () => {
   const here = make({ 'readme.txt': '' });
   const empty = await run([], { cwd: here });

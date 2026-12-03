@@ -260,6 +260,10 @@ export class Scan {
       }
     }
     this.dropSuperseded();
+    // `files` says where findings are wanted. A rule that reads the whole project (the main scene, the connections of a scene) can find a
+    // problem in another file, and that one is no part of what was asked for: a count of "1 script" must not list three files.
+    // `spill` keeps them, for the hook that tells them apart from the edit.
+    if (wanted && !this.options.spill) this.findings = this.findings.filter((f) => wanted.has(f.file));
     let hidden = 0;
     if (this.minConfidence) {
       const limit = CONFIDENCE_ORDER[this.minConfidence];
