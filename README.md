@@ -47,6 +47,10 @@ node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
 
 [`examples/slop-arena`](examples/slop-arena/README.md) walks through the whole demo, with the output of a real Godot next to it.
 
+The same game after the safe fixes, running in Godot 4.2.2:
+
+![Slop Arena after the safe fixes: the player in a cobblestone arena with crates, a health bar, Wave 1 and Score 0](examples/slop-arena/fixed-game.png)
+
 In the rest of this file, `unslop` is shorthand for that command. To make it one in your terminal, paste this line once, from the root of this repository. It lasts until you close the terminal, and it works from any folder:
 
 ```sh
