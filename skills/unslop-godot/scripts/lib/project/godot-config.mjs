@@ -166,7 +166,11 @@ export function readProject(text) {
   const usesCSharp = cfg.sections.has('dotnet') || features.includes('C#') || cfg.sections.has('mono');
 
   return {
-    cfg, problems: cfg.problems, refusal: cfg.refusal, configVersion, features, version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
+    // A file Godot refuses supplies no version: one side of a merge conflict can name
+    // 4.2 and the other 4.4, and whichever the reader happens to keep last is not the
+    // project's version. The settings below are still read, as the scan's own P005
+    // finding says they may be wrong; the version is not guessed from them.
+    cfg, problems: cfg.problems, refusal: cfg.refusal, configVersion: cfg.refusal ? null : configVersion, features, version: cfg.refusal ? null : version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
     renderer: unquote(setting('rendering', 'renderer/rendering_method') ?? '') ?? features.find((f) => /^(Forward Plus|Mobile|GL Compatibility)$/.test(f)) ?? null,
     setting,
     // A file Godot refuses says nothing about the version: a merge conflict can put

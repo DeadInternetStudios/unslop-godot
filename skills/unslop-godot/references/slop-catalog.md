@@ -388,7 +388,7 @@ Docs: https://docs.godotengine.org/en/4.3/tutorials/physics/physics_introduction
 
 Severity error, confidence high, fix tier manual: it needs a decision, so the finding only describes the fix.
 
-A node whose parent is not in the scene or is cut off, two siblings with one name, a root that has a parent, a second root, or a signal connection to a node that does not exist.
+A scene with no root node, a node whose parent is not in the scene or is cut off, two siblings with one name, a root that has a parent, a second root, or a signal connection to a node that does not exist.
 
 **Why it breaks.** A scene is a tree written parent first. When a parent path points at nothing, Godot prints "Parent path ... has vanished when instantiating" and hangs the node somewhere else under a changed name (Ghost#Child). With two siblings of one name, Godot 4.2 and 4.4 quietly keep only one of them and 4.6 and later keep both under one name. Either way $Name finds the wrong node, or none.
 

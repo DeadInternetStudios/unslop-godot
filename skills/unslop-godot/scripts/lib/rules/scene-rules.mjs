@@ -102,13 +102,22 @@ defineRule({
   confidence: 'high',
   tier: 'manual',
   languages: ['scene'],
-  summary: 'A node whose parent is not in the scene or is cut off, two siblings with one name, a root that has a parent, a second root, or a signal connection to a node that does not exist.',
+  summary: 'A scene with no root node, a node whose parent is not in the scene or is cut off, two siblings with one name, a root that has a parent, a second root, or a signal connection to a node that does not exist.',
   why: 'A scene is a tree written parent first. When a parent path points at nothing, Godot prints "Parent path ... has vanished when instantiating" and hangs the node somewhere else under a changed name (Ghost#Child). With two siblings of one name, Godot 4.2 and 4.4 quietly keep only one of them and 4.6 and later keep both under one name. Either way $Name finds the wrong node, or none.\n\nA node line that is cut off, or a second line with no parent, usually means the file lost its end or was edited by hand: a scene has one root, and Godot cannot place the node, nor can this tool.',
   checkScene(ctx, rule) {
     const file = ctx.file;
     if (!file.isScene) return;
     const { parsed } = file;
     for (const broken of parsed.brokenNodes) reportUnplaceable(ctx, rule, broken, parsed.nodes.find((n) => n.parent === null)?.name);
+    if (parsed.nodes.length === 0 && parsed.brokenNodes.length === 0) {
+      const head = parsed.blocks[0];
+      ctx.report(rule, {
+        s: head?.s ?? 0, e: head?.e ?? 0,
+        message: 'This scene has no root node: the file holds its header and resources but no [node] line, so Godot cannot load it. The end of the file may have been lost.',
+        fix: { tier: 'manual', note: 'Restore the scene from version control, or write its root again: a [node name="..." type="..."] line with no parent, above every other node.' },
+      });
+      return;
+    }
     const first = parsed.nodes[0];
     if (first && first.parent !== null) {
       const at = first.attrs.get('parent');

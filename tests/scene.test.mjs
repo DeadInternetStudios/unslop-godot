@@ -171,6 +171,14 @@ test('a scene cut off anywhere is one finding at most: no internal error, no hal
   assert.deepEqual(trouble, []);
 });
 
+test('a scene with a header and no node is one F001, not silence', () => {
+  const { findings, internalErrors } = scanFiles({ 'project.godot': projectGodot('4.3', 'main.tscn'), 'main.tscn': '[gd_scene load_steps=1 format=3]\n' });
+  assert.deepEqual(internalErrors, []);
+  const f001 = findings.filter((f) => f.id === 'F001');
+  assert.equal(f001.length, 1, 'the header alone earns one finding');
+  assert.match(f001[0].message, /no root node/);
+});
+
 test('decodeValue reads strings, numbers, references and arrays', () => {
   assert.equal(decodeValue('"a\\"b"'), 'a"b');
   assert.equal(decodeValue('3'), 3);

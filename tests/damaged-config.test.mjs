@@ -62,7 +62,7 @@ test('a project.godot with a merge conflict is one error, and the header says wh
   const root = project({ 'project.godot': CONFLICT, 'main.tscn': SCENE, 'player.gd': PRESSES_JUMP });
   const r = await runCli(['scan', root, '--no-color']);
   assert.equal(r.code, 1, r.err);
-  assert.match(r.out, /^Checking against Godot 4\.3 \(from project\.godot, which has a line Godot cannot read: see P005\)\.$/m);
+  assert.match(r.out, /^Checking against Godot \d+\.\d+(?:\.\d+)? \(project\.godot cannot be read, so no version is known: newest facts\)\.$/m, 'the version on one side of the conflict is not the project\u2019s version');
   const ids = [...r.out.matchAll(/^\s+\d+:\d+\s+(?:error|warning|advisory)\s+([A-Z]\d{3})/gm)].map((m) => m[1]);
   assert.deepEqual(ids, ['P005'], 'no main scene and an unknown input action are not claimed while the settings are torn');
   assert.match(r.out, /P005 {2}Line 3 of project\.godot is a merge-conflict marker \(`<<<<<<< HEAD`\)/);
@@ -77,6 +77,8 @@ test('a merge conflict over config_version itself is not read as a Godot 3 proje
   assert.match(r.out, /project\.godot cannot be read, so no version is known/);
   const described = describeProject(openProject(root));
   assert.equal(described.godot3, false);
+  assert.equal(described.declared, null, 'no version is taken from a file Godot refuses');
+  assert.equal(described.configVersion, null, 'and no config_version is claimed from it');
   assert.match(described.notes.join(' '), /project\.godot cannot be read \(line 1\)/);
   const v = await runCli(['version', '--json', root]);
   assert.equal(JSON.parse(v.out).project.godot3, false, 'version --json does not call it Godot 3 either');

@@ -80,7 +80,7 @@ Take off `--dry-run` to write them. `--claude`, `--cursor` and `--codex` set up 
 
 | Command | What it does |
 |---|---|
-| `scan` | Checks the project and lists what is wrong. Exit code 1 means errors. |
+| `scan` | Checks the project and lists what is wrong. Exit code 1 means errors (in a pipe, `$?` is the last command's code: read the pipe status, or use `--json`). |
 | `fix` | Applies the safe fixes, or shows them as a diff with `--dry-run`. |
 | `check` | Has a real Godot load every script and scene, on a copy, and says what it printed. |
 | `probe` | Plays a scene at two frame rates and two physics rates, on a copy, and says what moves differently. |
