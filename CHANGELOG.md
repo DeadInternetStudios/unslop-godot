@@ -2,9 +2,9 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.1.0 (not released)
+## 0.1.0 - 2026-12-03
 
-The first version. There is no npm package, no plugin listing and no GitHub release yet.
+The first version. There is no npm package and no plugin listing; get it from this repository or from the GitHub release, which also carries the packaged skill.
 
 ### Scan
 

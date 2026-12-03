@@ -4,6 +4,10 @@
   "description": "An agent skill, a zero-dependency CLI and an MCP server that find and repair the mistakes weak AI models make in Godot 4 projects, check every claim against the project's own Godot version, and prove each repair with the real engine.",
   "type": "module",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DeadInternetStudios/unslop-godot.git"
+  },
   "license": "MIT",
   "bin": {
     "unslop-godot": "skills/unslop-godot/scripts/unslop.mjs"
