@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { lib, runCli } from './helpers.mjs';
+import { generatorHash } from '../tools/build-facts.mjs';
 
 const { invocation } = await lib('cli/context.mjs');
 
@@ -49,6 +50,10 @@ test('facts --json carries the same rows and the commit each came from', async (
   assert.equal(doc.facts.versions[0].id, '4.0');
   assert.match(doc.facts.versions[0].commit, /^[0-9a-f]{40}$/);
   assert.equal(doc.facts.versions.every((v) => v.classes > 800 && v.symbols > 18000), true);
+});
+
+test('the manifest names the generator that built it, so a tools change without a rebuild fails here', () => {
+  assert.equal(MANIFEST.generatorHash, generatorHash(), 'tools/build-facts.mjs or tools/lib changed after the facts were built: run node tools/build-facts.mjs --quiet (CONTRIBUTING.md)');
 });
 
 test('facts --update explains that this copy downloads nothing, and facts takes no names', async () => {
