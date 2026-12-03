@@ -197,6 +197,8 @@ A passing check says little until a broken program fails it. `100x verify mutate
 
 One defect in `apply.mjs` and 11 in `oracle.mjs` were caught only because the check ran out of time. Without them `apply.mjs` scores 94.6% and `oracle.mjs` 78.9%. The machine was busy (load average 20 to 130), so a quiet one would show fewer timeouts. The reports are in `verify/mutation/`.
 
+These scores were measured on 2 December, and the code of four rows changed after that. I did not plant defects again. `plan.mjs` gained 29 lines and lost 1: `fixKind`, and `lineEnding` and `inLineEnding`, which give a line that a fix adds the line ending of its file. `apply.mjs` changed in rounds 4 and 5, `backup.mjs` in round 3, and the scan's rules and `scan.mjs` in rounds 1, 2, 4 and 5. Each change was read and recorded as a sync in `verify/history.tsv`, and the check of every row still passes (`100x verify status`). The planner model works on the script `abc`, which has no line ending, so it cannot see a defect that matters only in a file with Windows line endings. `tests/fix.test.mjs` holds that case. `edits.mjs`, `git.mjs` and `oracle.mjs` are as they were when measured.
+
 I read every one of the 115 survivors in the first five rows.
 
 | What the survivor was | Count | Example |
