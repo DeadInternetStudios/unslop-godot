@@ -1689,7 +1689,7 @@ Docs: https://docs.godotengine.org/en/4.3/classes/class_rigidbody2d.html
 
 ## Rules nothing scans for
 
-The design documents name 283 rules. 61 of them have a rule above. The other 222 are 170 planned, 6 covered by another rule, 2 left to the engine, 42 for the review checklist, 2 background. This part of the file comes from `facts/rule-index.json` and the shipped rules: a rule that ships moves out of this list on its own.
+The design documents name 280 rules, and this tool has 3 of its own. 61 of the 283 have a rule above. The other 222 are 170 planned, 6 covered by another rule, 2 left to the engine, 42 for the review checklist, 2 background. This part of the file comes from `facts/rule-index.json` and the shipped rules: a rule that ships moves out of this list on its own.
 
 ### Planned
 

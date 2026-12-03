@@ -144,7 +144,8 @@ test('explain says what a rule that nothing scans for is, and where to read abou
 test('the catalog and the review checklist list what nothing scans for, and are what a fresh build writes', () => {
   const catalog = readFileSync(join(SKILL, 'references', 'slop-catalog.md'), 'utf8');
   const counts = ruleCounts(ruleList());
-  assert.match(catalog, new RegExp(`## Rules nothing scans for\\n\\nThe design documents name ${counts.total} rules\\. ${counts.shipped} of them have a rule above\\.`));
+  const named = index.rules.length;
+  assert.match(catalog, new RegExp(`## Rules nothing scans for\\n\\nThe design documents name ${named} rules, and this tool has ${counts.total - named} of its own\\. ${counts.shipped} of the ${counts.total} have a rule above\\.`));
   assert.match(catalog, /^\| K003 \| Dictionary-typed "structs" \| judgment \| - \| review \| \[resources-data\.md\]\(domains\/resources-data\.md\) \|$/m);
   assert.match(catalog, /^\| K002 \| Data stored in Nodes instead of Resources \| .* \| \[S001\]\(#s001\) \|$/m);
   const checklist = readFileSync(CHECKLIST_PATH, 'utf8');

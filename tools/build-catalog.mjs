@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { discoverRuleFixtures, loadFixture, withProject } from '../tests/harness.mjs';
 import { scanProject } from '../skills/unslop-godot/scripts/lib/engine/scan.mjs';
 import { unifiedHunks } from '../skills/unslop-godot/scripts/lib/fix/diff.mjs';
-import { confidenceLine, fixHeading, pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
+import { confidenceLine, fixHeading, loadRuleIndex, pageFor, ruleCounts, ruleList, STATUS_MEANING } from '../skills/unslop-godot/scripts/lib/rule-index.mjs';
 import { allRules } from '../skills/unslop-godot/scripts/lib/rules/registry.mjs';
 import '../skills/unslop-godot/scripts/lib/rules/index.mjs';
 
@@ -209,7 +209,8 @@ const cell = (text) => String(text ?? '').replace(/\|/g, '\\|');
 function unscannedSection(list, counts) {
   const lines = ['## Rules nothing scans for', ''];
   const parts = Object.keys(STATUS_HEADING).filter((st) => counts[st]).map((st) => `${counts[st]} ${STATUS_HEADING[st][0].toLowerCase()}`);
-  lines.push(`The design documents name ${counts.total} rules. ${counts.shipped} of them have a rule above. The other ${counts.total - counts.shipped} are ${parts.join(', ')}. This part of the file comes from \`facts/rule-index.json\` and the shipped rules: a rule that ships moves out of this list on its own.`, '');
+  const named = loadRuleIndex().rules.length;
+  lines.push(`The design documents name ${named} rules, and this tool has ${counts.total - named} of its own. ${counts.shipped} of the ${counts.total} have a rule above. The other ${counts.total - counts.shipped} are ${parts.join(', ')}. This part of the file comes from \`facts/rule-index.json\` and the shipped rules: a rule that ships moves out of this list on its own.`, '');
   for (const [status, [name, text]] of Object.entries(STATUS_HEADING)) {
     const rows = list.filter((r) => r.status === status);
     if (!rows.length) continue;
