@@ -8,7 +8,7 @@ import { DEFAULT_FACTS_DIR } from '../../facts.mjs';
 import { gitState, repoRoot } from '../../fix/git.mjs';
 import { readUnslopConfig } from '../../project/unslop-config.mjs';
 import { findProjectRoot, openProject } from '../../project/project.mjs';
-import { findGodotBinaries } from '../../engine/oracle.mjs';
+import { findGodotBinaries, namedSkipSentences } from '../../engine/oracle.mjs';
 import { binaryName, resolveVersions } from '../../version.mjs';
 import { parseArgs } from '../args.mjs';
 import { SPECS } from '../specs.mjs';
@@ -112,13 +112,16 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
   }
 
   const named = args.opts.binary ?? project?.userConfig?.godotPath;
-  const binaries = findGodotBinaries({ explicit: named, search: !named });
+  const skipped = [];
+  const binaries = findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) });
   if (!binaries.length) {
-    add('engine', 'warn', 'no Godot binary found, so check and probe cannot run. Set GODOT_BIN or pass --binary <path>. scan, fix and lookup work without one.');
+    const namedSentences = namedSkipSentences(skipped);
+    add('engine', 'warn', `no Godot binary found, so check and probe cannot run.${namedSentences.length ? ` ${namedSentences.join(' ')}` : ''} Set GODOT_BIN or pass --binary <path>. scan, fix and lookup work without one.`);
   } else {
     const found = resolveVersions({ project, binaries });
     const list = found.binaries.map(binaryName).join(', ');
     add('engine', found.chosen ? 'ok' : 'warn', `${pluralize(binaries.length, 'binary', 'binaries')}: ${list}. ${found.mismatch}`);
+    for (const sentence of namedSkipSentences(skipped)) add('engine path', 'warn', sentence);
   }
   const cache = join(homedir(), '.cache', 'unslop-godot', 'godot');
   if (existsSync(cache)) add('engine cache', 'info', `${cache}: ${readdirSync(cache).filter((d) => !d.startsWith('.')).sort().join(', ') || 'empty'}`);

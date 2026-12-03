@@ -2,7 +2,7 @@
 // temp folder, so the project is never opened by the engine.
 
 import { checkProject, engineSilent, summarize } from '../../engine/check.mjs';
-import { findGodotBinaries } from '../../engine/oracle.mjs';
+import { findGodotBinaries, namedSkipSentences } from '../../engine/oracle.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { documentJson, verificationLevel } from '../../schema.mjs';
 import { recordCheck, recordScan } from '../../state.mjs';
@@ -80,14 +80,16 @@ export async function check(argv) {
   const say = (text) => io.out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);
   const named = args.opts.binary ?? project.userConfig?.godotPath;
-  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named }) });
+  const skipped = [];
+  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) }) });
 
   if (found.project.godot3) {
     fail(`This is a Godot 3 project. unslop-godot checks Godot 4 projects with a Godot 4 engine, so there is nothing to run. ${ctx.cmd('scan')} still works on it.`);
     return 2;
   }
   if (!found.chosen) {
-    fail(`No Godot binary was found, so the engine cannot check anything. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for. ${ctx.cmd('scan')} needs no binary.`);
+    const namedSentences = namedSkipSentences(skipped);
+    fail(`No Godot binary was found, so the engine cannot check anything.${namedSentences.length ? ` ${namedSentences.join(' ')}` : ''} Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for. ${ctx.cmd('scan')} needs no binary.`);
     return 2;
   }
 

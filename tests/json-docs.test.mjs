@@ -79,11 +79,13 @@ const scanConfigured = await json(['scan', '--json'], configured);
 let check = null;
 let probe = null;
 let version = null;
+let versionSkipped = null;
 if (posix) {
   const bin = mkdtempSync(join(scratch, 'bin-'));
   const godot = fakeGodot(bin, { output: 'SCRIPT ERROR: Parse Error: a message nothing explains.\n          at: GDScript::reload (res://a.gd:2)\n@@UNSLOP_UNLOADED@@ res://a.gd\n' });
   check = await json(['check', project({ 'a.gd': 'extends Node\nvar x = 1\n' }), '--binary', godot, '--json']);
   version = await json(['version', '--json', '--binary', godot], demo);
+  versionSkipped = await json(['version', '--json', '--binary', join(scratch, 'no-such-godot')], demo);
 
   const probeBin = mkdtempSync(join(scratch, 'probe-'));
   const engine = fakeProbeEngine(probeBin);
@@ -208,10 +210,11 @@ test('fix', () => {
 });
 
 test('version, doctor and init', { skip: !posix }, () => {
-  matches('version', [version]);
+  matches('version', [version, versionSkipped]);
   matches('version facts', [version.facts]);
   matches('version project', [version.project]);
   matches('version binary', [...version.binaries, version.chosen]);
+  matches('version skipped', versionSkipped.skipped);
   matches('doctor', [doctor]);
   matches('doctor check', doctor.checks);
   matches('init', [init]);

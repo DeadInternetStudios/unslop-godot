@@ -439,6 +439,7 @@ test('without a binary the command says what to set and exits 2', async () => {
     const r = await runCli(['check', root, '--binary', '/nonexistent/godot']);
     assert.equal(r.code, 2);
     assert.match(r.err, /No Godot binary was found/);
+    assert.match(r.err, /The path you named, \/nonexistent\/godot, is not a file\./);
     assert.match(r.err, /GODOT_BIN/);
   } finally {
     Object.assign(process.env, saved);

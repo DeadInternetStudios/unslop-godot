@@ -73,6 +73,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - `probe` plays a scene at two frame rates and two physics tick rates, with scripted input. It lists the nodes that ended up somewhere else and the rule that likely explains each.
 - A table of 26 engine messages says which rule each belongs to and where the five engines word it differently. Godot 4.4 and 4.6 name an indentation fault on an earlier line, and `check` still ties it to the finding.
 - Opt-in tests run the demo, the probe lab, the message table, the class comparison and the messages of a running game. They ran on Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and all 88 pass on each.
+- A Godot path that is named, with `--binary` or in `UNSLOP_GODOT`/`GODOT_BIN`, but is not a file is named as one by `version`, `doctor`, `check` and `probe`, instead of being passed over in silence or answered as if nothing had been named. `version --json` lists such paths under `skipped`.
 
 ### What Godot printed
 

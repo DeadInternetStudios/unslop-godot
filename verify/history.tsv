@@ -448,3 +448,29 @@ ts	id	event	commit	hash	note	result
 2026-12-03T03:17:41Z	waived-skills-unslop-godot-scripts-lib-state-mjs	waive	9c57784		The files the tool writes into a project outside of fix: init (agent rules, hooks, the MCP entry) and the session state in .unslop/state.json. tests/init.test.mjs holds that a second run of init changes nothing byte for byte and that what was there already (the settings, other hooks, other keys) is kept, tests/init-agents.test.mjs runs the agent files, and tests/report.test.mjs and tests/mcp.test.mjs hold the state file. No property row was written for them.	waived
 2026-12-03T03:17:41Z	waived-skills-unslop-godot-scripts-lib-decode	waive	9c57784		The error decoder: it reads text that Godot printed and says what it means. It reads and prints. tests/decode.test.mjs and decode-log.test.mjs hold 116 cases, and the opt-in tests/runtime-messages.test.mjs checks them against five real engines.	waived
 2026-12-03T03:17:42Z	waived-skills-unslop-godot-scripts-lib-fix-diff-mjs	waive	9c57784		The unified diff that fix --dry-run and fix print. It formats changes the planner already made and writes nothing, so a wrong diff misleads a reader and changes no file. tests/fix.test.mjs, tests/output.test.mjs and tests/demo.test.mjs run the preview.	waived
+2026-12-03T12:38:22Z	plan-forbidden	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 4.9 s	holds
+2026-12-03T12:38:27Z	plan-fresh	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 5.1 s	holds
+2026-12-03T12:38:32Z	plan-no-clash	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 6.4 s	holds
+2026-12-03T12:38:38Z	plan-bytes	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 5.5 s	holds
+2026-12-03T12:38:44Z	plan-nothing-lost	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 5.2 s	holds
+2026-12-03T12:38:49Z	plan-answers	run	3ed77ca	e6dd1c68bbc725b3	exit 0, 5 s	holds
+2026-12-03T12:38:54Z	run-forbidden	run	3ed77ca	9e143e4d1020339e	exit 0, 12.2 s	holds
+2026-12-03T12:39:06Z	run-fresh	run	3ed77ca	9e143e4d1020339e	exit 0, 14.3 s	holds
+2026-12-03T12:39:20Z	run-chosen	run	3ed77ca	9e143e4d1020339e	exit 0, 12.3 s	holds
+2026-12-03T12:39:33Z	run-bytes	run	3ed77ca	9e143e4d1020339e	exit 0, 14.4 s	holds
+2026-12-03T12:39:47Z	run-restores	run	3ed77ca	9e143e4d1020339e	exit 0, 9.6 s	holds
+2026-12-03T12:39:57Z	run-backup	run	3ed77ca	9e143e4d1020339e	exit 0, 16.2 s	holds
+2026-12-03T12:40:13Z	run-second	run	3ed77ca	9e143e4d1020339e	exit 0, 12.9 s	holds
+2026-12-03T12:40:26Z	run-leaves-nothing	run	3ed77ca	9e143e4d1020339e	exit 0, 14.2 s	holds
+2026-12-03T12:40:40Z	fix-twice	run	3ed77ca	58e7e2a24b627d77	exit 0, 26.7 s	holds
+2026-12-03T12:41:07Z	fix-no-worse	run	3ed77ca	58e7e2a24b627d77	exit 0, 26.5 s	holds
+2026-12-03T12:41:33Z	engine-ends	run	3ed77ca	448f1827d7e7bfaa	exit 0, 7.6 s	holds
+2026-12-03T12:41:41Z	engine-safe	run	3ed77ca	448f1827d7e7bfaa	exit 0, 8.2 s	holds
+2026-12-03T12:41:49Z	engine-copy	run	3ed77ca	448f1827d7e7bfaa	exit 0, 8.2 s	holds
+2026-12-03T12:41:57Z	engine-stopped	run	3ed77ca	448f1827d7e7bfaa	exit 0, 40.2 s	holds
+2026-12-03T12:42:37Z	fix-git-rail	run	3ed77ca	d1c5060e3179013c	exit 0, 10 s	holds
+2026-12-03T12:42:47Z	scan-control	run	3ed77ca	e6c8bf796bc03c05	exit 0, 22.6 s	holds
+2026-12-03T12:43:27Z	engine-ends	sync	3ed77ca	448f1827d7e7bfaa	Solo ship pass: findGodotBinaries now tells onSkip about a named path (the argument or UNSLOP_GODOT/GODOT_BIN/GODOT/GODOT4) that is not a file, and version, doctor, check and probe print the sentence. No engine is started, picked or run differently: the found list and pickGodot are unchanged, and the check of this row passed on the changed code (100x verify run, all 22 pass). The new wording is pinned by tests/version.test.mjs, doctor.test.mjs and check.test.mjs.	holds
+2026-12-03T12:43:29Z	engine-safe	sync	3ed77ca	448f1827d7e7bfaa	Solo ship pass: findGodotBinaries now tells onSkip about a named path (the argument or UNSLOP_GODOT/GODOT_BIN/GODOT/GODOT4) that is not a file, and version, doctor, check and probe print the sentence. No engine is started, picked or run differently: the found list and pickGodot are unchanged, and the check of this row passed on the changed code (100x verify run, all 22 pass). The new wording is pinned by tests/version.test.mjs, doctor.test.mjs and check.test.mjs.	holds
+2026-12-03T12:43:32Z	engine-copy	sync	3ed77ca	448f1827d7e7bfaa	Solo ship pass: findGodotBinaries now tells onSkip about a named path (the argument or UNSLOP_GODOT/GODOT_BIN/GODOT/GODOT4) that is not a file, and version, doctor, check and probe print the sentence. No engine is started, picked or run differently: the found list and pickGodot are unchanged, and the check of this row passed on the changed code (100x verify run, all 22 pass). The new wording is pinned by tests/version.test.mjs, doctor.test.mjs and check.test.mjs.	holds
+2026-12-03T12:43:33Z	engine-stopped	sync	3ed77ca	448f1827d7e7bfaa	Solo ship pass: findGodotBinaries now tells onSkip about a named path (the argument or UNSLOP_GODOT/GODOT_BIN/GODOT/GODOT4) that is not a file, and version, doctor, check and probe print the sentence. No engine is started, picked or run differently: the found list and pickGodot are unchanged, and the check of this row passed on the changed code (100x verify run, all 22 pass). The new wording is pinned by tests/version.test.mjs, doctor.test.mjs and check.test.mjs.	holds

@@ -2,7 +2,7 @@
 // and say which nodes end up somewhere else. See engine/probe.mjs for how.
 
 import { DEFAULTS, defaultActions, describeActions, parseActions, probeProject, resolveScene } from '../../engine/probe.mjs';
-import { findGodotBinaries } from '../../engine/oracle.mjs';
+import { findGodotBinaries, namedSkipSentences } from '../../engine/oracle.mjs';
 import { scanProject } from '../../engine/scan.mjs';
 import { documentJson, snakeKeys } from '../../schema.mjs';
 import { recordProbe, recordScan } from '../../state.mjs';
@@ -194,13 +194,15 @@ export async function probe(argv) {
   }
 
   const named = args.opts.binary ?? project.userConfig?.godotPath;
-  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named }) });
+  const skipped = [];
+  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) }) });
   if (found.project.godot3) {
     fail(`This is a Godot 3 project. probe plays scenes in a Godot 4 engine, so there is nothing to run. ${ctx.cmd('scan')} still works on it.`);
     return 2;
   }
   if (!found.chosen) {
-    fail(`No Godot binary was found, so no scene can be played. Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for.`);
+    const namedSentences = namedSkipSentences(skipped);
+    fail(`No Godot binary was found, so no scene can be played.${namedSentences.length ? ` ${namedSentences.join(' ')}` : ''} Set GODOT_BIN to the Godot executable, or pass --binary <path>. ${ctx.cmd('version')} shows what was looked for.`);
     return 2;
   }
 

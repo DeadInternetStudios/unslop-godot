@@ -1,4 +1,4 @@
-import { findGodotBinaries } from '../../engine/oracle.mjs';
+import { findGodotBinaries, namedSkipSentences } from '../../engine/oracle.mjs';
 import { Facts } from '../../facts.mjs';
 import { findProjectRoot, openProject } from '../../project/project.mjs';
 import { snakeKeys } from '../../schema.mjs';
@@ -23,10 +23,11 @@ export function versionReport(args, start = process.cwd()) {
   const project = root ? openProject(root, { godot: args.opts.godot }) : null;
   // `--binary` names the one engine to use: nothing else is looked for.
   const named = args.opts.binary ?? project?.userConfig?.godotPath;
-  const binaries = findGodotBinaries({ explicit: named, search: !named });
+  const skipped = [];
+  const binaries = findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) });
   const facts = project?.facts ?? Facts.load({ target: args.opts.godot });
   const found = resolveVersions({ project, binaries });
-  return { tool: 'unslop-godot', version: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found };
+  return { tool: 'unslop-godot', version: packageVersion(), facts: { first: facts.versions[0].id, last: facts.versions[facts.versions.length - 1].id, count: facts.versions.length, target: facts.target.label, known: facts.target.known, nearest: facts.target.nearest ?? null }, ...found, skipped };
 }
 
 export function version(argv) {
@@ -52,12 +53,14 @@ export function version(argv) {
   const f = r.facts;
   out.push(`facts    Godot ${f.first} to ${f.last} (${f.count} versions)${f.known === false ? `; the target is not covered, answering for ${f.nearest}` : ''}`);
   if (!r.binaries.length) {
-    out.push('binary   none found. Set GODOT_BIN, or pass --binary <path>, to let the engine check the code.');
+    const named = namedSkipSentences(r.skipped);
+    out.push(`binary   none found.${named.length ? ` ${named.join(' ')}` : ''} Set GODOT_BIN, or pass --binary <path>, to let the engine check the code.`);
   } else {
     for (const b of r.binaries) {
       const used = r.chosen && b.path === r.chosen.path ? '  <- used for engine checks' : '';
       out.push(`binary   ${binaryName(b)}${used}\n         ${b.path}`);
     }
+    for (const sentence of namedSkipSentences(r.skipped)) out.push(`binary   ${sentence}`);
   }
   out.push('');
   out.push(r.mismatch);

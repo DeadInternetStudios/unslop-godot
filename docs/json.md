@@ -424,6 +424,7 @@ An entry of `safe_fixes`, `review_fixes`, `needs_you` or `advisories`.
 | `facts` | object | The Godot versions the facts cover. |
 | `project` | object | What the project says about itself. |
 | `binaries` | array | The Godot executables found. |
+| `skipped` | array | Godot paths that were named, with `--binary` or in the environment, but could not be used. |
 | `chosen` | object or null | The one that would run. |
 | `relation` | string | How it compares with the project: `same`, `newer`, `older`, `unknown`, `none` or `godot3`. |
 | `mismatch` | string or null | A sentence about the difference, when there is one. |
@@ -471,6 +472,15 @@ An entry of `binaries`, and `chosen`.
 | `channel` | string | `stable`, or the pre-release name. |
 | `pre_release` | boolean | The build is not a stable release. |
 | `mono` | boolean | The build has C# support. |
+
+### version skipped
+
+An entry of `skipped`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | string | The path that was named. |
+| `why` | string | Why it could not be used. |
 
 ## doctor
 

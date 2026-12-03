@@ -97,6 +97,15 @@ test('the mismatch sentence follows the matrix', () => {
   assert.equal(none.engineCheck, 'unavailable');
 });
 
+test('a binary path that is not a file is named as one, in text and in --json', { skip: !posix }, async () => {
+  const root = project({ 'project.godot': godotFile('"4.2"'), 'a.gd': 'extends Node\n' });
+  const missing = join(root, 'no-such-godot');
+  const r = await runCli(['version', root, '--binary', missing]);
+  assert.ok(r.out.includes(`The path you named, ${missing}, is not a file.`), r.out);
+  const doc = JSON.parse((await runCli(['version', root, '--binary', missing, '--json'])).out);
+  assert.deepEqual(doc.skipped, [{ path: missing, why: 'there is no file there' }]);
+});
+
 test('a pre-release binary is labelled as one', () => {
   const root = project({ 'project.godot': godotFile('"4.8"'), 'a.gd': 'extends Node\n' });
   const found = resolveVersions({ project: openProject(root), binaries: [binary('4.8', 'rc1')] });

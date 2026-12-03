@@ -95,7 +95,8 @@ test('the text lists a status, a name and what it found, then says whether the t
     assert.match(r.out, /^ok {4}probe script {2}bundled, so probe can play a scene$/m);
     assert.match(r.out, /^info {2}git {2,}not in a git repository, or git is not installed: fix makes a backup first; scan --changed is not available$/m);
     assert.match(r.out, /^info {2}agent hooks {2,}no agent hook in this project \(init sets one up\)$/m);
-    assert.match(r.out, /^warn {2}engine {2,}no Godot binary found, so check and probe cannot run\. Set GODOT_BIN or pass --binary <path>\. scan, fix and lookup work without one\.$/m);
+    assert.match(r.out, /^warn {2}engine {2,}no Godot binary found, so check and probe cannot run\./m);
+    assert.ok(r.out.includes(`The path you named, ${missingEngine()}, is not a file.`), r.out);
     assert.equal(lines.at(-1), 'Ready. Some things are not set up; they are listed above.');
     assert.ok(!/\u001b\[/.test(r.out), 'no colour with --no-color');
     const noColor = process.env.NO_COLOR;

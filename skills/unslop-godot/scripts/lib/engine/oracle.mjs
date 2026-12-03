@@ -75,8 +75,9 @@ function versionOf(bin) {
  */
 export function findGodotBinaries({ explicit, onSkip, search = true } = {}) {
   const paths = [];
-  if (explicit) paths.push(explicit);
-  for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) if (process.env[key]) paths.push(process.env[key]);
+  const named = new Set();
+  if (explicit) { paths.push(explicit); named.add(explicit); }
+  for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) if (process.env[key]) { paths.push(process.env[key]); named.add(process.env[key]); }
   if (search) {
     const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['godot', 'godot4'], { encoding: 'utf8' });
     if (which.status === 0) paths.push(...which.stdout.split('\n').filter(Boolean));
@@ -89,13 +90,26 @@ export function findGodotBinaries({ explicit, onSkip, search = true } = {}) {
   const found = [];
   const seen = new Set();
   for (const p of paths) {
-    if (seen.has(p) || !existsSync(p)) continue;
+    if (seen.has(p)) continue;
     seen.add(p);
+    if (!existsSync(p)) {
+      // A path somebody named (the argument, or one of the variables) is told about; a path the
+      // search only guesses at stays quiet, because most of them are not there on any machine.
+      if (named.has(p)) onSkip?.(p, 'there is no file there');
+      continue;
+    }
     const v = versionOf(p);
     if (v.why) onSkip?.(p, v.why);
     else found.push({ path: p, ...v });
   }
   return found;
+}
+
+/** One plain sentence for each named path that could not be used, for the commands to print. */
+export function namedSkipSentences(skipped) {
+  return skipped.map((s) => (s.why === 'there is no file there'
+    ? `The path you named, ${s.path}, is not a file.`
+    : `The path you named, ${s.path}, is not a usable Godot: ${s.why}.`));
 }
 
 /** The binary closest to `want` ("4.2"): the same minor if present, else the nearest newer, else the newest. */
