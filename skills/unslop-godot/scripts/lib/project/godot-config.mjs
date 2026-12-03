@@ -169,6 +169,9 @@ export function readProject(text) {
     cfg, problems: cfg.problems, refusal: cfg.refusal, configVersion, features, version, name, mainScene, autoloads, editorPlugins, inputActions, layerNames, usesCSharp,
     renderer: unquote(setting('rendering', 'renderer/rendering_method') ?? '') ?? features.find((f) => /^(Forward Plus|Mobile|GL Compatibility)$/.test(f)) ?? null,
     setting,
-    isGodot3: configVersion === 4 || (configVersion !== null && configVersion < 5),
+    // A file Godot refuses says nothing about the version: a merge conflict can put
+    // config_version=4 on one side of a Godot 4 project, and reading it as Godot 3
+    // would refuse the engine check on a project that only needs its markers removed.
+    isGodot3: !cfg.refusal && (configVersion === 4 || (configVersion !== null && configVersion < 5)),
   };
 }

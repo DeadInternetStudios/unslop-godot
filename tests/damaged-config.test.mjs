@@ -69,6 +69,19 @@ test('a project.godot with a merge conflict is one error, and the header says wh
   assert.match(r.out, /what depends on the settings \(input actions, autoloads, the main scene\) may be wrong until the file is fixed/);
 });
 
+test('a merge conflict over config_version itself is not read as a Godot 3 project', async () => {
+  const both = '<<<<<<< HEAD\nconfig_version=5\n=======\nconfig_version=4\n>>>>>>> other\n\n[application]\nconfig/name="x"\n';
+  const root = project({ 'project.godot': both, 'main.tscn': SCENE, 'player.gd': PRESSES_JUMP });
+  const r = await runCli(['scan', root, '--no-color']);
+  assert.doesNotMatch(r.out, /a Godot 3 project/, 'the side of the conflict that says 4 is not the project\u2019s version: Godot refuses the whole file');
+  assert.match(r.out, /project\.godot cannot be read, so no version is known/);
+  const described = describeProject(openProject(root));
+  assert.equal(described.godot3, false);
+  assert.match(described.notes.join(' '), /project\.godot cannot be read \(line 1\)/);
+  const v = await runCli(['version', '--json', root]);
+  assert.equal(JSON.parse(v.out).project.godot3, false, 'version --json does not call it Godot 3 either');
+});
+
 test('a project.godot that names no version and cannot be read says that it is why the newest facts are used', async () => {
   const root = project({ 'project.godot': 'config_version=5\n\n[application\nconfig/name="x"\n', 'main.tscn': SCENE, 'player.gd': PRESSES_JUMP });
   const r = await runCli(['scan', root, '--no-color']);
