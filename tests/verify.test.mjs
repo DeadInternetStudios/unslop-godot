@@ -37,6 +37,10 @@ test('the engine runner ends every run, keeps the engine in a home of its own an
   assert.match(check('engine'), /pass {2}inv:every-run-ends-in-time/);
 });
 
+test('the search for a Godot binary reports a named path it cannot use and never picks it', { skip: !posix }, () => {
+  assert.match(check('discovery'), /pass {2}inv:the-skipped-are-exactly-the-unusable-named-paths-each-with-its-reason/);
+});
+
 test('every property row of the ledger names a check that is in the folder and a failing run kept for it, and every waiver says why and names code that is there', () => {
   const rows = readFileSync(join(ROOT, 'verify', 'ledger.tsv'), 'utf8').trim().split('\n').slice(1).map((line) => line.split('\t'));
   const properties = rows.filter((row) => row[1] !== 'waived');

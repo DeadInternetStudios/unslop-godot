@@ -155,17 +155,18 @@ node tools/routing.mjs stage <dir> --set holdout-2 --with <folder of skills>
 5. It leaves no `override.cfg` and no temporary file, even when something stops the tool.
 6. The scan stays quiet on correct code.
 
-[`verify/ledger.tsv`](../verify/ledger.tsv) states them as 22 properties. Each has a check. I showed each check failing on a defect I planted in the code, and the failing runs are in `verify/red/`.
+[`verify/ledger.tsv`](../verify/ledger.tsv) states them as 23 properties. Each has a check. I showed each check failing on a defect I planted in the code, and the failing runs are in `verify/red/`.
 
 ```
 node verify/plan.check.mjs      # the planner
 node verify/run.check.mjs       # one run of fix
 node verify/again.check.mjs     # a second run
 node verify/engine.check.mjs    # engine runs, with a stand-in for the engine
-100x verify run                 # all 22 rows, and whether each still holds
+node verify/discovery.check.mjs # the search for a Godot binary, with stand-ins
+100x verify run                 # all 23 rows, and whether each still holds
 ```
 
-The four programs need only Node. Each calls the tool's own functions on a small model and prints the steps that break a property. `npm test` runs them (`tests/verify.test.mjs`). All 22 rows hold.
+The five programs need only Node. Each calls the tool's own functions on a small model and prints the steps that break a property. `npm test` runs them (`tests/verify.test.mjs`). All 23 rows hold.
 
 The ledger has 60 more rows, marked `waived`. They name code that no property covers: the parsers, the command line, the MCP server, the hooks, the decoder, the tools, the demo project and the evals. Each row says why and which tests pin the code. A waiver is a record that I left that code out of the properties. It proves nothing about the code.
 
@@ -176,6 +177,7 @@ The ledger has 60 more rows, marked `waived`. They name code that no property co
 | A second run changes nothing, and no run leaves a file worse | 2 | 81 projects: every fixture that has a fix, and the demo | sampled |
 | An engine run ends, keeps to a home of its own, runs on a copy, and dies with the tool | 4 | 20 stand-in engines, and `tests/engine-safety.test.mjs`, which stops the tool with three signals | sampled |
 | Uncommitted changes stop a run | 1 | `tests/fix.test.mjs`, on real git repositories | sampled |
+| A Godot path a person names is used only when it answers `--version` with a version, and one that cannot be used is reported once, with the reason, and never picked | 1 | 12 named paths with stand-in engines: good ones, a missing path, one that prints no version, one that fails, one that cannot run, one named twice | exhaustive |
 | The scan is silent on correct code | 1 | `tests/rules.test.mjs`, on the control corpus | sampled |
 
 "Exhaustive" means the program visited every reachable state of its model. For the others I chose the cases, so the ledger says sampled whatever the program prints.
@@ -194,10 +196,13 @@ A passing check says little until a broken program fails it. `100x verify mutate
 | `git.mjs`, lines 15 to 38 | 101 | 75 | 74.3% | the git tests, the run model |
 | `oracle.mjs`, five stretches: the safe flags, the reaper, `runGodot` and the copy | 289 | 239 | 82.7% | the engine model, the kill tests |
 | The scan: 100 of 29,480 possible defects, drawn with seed 1 | 100 | 40 | 40% | the control corpus |
+| `oracle.mjs`, lines 55 to 115: the search for a binary, 80 of 148 possible defects, drawn with seed 1 | 80 | 34 | 42.5% | the discovery model |
 
 One defect in `apply.mjs` and 11 in `oracle.mjs` were caught only because the check ran out of time. Without them `apply.mjs` scores 94.6% and `oracle.mjs` 78.9%. The machine was busy (load average 20 to 130), so a quiet one would show fewer timeouts. The reports are in `verify/mutation/`.
 
-These scores were measured on 2 December, and the code of four rows changed after that. I did not plant defects again. `plan.mjs` gained 29 lines and lost 1: `fixKind`, and `lineEnding` and `inLineEnding`, which give a line that a fix adds the line ending of its file. The two planner files now allow 136 defects, and 114 were planted. `apply.mjs` changed in rounds 4 and 5, `backup.mjs` in round 3, and the scan's rules and `scan.mjs` in rounds 1, 2, 4 and 5. Each change was read and recorded as a sync in `verify/history.tsv`, and the check of every row still passes (`100x verify status`). The planner model works on the script `abc`, which has no line ending, so it cannot see a defect that matters only in a file with Windows line endings. `tests/fix.test.mjs` holds that case. `edits.mjs`, `git.mjs` and `oracle.mjs` are as they were when measured.
+The last row was measured on 3 December, the day after the rest, when the search learned to name a path that is not a file and this row was added for it. Caught by nothing when first measured under the engine row's check (0 of 80: that check never looks for a binary), it is caught 34 times by its own. Its 46 survivors sit in the search itself (lines 82 to 87), in the search's default, or in the prefix of the temporary home a `--version` run gets: the discovery cases never run the search, because what it finds is this machine's data, not a promise. The tests of `version` and `doctor` ask for it on the machine at hand. One of the 34 was caught only because the check ran out of time; without it the row scores 41.3%.
+
+The other scores were measured on 2 December, and the code of four rows changed after that. I did not plant defects again. `plan.mjs` gained 29 lines and lost 1: `fixKind`, and `lineEnding` and `inLineEnding`, which give a line that a fix adds the line ending of its file. The two planner files now allow 136 defects, and 114 were planted. `apply.mjs` changed in rounds 4 and 5, `backup.mjs` in round 3, and the scan's rules and `scan.mjs` in rounds 1, 2, 4 and 5. Each change was read and recorded as a sync in `verify/history.tsv`, and the check of every row still passes (`100x verify status`). The planner model works on the script `abc`, which has no line ending, so it cannot see a defect that matters only in a file with Windows line endings. `tests/fix.test.mjs` holds that case. `edits.mjs`, `git.mjs` and `oracle.mjs` are as they were when measured.
 
 To measure again on Node 26, delete the two tracked links `.agents/skills/unslop-godot` and `.claude/skills/unslop-godot` for the run, and put them back with `git checkout -- .agents/skills/unslop-godot .claude/skills/unslop-godot`. While they are there, `100x verify mutate` stops at once with "Recursive option not enabled, cannot copy a directory".
 

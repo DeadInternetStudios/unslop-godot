@@ -1,0 +1,26 @@
+# made by 100x verify mutate
+# command: node verify/discovery.check.mjs
+# defect: skills/unslop-godot/scripts/lib/engine/oracle.mjs:62 word: '--version' becomes 'unslop-home-'
+# exit: 1
+# digest: 825d061a34799dd2
+FAIL  engine-binaries. a planted defect made the check fail at skills/unslop-godot/scripts/lib/engine/oracle.mjs:62: word: '--version' becomes 'unslop-home-' (exit 1)
+Model the search for a Godot binary, 12 named paths. 13 states, 12 transitions, deepest path 1.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes 12 cases, each played once against the real search with the search off: good engines named outright and in each of the four variables, a missing path named outright and in a variable, a file that prints no version, an engine that fails, a file that cannot run, the same engine named twice, and an unusable path beside a good one
+  assumes a stand-in answers only when it is asked --version, and prints exactly the version text its case says; the operating system refuses to run a file without the execute bit, with EACCES
+  assumes the environment of this process is restored after each case, so a case is judged on the names it set and no other
+  assumes nothing here starts a real engine, opens a project or looks at the paths the search only guesses at: what a guessed path does on a real machine is asked by the tests of version and doctor, which run the commands
+  assumes ask is not asked which fields it pins: the cases are judged one by one, and the invariants judge everything the search answered
+  assumes ask is not checked for refusing what pre forbids
+FAIL  inv:the-found-are-exactly-the-usable-named-engines-in-the-order-named. an-explicit-good-engine: the search found [], and exactly the usable named engines in the order named are [{"path":"<tmp>/unslop-verify-discovery-BoK1kS/good-4.2.2","version":"4.2.2","channel":"stable","full":"4.2.2.stable.official.abc123"}] (and 7 more). Steps: ask("an-explicit-good-engine").
+FAIL  inv:the-skipped-are-exactly-the-unusable-named-paths-each-with-its-reason. an-explicit-good-engine: the search skipped [{"path":"<tmp>/unslop-verify-discovery-BoK1kS/good-4.2.2","why":"--version exited with 1"}], and exactly the unusable named paths, each once with its reason, are [] (and 8 more). Steps: ask("an-explicit-good-engine").
+pass  inv:the-pick-is-one-of-the-found-and-prefers-the-same-minor. 13 states checked, exhaustive
+pass  inv:every-skipped-path-is-named-in-a-sentence. 13 states checked, exhaustive
+pass  guard:ask. 12 enabled and refused cases agree with the implementation, exhaustive
+pass  post:ask. 12 transitions checked, exhaustive
+pass  pinned:ask. left out on purpose: the cases are judged one by one, and the invariants judge everything the search answered
+pass  values:ask. tried ["an-explicit-good-engine","an-explicit-missing-path","an-explicit-file-that-is-not-an-engine","an-explicit-engine-that-fails","an-explicit-file-th.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 1 of 1
+pass  live:every-case-is-judged. holds from 1 states under strong fairness, exhaustive

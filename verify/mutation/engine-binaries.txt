@@ -1,0 +1,145 @@
+$ node verify/discovery.check.mjs
+mutate engine-binaries
+files skills/unslop-godot/scripts/lib/engine/oracle.mjs (lines 55 to 115)
+planted 80 of 148 possible edits (sampled, seed 1, at most 80).
+killed    34 (1 by a timeout). The check failed on a planted defect.
+survived  46. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     34 of 80 caught of the defects that ran, 42.5%. Without the 1 that only ran out of time: 33 of 80, 41.3%.
+
+survivors. Each is a defect the check did not notice.
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:60  word: 'unslop-home-' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:60  word: 'unslop-home-' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:76  boolean: true becomes false
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  compare: === becomes !==
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'which' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'which' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot4' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot4' becomes 'GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'GODOT4'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:83  condition: which.status === 0 becomes true
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:83  number: 0 becomes 1
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'godot' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'godot' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:86  condition: existsSync(cache) becomes false
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes 'GODOT_BIN'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'UNSLOP_GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'GODOT'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'unslop-home-'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes '--version'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'utf8'
+  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'UNSLOP_GODOT'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:60  word: 'unslop-home-' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:60  word: 'unslop-home-' becomes 'UNSLOP_GODOT'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: '--version' becomes 'unslop-home-'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: '--version' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: '--version' becomes 'GODOT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: '--version' becomes 'GODOT4'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: 'utf8' becomes 'unslop-home-'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: 'utf8' becomes 'UNSLOP_GODOT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: 'utf8' becomes 'GODOT_BIN'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:62  word: 'utf8' becomes 'GODOT4'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:63  condition: r.error becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:64  condition: r.status !== 0 becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:66  number: 1 becomes 0. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:68  boolean: true becomes false. exit 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:76  boolean: true becomes false
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:79  condition: explicit becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:79  condition: explicit becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'UNSLOP_GODOT' becomes 'unslop-home-'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'UNSLOP_GODOT' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'UNSLOP_GODOT' becomes 'GODOT4'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT_BIN' becomes '--version'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT_BIN' becomes 'GODOT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT_BIN' becomes 'GODOT4'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT' becomes '--version'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT' becomes 'utf8'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT' becomes 'UNSLOP_GODOT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT' becomes 'GODOT_BIN'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT' becomes 'GODOT4'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT4' becomes 'unslop-home-'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  word: 'GODOT4' becomes 'GODOT'. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  condition: process.env[key] becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:80  condition: process.env[key] becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:81  condition: search becomes true. timed out after 10 s
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  compare: === becomes !==
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'win32' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'where' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'which' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'which' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot4' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'godot4' becomes 'GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:82  word: 'utf8' becomes 'GODOT4'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:83  condition: which.status === 0 becomes true
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:83  number: 0 becomes 1
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'unslop-godot' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'godot' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:85  word: 'godot' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:86  condition: existsSync(cache) becomes false
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Contents' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'MacOS' becomes 'GODOT_BIN'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'UNSLOP_GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'Godot' becomes 'GODOT'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'unslop-home-'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes '--version'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'utf8'
+  survived  skills/unslop-godot/scripts/lib/engine/oracle.mjs:87  word: 'godot' becomes 'UNSLOP_GODOT'
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:93  condition: seen.has(p) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:98  condition: named.has(p) becomes false. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:102  condition: v.why becomes true. exit 1
+  killed    skills/unslop-godot/scripts/lib/engine/oracle.mjs:102  condition: v.why becomes false. exit 1
