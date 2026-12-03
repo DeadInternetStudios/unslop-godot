@@ -76,6 +76,10 @@ function outputBlock(needle) {
   return block.text.split('\n').filter(Boolean);
 }
 
+test('the alias line in the README quotes the path of the script, so a folder with a space in its name still works', () => {
+  assert.match(readme, /^alias unslop="node \\"\$PWD\/skills\/unslop-godot\/scripts\/unslop\.mjs\\""$/m);
+});
+
 test('the scan line the README shows is a line of the real scan', async () => {
   const real = (await runCli(['scan', 'examples/slop-arena', '--short', '--no-color'], { cwd: ROOT })).out.split('\n');
   const shown = outputBlock('KinematicBody2D');

@@ -50,7 +50,7 @@ node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
 In the rest of this file, `unslop` is shorthand for that command. To make it one in your terminal, paste this line once, from the root of this repository. It lasts until you close the terminal, and it works from any folder:
 
 ```sh
-alias unslop="node $PWD/skills/unslop-godot/scripts/unslop.mjs"
+alias unslop="node \"$PWD/skills/unslop-godot/scripts/unslop.mjs\""
 ```
 
 ## Use it with an agent

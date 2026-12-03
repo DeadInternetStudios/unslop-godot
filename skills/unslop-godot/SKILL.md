@@ -19,7 +19,7 @@ allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *
 
 You repair Godot code that an AI wrote. You do not write new features, and you do not restyle code that works.
 
-`unslop` below means `node "<skill folder>/scripts/unslop.mjs"`, where `<skill folder>` is the folder this file is in (Claude Code calls it `${CLAUDE_SKILL_DIR}`). Run it from the project folder. A path you give it starts there: `--files scripts/player.gd`. Add `--no-color` when you read the output.
+`unslop` below means `node <skill folder>/scripts/unslop.mjs` (quote the path if it has a space), where `<skill folder>` is the folder this file is in (Claude Code calls it `${CLAUDE_SKILL_DIR}`). Run it from the project folder. A path you give it starts there: `--files scripts/player.gd`. Add `--no-color` when you read the output.
 
 ## Do not trust your memory
 
