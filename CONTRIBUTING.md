@@ -115,6 +115,8 @@ node verify/engine.check.mjs    # every engine run ends and leaves nothing, with
 
 When you change `plan.mjs`, `edits.mjs`, `apply.mjs`, `backup.mjs`, `git.mjs` or `oracle.mjs`, run them. A failure names the property and the steps. Fix the code. Change the property only when the promise changed on purpose, and say so in the pull request. `verify/ledger.tsv` has one row per property, with the level (`exhaustive`, `bounded` or `sampled`), the code it covers and a run that failed on a planted defect (`verify/red/`). The [100x skill](https://github.com/DeadInternetStudios/100x-engineer-skill) keeps the ledger: `100x verify status` says which rows are stale, and `100x verify mutate <id>` plants defects in a copy and lists the ones the check missed (`verify/mutation/` has the last reports). You do not need it to run the checks. `docs/proofs.md`, section 5, says what they show and what they do not.
 
+A row of kind `waived` is code that no property covers. It says why, and which tests pin the code. A changed code file that no row covers needs a property or a waiver before `100x finish` passes.
+
 On Node 26, `100x verify mutate` stops at the two links in `.agents/skills` and `.claude/skills`, which point at the skill folder. Take them away for the run and `git checkout -- .agents/skills .claude/skills` afterwards.
 
 ## Measure a change to the description or to SKILL.md

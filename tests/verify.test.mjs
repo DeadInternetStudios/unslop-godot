@@ -37,12 +37,19 @@ test('the engine runner ends every run, keeps the engine in a home of its own an
   assert.match(check('engine'), /pass {2}inv:every-run-ends-in-time/);
 });
 
-test('every row of the ledger names a check that is in the folder, and a failing run kept for it', () => {
+test('every property row of the ledger names a check that is in the folder and a failing run kept for it, and every waiver says why and names code that is there', () => {
   const rows = readFileSync(join(ROOT, 'verify', 'ledger.tsv'), 'utf8').trim().split('\n').slice(1).map((line) => line.split('\t'));
-  assert.ok(rows.length >= 20, 'the ledger holds the rows of the properties');
-  for (const [id, , , , , command, , red] of rows) {
+  const properties = rows.filter((row) => row[1] !== 'waived');
+  const waivers = rows.filter((row) => row[1] === 'waived');
+  assert.ok(properties.length >= 20, 'the ledger holds the rows of the properties');
+  for (const [id, , , , , command, , red] of properties) {
     const file = /verify\/[\w.-]+\.check\.mjs/.exec(command)?.[0];
     if (file) assert.ok(existsSync(join(ROOT, file)), `${id}: ${file} is not in the folder`);
-    assert.ok(existsSync(join(ROOT, red)), `${id}: ${red}, the run that failed on a planted defect, is not in the folder`);
+    assert.ok(red && existsSync(join(ROOT, red)), `${id}: ${red}, the run that failed on a planted defect, is not in the folder`);
+  }
+  for (const [id, , reason, covers, , command] of waivers) {
+    assert.ok(reason.length >= 60, `${id}: a waiver says why no property was written`);
+    assert.equal(command, '', `${id}: a waiver runs nothing`);
+    for (const path of covers.split(',')) assert.ok(existsSync(join(ROOT, path)), `${id}: ${path} is not in the repository`);
   }
 });

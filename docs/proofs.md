@@ -167,6 +167,8 @@ node verify/engine.check.mjs    # engine runs, with a stand-in for the engine
 
 The four programs need only Node. Each calls the tool's own functions on a small model and prints the steps that break a property. `npm test` runs them (`tests/verify.test.mjs`). All 22 rows hold.
 
+The ledger has 60 more rows, marked `waived`. They name code that no property covers: the parsers, the command line, the MCP server, the hooks, the decoder, the tools, the demo project and the evals. Each row says why and which tests pin the code. A waiver is a record that I left that code out of the properties. It proves nothing about the code.
+
 | Properties | Rows | Check | Level |
 |---|---|---|---|
 | The planner never plans a fix for a path it must not touch, for a file that changed, or with edits that land on each other, and it always answers | 6 | every set of up to 3 fixes from a menu of 51: 17,466 states | exhaustive |
