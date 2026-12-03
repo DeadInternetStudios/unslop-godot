@@ -479,3 +479,5 @@ ts	id	event	commit	hash	note	result
 2026-12-03T12:54:00Z	engine-binaries	run	36e6208	448f1827d7e7bfaa	exit 0, 1.2 s	holds
 2026-12-03T12:56:01Z	engine-binaries	mutate	36e6208	448f1827d7e7bfaa	killed 17 (1 by a timeout), survived 63, invalid 0. 80 planted of 148 possible, seed 1. Report in verify/mutation/engine-binaries.txt	killed 17 of 80
 2026-12-03T12:58:26Z	engine-binaries	mutate	36e6208	448f1827d7e7bfaa	killed 34 (1 by a timeout), survived 46, invalid 0. 80 planted of 148 possible, seed 1. Report in verify/mutation/engine-binaries.txt	killed 34 of 80
+2026-12-03T14:07:25Z	scan-control	run	6822acd	2091c5d40b04d308	exit 0, 14.5 s	holds
+2026-12-03T14:07:43Z	scan-control	sync	6822acd	2091c5d40b04d308	Read the change and the tool ran its check on 6822acd: pass, exit 0. scene-rules.mjs gained one report: a scene with no [node] line earns F001 (round-2 Sonnet judge, minor). The control corpus still holds exactly (382 of 382 pattern tests when run by hand), including R003 good-node-paths, whose empty.tscn fixture gained the root Godot itself requires.	holds
