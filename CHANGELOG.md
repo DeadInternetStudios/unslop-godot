@@ -21,7 +21,7 @@ The first version. There is no npm package, no plugin listing and no GitHub rele
 - A merge conflict over `config_version` itself no longer reads as a Godot 3 project. A file Godot refuses does not decide the version call: the header says the file cannot be read, and `check` loads the project in the engine instead of refusing it as Godot 3.
 - A `project.godot` Godot refuses supplies no version at all: the `config/features` on one side of a merge conflict is not the project's version, so the header says the file cannot be read and the newest facts are used, and `version --json` reports no `config_version` from it.
 - A scene that ends before its first `[node]` line is one `F001` finding ("no root node"), not silence.
-- Running `scan` or `fix` in the unslop-godot repository itself refuses and names a real project instead: a loose scan there reported hundreds of findings about the tool's own fixtures, and a fix would have edited them.
+- Running `scan` or `fix` in the unslop-godot repository itself, or in any folder inside it, refuses and names a real project instead: a loose scan there reported hundreds of findings about the tool's own fixtures, and a fix from `tests/` edited them before this was caught.
 - A scene cut off in the middle of a node line, or with a second root, gets one `F001` finding that names the line. A node the tool cannot place stays out of the tree, so no rule reads half of it and no message shows `[object Object]`.
 - A scan names the symbolic links it did not follow when they lead to a script, scene, shader or folder outside the project (`stats.symlinks` in `--json`). A link to code inside the project is read by its real path.
 

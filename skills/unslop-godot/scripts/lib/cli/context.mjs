@@ -151,12 +151,17 @@ export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
   if (named && !existsSync(resolve(named))) throw new Error(`${named} is not a file or folder.${listHint(args.afterList?.get(0))}`);
   if (named && args.opts.files?.length && statSync(resolve(named)).isFile()) throw new Error(`${named} and --files both name files. Use one: the path, or --files with a comma separated list (--files a.gd,b.gd).`);
   const project = openProject(start, { godot: args.opts.godot, loose });
-  // The one loose folder that is never the user's code: this tool's own repository. A scan
-  // there reports on fixtures and examples as if they were a game (hundreds of findings),
-  // and a fix there would edit them. A project that vendors the skill has a project.godot,
-  // so it never reaches this line.
-  if (project.loose && existsSync(join(project.root, 'skills', 'unslop-godot', 'scripts', 'unslop.mjs'))) {
-    throw new Error(`${resolve(start)} is the unslop-godot repository itself, not a Godot project: a ${command} here would report on the tool's own fixtures and examples. Name a Godot project instead (from the repository root, examples/slop-arena is the demo), or your game's folder.`);
+  // The one loose folder that is never the user's code: this tool's own repository, from
+  // its root or any folder inside it. A scan there reports on fixtures and examples as if
+  // they were a game (hundreds of findings), and a fix there edits them. A project that
+  // vendors the skill has a project.godot, so it never reaches this line.
+  if (project.loose) {
+    for (let dir = project.root; ; dir = dirname(dir)) {
+      if (existsSync(join(dir, 'skills', 'unslop-godot', 'scripts', 'unslop.mjs'))) {
+        throw new Error(`${resolve(start)} is inside the unslop-godot repository itself (${dir}), not a Godot project: a ${command} here would report on the tool's own fixtures and examples. Name a Godot project instead (from the repository root, examples/slop-arena is the demo), or your game's folder.`);
+      }
+      if (dirname(dir) === dir) break;
+    }
   }
   const below = project.loose && project.nestedProjects?.length ? projectsBelow(project, command) : null;
   const entries = project.looseLimit.toLocaleString('en');

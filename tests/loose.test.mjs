@@ -99,7 +99,16 @@ test('the tool\u2019s own repository is not scanned as loose files', async () =>
     'skills/unslop-godot/scripts/unslop.mjs': '#!/usr/bin/env node\n',
     'stray.gd': 'extends KinematicBody2D\n',
   });
-  await assert.rejects(runCli(['scan', root, '--godot', '4.3']), /unslop-godot repository itself, not a Godot project[\s\S]*examples\/slop-arena/);
+  await assert.rejects(runCli(['scan', root, '--godot', '4.3']), /inside the unslop-godot repository itself[\s\S]*examples\/slop-arena/);
+});
+
+test('a folder inside the tool\u2019s own repository is refused too, not just its root', async () => {
+  const root = folder({
+    'skills/unslop-godot/scripts/unslop.mjs': '#!/usr/bin/env node\n',
+    'tests/fixtures/bad.gd': 'extends KinematicBody2D\n',
+  });
+  await assert.rejects(runCli(['scan', join(root, 'tests'), '--godot', '4.3']), /inside the unslop-godot repository itself/);
+  await assert.rejects(runCli(['fix', join(root, 'tests'), '--godot', '4.3', '--backup']), /inside the unslop-godot repository itself/);
 });
 
 test('a folder with no project and no Godot files is an error, not an empty report', async () => {
