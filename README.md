@@ -117,7 +117,7 @@ Every command that reports takes `--json` and prints one document. [`docs/json.m
 
 A store's review guide asks about the build, not the code: can the player quit, does it save where the cloud can sync it, does it ship one encrypted blob, does it link to another store. Those questions have answers in the project, so the `W` and `X` rules look for them. They stay on the parts a Godot project can be wrong about and leave alone what only the store page decides, such as screenshots, capsule art and pricing.
 
-The rules were written on **2026-12-08** against the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process), read from the whole documentation set scraped that same day — 354 pages as JSON, in [`steam/`](steam/README.md). The scrape date is recorded in `steam/index.json` (`scraped`), so a later scrape can be told apart from the rules it produced.
+The rules were written on **2026-12-08** using the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). The [section counts](steam/review-counts.json) record the checks in that version of the guide.
 
 [`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 221 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
 

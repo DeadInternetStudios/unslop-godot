@@ -6,3 +6,7 @@ node_modules/
 .godot/
 /dist/
 /tmp/
+
+# Local Steamworks reference data
+/steam/docs/
+/steam/index.json

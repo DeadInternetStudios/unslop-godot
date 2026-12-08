@@ -4,7 +4,7 @@ This file lists what changed in each version of unslop-godot. It follows [Keep a
 
 ## Unreleased
 
-Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process) — along with the other 353 pages of the partner documentation, scraped into `steam/docs/*.json` on the same day so the rules can be traced back to the text they came from. A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
+Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
 
 ### Scan
 
