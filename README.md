@@ -57,6 +57,18 @@ In the rest of this file, `unslop` is shorthand for that command. To make it one
 alias unslop="node \"$PWD/skills/unslop-godot/scripts/unslop.mjs\""
 ```
 
+### The whole demo, from 64 mistakes to none
+
+The demo is the same before and after on every run, so it is a fixed measure of the loop: scan, fix what is safe, fix what needs a look, make the edits only a person can make, then ask the engine.
+
+| | before | after `fix --tier review` | after the 14 manual edits |
+|---|---|---|---|
+| findings | 64 (39 errors, 21 warnings, 4 advisories) | 29 (14 errors, 11 warnings, 4 advisories) | 15 (11 warnings, 4 advisories) |
+| engine errors, Godot 4.2.2 | 15 | 8 | 0 |
+| what is left | everything | 14 errors, each needing a name or a node only you can pick | 11 warnings and 4 advisories: judgments about how the game should feel or be built |
+
+The fixes are 36 of the findings, on two passes, because one fix can expose another. The last 14 are listed in [`examples/slop-arena/README.md`](examples/slop-arena/README.md), each with the edit it takes. `npm test` re-runs the scan and holds it to the same 64.
+
 ## Use it with an agent
 
 `skills/unslop-godot/` is the skill: `SKILL.md`, the scripts, the facts (what Godot has in each version, read from its source) and the reference pages. An agent that reads skills loads it when you ask it to check, review or fix Godot code. It also loads it when an error such as "Identifier not declared in the current scope" shows up. This repository is also a Claude Code and Cursor plugin: `.claude-plugin/` and `.cursor-plugin/` hold the manifests.

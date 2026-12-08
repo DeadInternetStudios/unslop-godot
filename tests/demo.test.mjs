@@ -188,6 +188,51 @@ test('a second run of the fix changes nothing', async () => {
   assert.deepEqual(snapshot(dir), before);
 });
 
+test('the table of the whole demo in the root README counts the three stages the way they run', async () => {
+  const root = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const row = root.split('\n').find((l) => l.startsWith('| findings |'));
+  assert.ok(row, 'the root README has the row of finding counts');
+  const cells = row.split('|').map((c) => c.trim()).filter(Boolean);
+  assert.equal(cells.length, 4, 'a label and one cell for each of the three stages');
+  const before = stage(cells[1]);
+  const afterFix = stage(cells[2]);
+  const afterManual = stage(cells[3]);
+
+  const dir = copyDemo();
+  const first = await scan(dir);
+  assert.equal(before.total, first.length);
+  for (const level of ['error', 'warning', 'advisory']) {
+    assert.equal(before[level], first.filter((f) => f.severity === level).length, `${level} count before`);
+  }
+
+  await fix(dir);
+  const fixed = await scan(dir);
+  assert.equal(afterFix.total, fixed.length);
+  for (const level of ['error', 'warning', 'advisory']) {
+    assert.equal(afterFix[level], fixed.filter((f) => f.severity === level).length, `${level} count after the fixes`);
+  }
+
+  applyManualEdits(dir);
+  const edited = await scan(dir);
+  assert.equal(afterManual.total, edited.length);
+  assert.equal(afterManual.error, 0);
+  for (const level of ['warning', 'advisory']) {
+    assert.equal(afterManual[level], edited.filter((f) => f.severity === level).length, `${level} count after the hand edits`);
+  }
+  assert.equal(planted.filter((p) => p.then === 'left').length, edited.length, 'what the table calls left is what the list calls left');
+});
+
+/** The counts in a cell of the table, such as `29 (14 errors, 11 warnings, 4 advisories)`. */
+function stage(text) {
+  const total = Number(/^(\d+)/.exec(text)?.[1]);
+  assert.ok(total > 0, `a count in ${text}`);
+  const count = (word) => {
+    const digits = new RegExp(`(\\d+) ${word}`).exec(text);
+    return digits ? Number(digits[1]) : 0;
+  };
+  return { total, error: count('errors'), warning: count('warnings'), advisory: count('advisories') };
+}
+
 test('the report of the whole demo fits in 40 lines and names what was fixed, what needs a person and how it was checked', async () => {
   const dir = copyDemo();
   const { out, code } = await withState(async () => {
