@@ -268,3 +268,38 @@ The scan sample left 60 survivors. 42 changed a word in a table or a message, an
   - an engine that reads its standard input (the runner gives it none, and the stand-ins never read it)
   - a temp folder that someone removed before the cleanup
 - I wrote the properties, the checks, the cases and the reading of the survivors, so one blind spot can sit in all four.
+
+## 6. What the review guide asks for, and what is looked for here
+
+The [section counts](../steam/review-counts.json) come from the [Steamworks review guide](https://partner.steamgames.com/doc/store/review_process) on 8 December 2026. `tools/review-coverage.mjs` sorts each check by what would answer it — the build, the Steamworks back end, the store page, or a person — and counts how many of the ones about the build a shipped rule looks for.
+
+```
+node tools/review-coverage.mjs --md
+```
+
+The sorting is a judgement written into the tool. It is not a count of features: one section can hold six checks, and a rule that catches two of them is reported as `2/6`, not as a covered section.
+
+| Section | Checks | Looked for by | Still unchecked |
+| --- | ---: | --- | --- |
+| At Least One Build Configured | 6 | 2/6 by `X011` | the data folder name beside the executable |
+| Common Redistributables | 3 | — | a Release build with no debug C++ runtime |
+| Achievements Configured | 3 | — | achievements that unlock in the build |
+| Installing and Launching | 4 | 1/4 by `X012` | a crash on launch |
+| Supported Features | 5 | 1/5 by `X015` | captions for non-verbal audio; stats and leaderboards; the number of players |
+| Steam Cloud | 4 | 1/4 by `X013` | a save path the cloud is pointed at; a quota big enough |
+| Languages | 3 | — | a translation for every listed language |
+| In-app Purchases | 4 | 1/4 by `X014` | sandbox API calls left in; in-app purchases in a demo |
+| Other things we check | 2 | — | a prompt to leave a review; an in-app advertisement |
+
+Of the 74 checks in the guide, 34 need the build, 1 needs the Steamworks back end, 35 need the store page, 4 need a person. These are the 34 about the build: 6 have a shipped rule, 28 do not.
+
+### What this shows
+
+- The rules cover about a fifth of the guide's build checks. The other 28 are mostly things only a person or a running build can answer: a crash on launch, whether an achievement unlocks, whether the save synced. That is the honest size of what a static scan can do here.
+- The six that do have a rule are the ones whose cause is visible in the files: the export preset packs the data, something turned off the quit button, a write goes outside `user://`, code opens a payment page, a debug branch hides a feature, an editor class ships in a game script.
+
+### What this does not show
+
+- The sorting is mine, and a different reader could call some of the 34 build checks "store page" instead. A section marked `process` may still hold a build problem the rules could see.
+- It counts checks the guide lists, not the ones a reviewer applies. A reviewer who knows the engine finds more.
+- It says nothing about whether a covered check is covered well. `X012` has a blind spot: one script handling the close request silences it for the whole project. That limit is written in the rule's own detail text and in `README.md` under "What it cannot do".
