@@ -15,6 +15,7 @@ Apply it only to code the AI wrote or changed in this task. For older code, say 
 7. **Types.** Is `:=` used on something the engine cannot type: a parameter without a type, a value from `get_node()`, `JSON`, an untyped Array or Dictionary? Is a node reference declared without `@onready`? Is an `@export` var left without a type? (`T001`)
 8. **Shape.** Is this a Node only because the AI defaults to Nodes? A script that only stores values (an item, an enemy's stats) is lighter as a `Resource`, and editable in the inspector. Does a child reach up or sideways in the tree with long paths? Signals up, calls down.
 9. **Honesty.** Is a function a stub presented as done (`pass # TODO`, a fake return value, `print("Saving...")` instead of saving)? Are there debug leftovers (a test key that gives every item, print spam)? Say so plainly in the report.
+10. **Shipping.** Is the game going to a store? Then the build gets tested, not just the code: can the player quit from a menu, is a save under `user://` where the cloud can sync it, is a real feature hidden behind `OS.is_debug_build()`, does the export preset encrypt the data, does anything open another store. The `W` and `X` rules scan for these; `export-platforms.md` lists the rest. (`X011` to `X015`, `W006`)
 
 ## How to word a judgment finding
 

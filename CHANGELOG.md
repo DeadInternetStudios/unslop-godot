@@ -2,6 +2,22 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process) — along with the other 353 pages of the partner documentation, scraped into `steam/docs/*.json` on the same day so the rules can be traced back to the text they came from. A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
+
+### Scan
+
+- 67 rules in 17 families. The new `X` family is about what a store checks before it sells the build, and `W006` joins it from the editor side.
+- `X011` reports an export preset with Embed PCK or Encrypt on, which packs the game into one executable and hides the data from the store's own patching. Reads `export_presets.cfg` and points at the option's line.
+- `X012` reports `auto_accept_quit` set to false when no script in the project handles `NOTIFICATION_WM_CLOSE_REQUEST`, which leaves the close button doing nothing.
+- `X013` reports a save written outside `user://`: an absolute path, or one built from `OS.get_executable_path()`. A store's cloud service uploads the `user://` folder, and on macOS, Linux and Windows the install folder is not writable anyway.
+- `X014` reports `OS.shell_open` to another store or payment page: itch.io, Patreon, PayPal, Gumroad and the rest. Steam requires its own wallet for purchases and forbids links to other stores.
+- `X015` reports a branch under `OS.is_debug_build()` or `OS.has_feature("debug")` that does real work, because the release build takes the other path. A branch that only prints stays quiet.
+- `W006` reports an editor class (`EditorInterface`, `EditorPlugin`, `EditorSettings` and the rest) named in a script that ships. It stays quiet in a `@tool` script and under an `Engine.is_editor_hint()` guard.
+- `references/domains/export-platforms.md` has a table from each store question to the rule that answers it, plus the checks nothing scans for: a preset per platform the store page lists, and a signed 64-bit macOS build.
+- The review checklist has a tenth question for a game headed to a store.
+
 ## 0.1.0 - 2026-12-03
 
 The first version. There is no npm package and no plugin listing; get it from this repository or from the GitHub release, which also carries the packaged skill.

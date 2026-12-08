@@ -34,5 +34,6 @@ import './y-scale.mjs';
 import './u-ui.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';
+import './x-export.mjs';
 
 export { allRules, getRule, idMatches } from './registry.mjs';

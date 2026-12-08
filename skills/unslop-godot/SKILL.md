@@ -5,7 +5,7 @@ description: >-
   or pasted code ("the player falls through the floor", "a button does nothing", "a sound plays twice", "it works in the editor but breaks when exported"); after an AI writes or edits
   GDScript, .tscn, .tres or .gdshader files; when asked to review, check or "unslop" Godot code; or on errors such as "Identifier not declared in the current scope", "Invalid call. Nonexistent
   function" and "Node not found". Catches Godot 3 code in Godot 4 projects, APIs newer than the project's version, methods that do not exist, `:=` on a value with no type, frame-rate and delta
-  bugs, physics changes inside signal callbacks, and input actions or node paths that are not there. Applies the fixes that are safe and lists what
+  bugs, physics changes inside signal callbacks, input actions or node paths that are not there, and what a store's review rejects in a build. Applies the fixes that are safe and lists what
   needs a person. It repairs code. It does not write new features.
 license: MIT
 compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional; with one, the skill checks scripts in the real engine.
@@ -67,9 +67,9 @@ unslop check            # first
 unslop check --strict   # then, for typed code
 ```
 
-`check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When the check is unavailable, write "engine check: unavailable" in the report.
+`check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When it is unavailable, write "engine check: unavailable" in the report.
 
-Run `probe` only when the game is too fast, too slow or different on another computer, and after a delta fix: `unslop probe`, or `unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5`. It plays the main scene on a copy four times, at two frame rates and two physics tick rates, with a key held. It prints each node that ended up somewhere else and the likely rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault, and it sees only what the scripted keys reach in three seconds.
+Run `probe` only when the game is too fast, too slow or different on another computer, and after a delta fix: `unslop probe`, or `unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5`. It plays the main scene on a copy four times, at two frame rates and two physics tick rates, with a key held. It prints each node that ended up somewhere else and the likely rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault.
 
 ## When Godot printed a message
 
@@ -82,14 +82,14 @@ unslop explain --log <file>
 
 Give it one message or a whole log. It says what each message means, what usually causes it, what to change and which scan rules find the same mistake in code. `--project` shows the line of code the message names.
 
-A message that follows from an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning.
+A message that follows an earlier one says so: fix the first. Text it does not know comes back as "not recognised" with exit code 1. Say so, and do not invent a meaning.
 
 ## When the user only says what they see
 
 "The player falls through the floor." "The button does nothing." There may be no error and no code. Do not guess from memory:
 
 1. Run `unslop scan`, and `unslop check` when the engine check is available. A symptom often has a finding behind it. For a speed problem, see `probe` in section 3.
-2. Read the note in `<skill folder>/references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` and `ui.md` (a key or button does nothing), `signals.md` (happens twice or never), `scene-lifecycle.md` (a frozen menu, a scene change that does nothing), `audio.md`, `animation.md`, `saving-files.md` (a save does not load back) and `export-platforms.md` (fine in the editor, broken when exported).
+2. Read the note in `<skill folder>/references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` and `ui.md` (a key or button does nothing), `signals.md` (happens twice or never), `scene-lifecycle.md` (a frozen menu, a scene change that does nothing), `audio.md`, `animation.md`, `saving-files.md` (a save does not load back) and `export-platforms.md` (fine in the editor, broken when exported, or a build a store refused).
 3. Say what you found and which check found it. When the scan is clean and no note fits, say so and ask for the script that owns the node, or the console output. A clean scan does not show that the code is right.
 
 ## 4. Review what a scanner cannot see

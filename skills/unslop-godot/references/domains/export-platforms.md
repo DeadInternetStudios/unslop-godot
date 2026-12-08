@@ -36,6 +36,21 @@ Read this when the user says it "works in the editor but not in the build", or t
 - A Windows icon needs all sizes inside the `.ico`.
 - A `.app` bundle exported from Windows does not have the executable flag set.
 
+## What a store checks before it sells the build
+
+A store tests the build, not the code, but each test has a cause in the project. Steamworks says so in its [review process](https://partner.steamgames.com/doc/store/review_process), last read on 2026-12-08. Leave the page itself alone: screenshots, capsule art, pricing and the store text are not code.
+
+| The store asks | The code behind a no | Rule |
+|---|---|---|
+| can the player quit, and does the close button work | `auto_accept_quit` set to false with no `NOTIFICATION_WM_CLOSE_REQUEST` handler | X012 |
+| do saves sync between two computers | a save written outside `user://`, so the cloud folder has nothing to upload | X013 |
+| is the install one big encrypted blob | an export preset with Embed PCK or Encrypt on | X011 |
+| does the game open someone else's store | `OS.shell_open` to an itch, Patreon or payment page | X014 |
+| are the listed features in the build | a real feature behind `OS.is_debug_build()`, so the release build stubs it | X015 |
+| does it crash on launch | an editor class such as `EditorInterface` in a script that ships | W006 |
+
+Two more, worked out by hand: every platform on the store page needs a preset with a launch command pointing at the right executable, and macOS builds must be 64-bit and signed. Nothing scans for those.
+
 ## Dedicated servers
 
 Stripping the visuals with the server export mode can remove files that a scene still names, and such a scene then does not load.

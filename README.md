@@ -99,7 +99,7 @@ Every command that reports takes `--json` and prints one document. [`docs/json.m
 
 ## What it checks
 
-61 rules in 15 families scan your code, scenes, resources and shaders.
+67 rules in 17 families scan your code, scenes, resources and shaders.
 
 | Family | What it finds | Example |
 |---|---|---|
@@ -111,8 +111,15 @@ Every command that reports takes `--json` and prints one document. [`docs/json.m
 | F, P | Scene structure and project settings | a scene whose parent path points at nothing, a main scene that does not exist |
 | I, U | Input and clicks | a transparent full-screen control that takes every click |
 | G, K, L, N, S, Y | Audio, shared resources, node lifetime, navigation, structure and physics | sounds that cut each other off, a removed child nobody frees |
+| W, X | Editor-only code that ships, and what a store checks before it sells the build | `EditorInterface` inside a game script, a save written outside `user://`, an export preset that encrypts its assets |
 
-[`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 222 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
+### What a store checks
+
+A store's review guide asks about the build, not the code: can the player quit, does it save where the cloud can sync it, does it ship one encrypted blob, does it link to another store. Those questions have answers in the project, so the `W` and `X` rules look for them. They stay on the parts a Godot project can be wrong about and leave alone what only the store page decides, such as screenshots, capsule art and pricing.
+
+The rules were written on **2026-12-08** against the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process), read from the whole documentation set scraped that same day — 354 pages as JSON, in [`steam/`](steam/README.md). The scrape date is recorded in `steam/index.json` (`scraped`), so a later scrape can be told apart from the rules it produced.
+
+[`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 221 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
 
 Names, signatures and the version a name appeared in come from the Godot source: 26 versions, 4.0 to 4.7.2 (`unslop facts`). A project that names a newer Godot than that gets advice that says so, and the engine check tells more. `unslop lookup move_and_slide` answers for the project's version. An agent should ask it, not trust its memory.
 

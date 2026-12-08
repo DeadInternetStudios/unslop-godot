@@ -1146,6 +1146,119 @@
         ]
       }
     },
+    "W006": {
+      "file": "bad-editor-api.gd",
+      "line": 4,
+      "code": [
+        "func show_selection() -> void:",
+        "\tvar selection := EditorInterface.get_selection()",
+        "\tfor node in selection.get_selected_nodes():"
+      ],
+      "message": "`EditorInterface` exists only in the editor. This is not a `@tool` script, so in an exported build it fails to load and the scene that uses it does not start.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_engine.html#class-engine-method-is-editor-hint",
+        "https://docs.godotengine.org/en/4.3/tutorials/plugins/running_code_in_the_editor.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Move the editor work into a `@tool` script, or wrap the calls in `if Engine.is_editor_hint():` so the shipped build never reaches them. What the game needs at runtime belongs in a normal script."
+      }
+    },
+    "X011": {
+      "file": "export_presets.cfg",
+      "line": 10,
+      "code": [
+        "binary_format/embed_pck=true",
+        "encrypt_pck=false"
+      ],
+      "message": "The `Windows Desktop` preset embeds the game data in the executable. Ship a plain .pck beside the executable: a store patches what you ship, and a packed or encrypted build makes every update a full download.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/export/exporting_projects.html",
+        "https://docs.godotengine.org/en/4.3/tutorials/export/exporting_pcks.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "In Project > Export, open `Windows Desktop` and turn off \"Embed PCK\" under Resources, then export again. That option is `binary_format/embed_pck` in export_presets.cfg, which the fixer does not rewrite."
+      }
+    },
+    "X012": {
+      "file": "bad-closed-without-handler.gd",
+      "line": 4,
+      "code": [
+        "func _ready() -> void:",
+        "\tget_tree().auto_accept_quit = false",
+        "\tprocess_mode = Node.PROCESS_MODE_ALWAYS"
+      ],
+      "message": "This turns off the window's close button, and no script in the project handles `NOTIFICATION_WM_CLOSE_REQUEST`, so the player cannot quit by closing the window. Handle the notification where you save, or leave `auto_accept_quit` alone.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_scenetree.html#class-scenetree-property-auto-accept-quit",
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-constant-notification-wm-close-request"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Add `func _notification(what):` with `if what == NOTIFICATION_WM_CLOSE_REQUEST:` to the script that owns quitting, save there, then call `get_tree().quit()`. If you do not need the confirmation, delete this line."
+      }
+    },
+    "X013": {
+      "file": "bad-absolute.gd",
+      "line": 3,
+      "code": [
+        "const SETTINGS = \"/home/player/.config/game/settings.json\""
+      ],
+      "message": "This writes to `/home/player/.config/game/settings.json`, which an installed game cannot count on. Save under `user://` instead: that is the folder a store's cloud service can sync.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/io/data_paths.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Replace the path with one under `user://`, for example `user://save.json`, or `user://saves/` plus the slot name. Keep the rest of the call as it is."
+      }
+    },
+    "X014": {
+      "file": "bad-shop-link.gd",
+      "line": 4,
+      "code": [
+        "func _on_buy_pressed() -> void:",
+        "\tOS.shell_open(\"https://example.itch.io/my-game\")"
+      ],
+      "message": "This opens `example.itch.io` from inside the game. A build a store sells keeps purchases in that store's wallet, and the review guide names links to other stores and payment methods as a reason to reject it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_os.html#class-os-method-shell-open"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Take the link out of the build and put it on the store page or the press kit. A donation page or a shop for something else counts too: the build must not send players to a payment page."
+      }
+    },
+    "X015": {
+      "file": "bad-debug-only.gd",
+      "line": 4,
+      "code": [
+        "func apply_starting_bonus() -> void:",
+        "\tif OS.is_debug_build():",
+        "\t\tgold += 100"
+      ],
+      "message": "This branch runs only in a debug build. A release build takes the other path, so if this guards how the game plays, the player never gets it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_os.html#class-os-method-is-debug-build"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Keep the check for logging and messages. For behaviour, remove the guard or test what you mean, such as `OS.has_feature(\"editor\")` for editor-only work."
+      }
+    },
     "Y001": {
       "file": "bad.gd",
       "line": 19,
