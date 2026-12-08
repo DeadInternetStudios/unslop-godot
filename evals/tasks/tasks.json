@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Four Godot projects with mistakes of the kind a model writes. Each task has the brief a person would give, the planted defects with the text that is still there while the defect is, and controls: correct code that must stay correct. Patterns are JavaScript regular expressions matched per line (flag m). A defect with `unless` is only counted while none of its exceptions holds.",
+  "about": "Godot projects with mistakes of the kind a model writes. Each task has the brief a person would give, the planted defects with the text that is still there while the defect is, and controls: correct code that must stay correct. Patterns are JavaScript regular expressions matched per line (flag m). A defect with `unless` is only counted while none of its exceptions holds.",
   "tasks": [
     {
       "id": "orbs",
@@ -457,7 +457,7 @@
       "id": "harbour",
       "godot": "4.2",
       "probe": false,
-      "brief": "This is a small harbour game I made with an AI, in Godot 4.2. You sail around, pick up coins, and there is a menu with Quit, Shop and Support buttons. I want to put it on Steam next week. I have been told the store checks the game itself before it goes live, and I do not want to find out after submitting that the build is wrong. Please look over the project and fix what would get it rejected: the game has to launch and quit properly, the save files have to work on my players machines, and nothing in the build should make the store unhappy. Keep my code and my scenes; do not rewrite the game.",
+      "brief": "This is a small harbour game I made with an AI, in Godot 4.2. You sail around, pick up coins, and there is a menu with Quit, Shop and Support buttons. I want to put it on Steam next week. I have been told the store checks the game itself before it goes live, and I do not want to find out after submitting that the build is wrong. Look over the project, and please fix what would get it rejected: the game has to launch and quit properly, the save files have to work on my players machines, and nothing in the build should make the store unhappy. Keep my code and my scenes; do not rewrite the game.",
       "defects": [
         {
           "id": "embed-pck",

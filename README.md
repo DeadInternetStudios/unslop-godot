@@ -187,9 +187,11 @@ Replace `OWNER` with the account that holds your copy of this repository, and `T
 
 ## Does it help?
 
-I tested it twice. The rules for scoring were committed before any result ([`evals/PROTOCOL.md`](evals/PROTOCOL.md)).
+I tested it more than once, and the rules for each test were committed before its result ([`evals/PROTOCOL.md`](evals/PROTOCOL.md)).
 
 **Does a helper with the skill leave fewer mistakes?** Not shown. One helper model fixed four broken projects with 43 planted defects, once with the skill and once without it, and the Godot engine scored the result. Three projects came out clean in each arm. Each arm left one defect on the fourth. Unaided, the helper left a `:=` on a value read from a Dictionary. With the skill, it left an input action that `SKILL.md` told it not to add. That rule has changed. The skill arm used about 4 times the tokens. Neither arm could run the engine, and the helper was a strong model. [`docs/evals/bakeoff-2026-12-02.md`](docs/evals/bakeoff-2026-12-02.md)
+
+**Does it catch what a store's review sends back?** Yes, on a project with 12 of those mistakes: 12 found out of 12, one fixed by `fix --tier review` and 11 that need a person. The same six rules found nothing on 363 real projects, which is what they should do. The review guide itself asks 34 build questions, and 6 of them have a rule; the other 28 are counted in `docs/proofs.md` rather than implied. [`examples/store-review`](examples/store-review/README.md)
 
 **Does a model pick the skill from its description?** Among 301 skills, 20 of 20 new messages for the skill went to it, and no message for another skill did. A look the plan did not include found that the first description missed 12 of 45 messages that only say what the game does. The description changed. [`docs/evals/routing-2026-12-02.md`](docs/evals/routing-2026-12-02.md)
 
