@@ -143,6 +143,26 @@ A CPU profile of a scan of project A showed one rule, A005, using 42% of the tim
 
 The machine is a 10-core M1 Max. Other jobs were running during all of these runs (load average 30 to 44), so a quiet machine is faster. All 14 projects, 12,980 scripts, take 58 s under the same load. The time depends on the size of the scripts as much as on their number. A project of 634 scripts took 10 s, and one of 10,176 smaller scripts took 7 s.
 
+### What one finding costs to read
+
+Time is not the whole cost: the scan is only useful if what it prints is small enough for an assistant to act on. Measured on `examples/slop-arena`, which has 64 findings:
+
+| Form | Bytes | Roughly, tokens | Per finding |
+| --- | ---: | ---: | ---: |
+| `scan`, the default: evidence line, fix line, `why` | 38,583 | 9,600 | 603 bytes |
+| `scan --short`, one line each | 10,643 | 2,700 | 166 bytes |
+| `scan --json`, for a program | 87,854 | 22,000 | 1,373 bytes |
+
+The default output is what makes the tool usable by a person: it prints the line the finding is on, what to write instead, and one sentence about why it matters. That is 2.3 times what the one-line form costs and a quarter of the JSON. An assistant that only needs the list asks for `--short`; one that has to write a fix reads the default.
+
+For scale, the whole corpus scans in about 370 ms per 100 scripts, 11.5 ms per project at the median, so the time is not what limits an agent. The output volume is.
+
+### What this does not show
+
+- The token figures are bytes divided by four. That is close for English prose and code and is not what a particular model charges.
+- The corpus time was measured with the machine under load (load average in the 30s, see the section above), so the milliseconds are an upper bound.
+- The three forms are not interchangeable: `--short` drops the evidence and the fix, and the JSON is the only one that carries the patch edits.
+
 ## 4. Does an agent do better with the skill?
 
 Two evals ran. Each has a protocol that was committed before the first result ([`evals/PROTOCOL.md`](../evals/PROTOCOL.md)), and every helper run has a receipt signed by this machine in [`evals/results/`](../evals/results/).
