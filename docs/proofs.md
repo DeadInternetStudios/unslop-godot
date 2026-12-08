@@ -53,6 +53,33 @@ The V003, V004 and V013 rows, and the A001 rows for `RigidDynamicBody3D` and `ge
 
 Most of these rows come from stale lines in a branch nobody ported. The 4.2 branch still carries `deg2rad` and `find_node`.
 
+### The shipping rules against the same projects
+
+Six rules look for what a storefront rejects in a build rather than for a mistake in the code: `W006` (an editor class in a shipped script) and `X011` to `X015` (packed data, a close button that does nothing, saves outside `user://`, a link to another store, a debug-only branch). A rule written from a review checklist is the kind that fires on everything, so the same 363 projects were scanned with only those six:
+
+```
+node tools/scan-corpus.mjs ~/.cache/unslop-godot/corpus/demos-{4.2,4.3,master} --only W,X --list
+```
+
+| Branch | Projects | Scripts | Findings | Internal errors |
+|---|---|---|---|---|
+| 4.2 | 108 | 305 | 0 | 0 |
+| 4.3 | 115 | 324 | 0 | 0 |
+| master | 140 | 435 | 0 | 0 |
+
+Nothing fired, and the reasons are the ones the rules encode rather than luck. Both branches carry the code that would trigger them:
+
+| Trigger in the corpus | Files | Why no finding |
+|---|---|---|
+| `EditorInterface` | 13 (`2.5d/addons/node25d`, `plugins/addons/material_creator`, …) | every one is a `@tool` addon, and the rule exempts tool scripts, which the editor loads and the game never does |
+| `OS.shell_open` | 40 calls | they open the docs, GitHub releases, a regex tester, an IP echo and `ProjectSettings.globalize_path("user://")`: no shop or payment host |
+| `OS.is_debug_build` | 3 | none of them decides how the game plays, so there is no branch the release build skips |
+| `auto_accept_quit`, `DirAccess.get_files_at("res://")` | 0 | nothing to catch |
+| `NOTIFICATION_WM_CLOSE_REQUEST` | 1 | one project does handle the close request, so `X012` stays quiet on it |
+| `export_presets.cfg` | 6 | all six leave `encrypt_pck` and `encrypt_directory` false and none sets `embed_pck` |
+
+The `EditorInterface` row is the one that matters. A rule that looked for the name would report 13 false positives; the exemption is what makes it usable.
+
 ### Three kinds of finding that were wrong, and are fixed
 
 The first pass over these demos had errors that were not right. Each is now advice or gone, with a fixture that keeps it that way.
