@@ -129,6 +129,8 @@ Every command that reports takes `--json` and prints one document. [`docs/json.m
 
 A store's review guide asks about the build, not the code: can the player quit, does it save where the cloud can sync it, does it ship one encrypted blob, does it link to another store. Those questions have answers in the project, so the `W` and `X` rules look for them. They stay on the parts a Godot project can be wrong about and leave alone what only the store page decides, such as screenshots, capsule art and pricing.
 
+The guide's build section asks 34 questions. **6 of them have a rule and 28 do not**: nothing here checks common redistributables, achievements, depot languages or the ad and review-prompt rules. `node tools/review-coverage.mjs` prints the count section by section, with the gap under each one, and `node tools/review-coverage.mjs --check` fails when the guide changes and the list does not.
+
 The rules were written on **2026-12-08** using the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). The [section counts](steam/review-counts.json) record the checks in that version of the guide.
 
 [`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 221 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
@@ -191,7 +193,7 @@ I tested it more than once, and the rules for each test were committed before it
 
 **Does a helper with the skill leave fewer mistakes?** Not shown. One helper model fixed four broken projects with 43 planted defects, once with the skill and once without it, and the Godot engine scored the result. Three projects came out clean in each arm. Each arm left one defect on the fourth. Unaided, the helper left a `:=` on a value read from a Dictionary. With the skill, it left an input action that `SKILL.md` told it not to add. That rule has changed. The skill arm used about 4 times the tokens. Neither arm could run the engine, and the helper was a strong model. [`docs/evals/bakeoff-2026-12-02.md`](docs/evals/bakeoff-2026-12-02.md)
 
-**Does it catch what a store's review sends back?** Yes, on a project with 12 of those mistakes: 12 found out of 12, one fixed by `fix --tier review` and 11 that need a person. The same six rules found nothing on 363 real projects, which is what they should do. The review guide itself asks 34 build questions, and 6 of them have a rule; the other 28 are counted in `docs/proofs.md` rather than implied. [`examples/store-review`](examples/store-review/README.md)
+**Does it catch what a store's review sends back?** Yes, on a project with 12 of those mistakes: 12 found out of 12, one fixed by `fix --tier review` and 11 that need a person. The same six rules found nothing on 363 real projects, which is what they should do. The guide's 34 build questions are counted one by one, with the 28 that have no rule named rather than implied (see [What a store checks](#what-a-store-checks)). [`examples/store-review`](examples/store-review/README.md)
 
 **Does a model pick the skill from its description?** Among 301 skills, 20 of 20 new messages for the skill went to it, and no message for another skill did. A look the plan did not include found that the first description missed 12 of 45 messages that only say what the game does. The description changed. [`docs/evals/routing-2026-12-02.md`](docs/evals/routing-2026-12-02.md)
 

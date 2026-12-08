@@ -1,6 +1,6 @@
 // What a storefront's review guide asks for, and how much of it this tool can see.
 //
-//   node tools/review-coverage.mjs [--md] [--steam DIR]
+//   node tools/review-coverage.mjs [--md] [--check] [--steam DIR]
 //
 // Read the private guide if present, or the per-section counts in source archives.
 // Count the checks the guide lists and report, for each
@@ -113,6 +113,9 @@ export const SECTIONS = {
 
 /** Where the scraped archive lives when the tool is run from anywhere. */
 export const DEFAULT_STEAM = fileURLToPath(new URL('../steam', import.meta.url));
+/** The document that quotes the `--md` table, and has to stay word for word in step with it. */
+export const DEFAULT_PROOFS = fileURLToPath(new URL('../docs/proofs.md', import.meta.url));
+
 /**
  * Every section of the scraped guide, with its checks counted and placed. Throws when the page
  * and SECTIONS disagree, which is the guard that keeps a new section from going uncounted.
@@ -162,6 +165,11 @@ function totals(rows) {
   return { byKind, count, total, covered, uncovered: count('build') - covered };
 }
 
+/** True when the prose quotes the table the guide produces now. */
+export function inStep(proofs, coverage) {
+  return proofs.includes(renderMarkdown(coverage).trim());
+}
+
 /** The table of `docs/proofs.md`: the checks about the build, and what looks for each. */
 export function renderMarkdown(coverage = readCoverage()) {
   const line = (cells) => `| ${cells.join(' | ')} |`;
@@ -203,6 +211,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const at = args.indexOf('--steam');
   try {
     const coverage = readCoverage(at === -1 ? DEFAULT_STEAM : args[at + 1]);
+    if (args.includes('--check')) {
+      // The guide is scraped, so a section can grow or be reworded without this file noticing. What
+      // this file cannot see is the table in the prose: it was pasted from `--md`, and a scraped page
+      // that gained a check makes that table wrong. Compare them rather than trusting the date.
+      const proofs = readFileSync(DEFAULT_PROOFS, 'utf8');
+      if (!inStep(proofs, coverage)) {
+        console.error('docs/proofs.md is out of date: run `node tools/review-coverage.mjs --md` and paste the table in');
+        process.exitCode = 1;
+      } else {
+        console.log(`${coverage.sections} sections, ${coverage.total} checks, and docs/proofs.md says the same`);
+      }
+      process.exit(process.exitCode ?? 0);
+    }
     process.stdout.write(args.includes('--md') ? renderMarkdown(coverage) : renderSummary(coverage));
   } catch (err) {
     console.error(err.message);

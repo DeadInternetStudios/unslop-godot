@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { join } from 'node:path';
 import { ROOT } from './helpers.mjs';
 
-const { SECTIONS, readCoverage, renderMarkdown, renderSummary, DEFAULT_STEAM } = await import('../tools/review-coverage.mjs');
+const { SECTIONS, readCoverage, renderMarkdown, renderSummary, inStep, DEFAULT_STEAM, DEFAULT_PROOFS } = await import('../tools/review-coverage.mjs');
 
 const archive = join(DEFAULT_STEAM, 'docs', 'store__review_process.json');
 const counts = JSON.parse(readFileSync(join(DEFAULT_STEAM, 'review-counts.json'), 'utf8'));
@@ -94,6 +94,25 @@ test('a section the tool does not know fails it instead of going uncounted', () 
     const missing = { ...page, sections: page.sections.filter((s) => s.heading !== 'Steam Cloud') };
     writeFileSync(join(dir, 'docs', 'store__review_process.json'), JSON.stringify(missing));
     assert.throws(() => readCoverage(dir), /places a section the page no longer has: Steam Cloud/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a guide that grows a check is no longer in step with the quote, and the real one is', () => {
+  // The table in the prose was pasted from --md. A scraped page that gained a check makes it wrong,
+  // and comparing the two is the only way to notice without re-reading the prose every time.
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-coverage-grow-'));
+  try {
+    mkdirSync(join(dir, 'docs'), { recursive: true });
+    const page = sampleGuide();
+    page.sections.find((s) => s.heading === 'Steam Cloud').blocks.find((b) => b.type === 'list').items.push('a new check the page grew');
+    writeFileSync(join(dir, 'docs', 'store__review_process.json'), JSON.stringify(page));
+
+    const proofs = readFileSync(DEFAULT_PROOFS, 'utf8');
+    assert.equal(inStep(proofs, readCoverage(dir)), false, 'a grown guide no longer matches the quote');
+    assert.equal(inStep(proofs, readCoverage(DEFAULT_STEAM)), true, 'the repository is in step with itself');
+    assert.equal(inStep(proofs.replace('| Steam Cloud', '| Steam Cloud '), readCoverage(DEFAULT_STEAM)), false, 'the quote is word for word, padding included');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
