@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { defineRule } from './registry.mjs';
 import { parseConfig } from '../project/godot-config.mjs';
 import { TextFile } from '../project/text-file.mjs';
-import { some, docsUrl, classDocsUrl, backtick } from './util.mjs';
+import { some, docsUrl, classDocsUrl, backtick, receiverOf, declarationFor } from './util.mjs';
 
 /** Sections of `export_presets.cfg` are `preset.0` (name and platform) and `preset.0.options`. */
 const PRESET_OPTIONS = /^preset\.\d+\.options$/;
@@ -122,7 +122,10 @@ defineRule({
   },
 });
 
-/** The calls that write something, and which argument is the path they write to. */
+/**
+ * The calls that write something, and which argument is the path they write to. `mode` is the
+ * argument that says how the file is opened, and a call in read mode is not a write.
+ */
 const WRITES = [
   { name: 'open', on: 'FileAccess', path: 0, mode: 1 },
   { name: 'save', on: 'ResourceSaver', path: 1 },
@@ -134,10 +137,31 @@ const WRITES = [
   { name: 'copy_absolute', on: 'DirAccess', path: 1 },
 ];
 
+/**
+ * The class a call is made on: the name itself for `ConfigFile.save(...)`, or the type of the
+ * receiver for `var cfg := ConfigFile.new()` then `cfg.save(...)`, which is how most code writes it.
+ */
+function receiverClass(ctx, obj, accept) {
+  if (obj?.type === 'Name' && accept(obj.name)) return obj.name;
+  return receiverOf(ctx, obj, accept)?.type ?? null;
+}
+
 const WRITE_MODE = /\b(?:WRITE|WRITE_READ|READ_WRITE)\b/;
 
 /** An absolute path literal: "/home/…", "C:/…", or a UNC "\\\\server\\…". */
 const ABSOLUTE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
+
+/**
+ * The `OS` call at the bottom of a chain: `OS.get_executable_path().get_base_dir() + "/x"` starts
+ * from `get_executable_path`, however many methods are walked after it.
+ */
+function originCall(node, depth = 0) {
+  if (!node || depth > 6 || node.type !== 'Call') return null;
+  const callee = node.callee;
+  if (callee?.type !== 'Attr') return null;
+  if (callee.obj?.type === 'Name' && callee.obj.name === 'OS') return callee.name;
+  return originCall(callee.obj, depth + 1);
+}
 
 /**
  * Where a path expression points when it leaves `user://`: the text to print and the node that
@@ -149,13 +173,19 @@ function outside(ctx, node, depth = 0) {
     return ABSOLUTE.test(node.value) ? { where: node.value, node } : null;
   }
   if (node.type === 'Name') {
-    const decl = ctx.model?.consts?.get(node.name);
+    // A `const` is reported where it is written; a local is followed to its initializer, which is
+    // where the report should point, since that is the line that has to change.
+    const decl = ctx.model?.consts?.get(node.name) ?? declarationFor(node, node.name)?.decl;
     return decl?.init ? outside(ctx, decl.init, depth + 1) : null;
   }
-  if (node.type === 'Binary') return outside(ctx, node.left, depth + 1) ?? outside(ctx, node.right, depth + 1);
-  if (node.type === 'Call' && node.callee?.type === 'Attr' && node.callee.obj?.type === 'Name' && node.callee.obj.name === 'OS') {
-    if (node.callee.name === 'get_executable_path') return { where: 'the folder the executable sits in', node };
-    if (node.callee.name === 'get_environment') return { where: 'an environment variable', node };
+  // Only the left side: a literal joined onto something else ("/save.json") is a fragment of a
+  // path, not an absolute one, so the base is what decides where the write lands.
+  if (node.type === 'Binary') return outside(ctx, node.left, depth + 1);
+  if (node.type === 'Call') {
+    // `OS.get_executable_path()` and the path walks built on it end up beside the game.
+    const asked = originCall(node);
+    if (asked === 'get_executable_path') return { where: 'the folder the executable sits in', node };
+    if (asked === 'get_environment') return { where: 'an environment variable', node };
   }
   return null;
 }
@@ -173,8 +203,8 @@ defineRule({
   check(ctx, rule) {
     for (const call of ctx.nodes('Call')) {
       const callee = call.callee;
-      if (callee?.type !== 'Attr' || callee.obj?.type !== 'Name') continue;
-      const write = WRITES.find((w) => w.name === callee.name && w.on === callee.obj.name);
+      if (callee?.type !== 'Attr') continue;
+      const write = WRITES.find((w) => w.name === callee.name && receiverClass(ctx, callee.obj, (t) => t === w.on));
       if (!write) continue;
       if (write.mode !== undefined) {
         const mode = call.args[write.mode];
@@ -191,7 +221,7 @@ defineRule({
           tier: 'manual',
           note: `Replace the path with one under \`user://\`, for example \`user://save.json\`, or \`user://saves/\` plus the slot name. Keep the rest of the call as it is.`,
         },
-        facts: { path: found.where, via: `${callee.obj.name}.${callee.name}` },
+        facts: { path: found.where, via: `${write.on}.${callee.name}` },
         docs: [docsUrl(ctx.target, 'tutorials/io/data_paths.html')],
       });
     }

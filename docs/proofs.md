@@ -450,3 +450,39 @@ Both runs copy each project to a temporary folder, run `fix --tier review --back
 - It says nothing about whether a fix is *right*, only that it stays inside the rail. Whether the new line compiles, and whether it is still the code the person meant, is the fixture markers' job in `tests/rules.test.mjs` and the engine's job in `tests/engine-safety.test.mjs`.
 - The corpus is the official demos. They are correct code that happens to trip 72 findings, so 23 fixes is a small sample: the fixer's interesting cases are the ones in the fixtures.
 - It does not run on Windows, and it does not test a fix interrupted by a signal. Those are rows in the ledger of section 5, checked with stand-ins rather than by this sweep.
+
+## 10. A project with the store-review mistakes in it
+
+Section 6 counts which of the guide's checks have a rule. This plants the mistakes and sees whether the rules find them, in the shape they reach a project: [`examples/store-review`](../examples/store-review) is a small harbour game with 12 defects, each one something a build review sends back.
+
+```
+node skills/unslop-godot/scripts/unslop.mjs scan examples/store-review
+node skills/unslop-godot/scripts/unslop.mjs fix examples/store-review --tier review
+node examples/store-review/manual-steps.mjs <copy>
+```
+
+| what the review guide asks | planted | found | fixed by `fix --tier review` | needs a decision from a person |
+|---|---|---|---|---|
+| assets a store can patch: no PCK packed into the executable, no encryption | 3 | 3 `X011` | 0 | 3 |
+| a way out: the close button works, or `NOTIFICATION_WM_CLOSE_REQUEST` is handled | 1 | 1 `X012` | 0 | 1 |
+| a save the cloud can sync: nothing written beside the executable or to a fixed absolute path | 2 | 2 `X013` | 0 | 2 |
+| purchases inside the store's own wallet, no link to another shop | 1 | 1 `X014` | 0 | 1 |
+| the same game in a release build as in the editor | 1 | 1 `W006` | 0 | 1 |
+| no code that only runs in a debug build guarding play | 2 | 2 `X015` | 0 | 2 |
+| a save folder an exported game can write (found by an older rule) | 1 | 1 `K007` | 1 | 0 |
+| a class that exists (found by an older rule) | 1 | 1 `A001` | 0 | 1 |
+| **total** | **12** | **12** | **1** | **11** |
+
+All 12 are found, on the line the list gives, and the scan adds nothing else: `tests/store-review.test.mjs` runs the same check on a fresh copy. After the one fix and the nine listed hand edits, the scan is down to `2 findings (2 advisories)` and no errors, and the engine reports no errors either.
+
+### What this shows
+
+- **Each rule finds the mistake it was written for, in a project, not just in its own fixture.** The presets are caught in a real `export_presets.cfg` with two presets, the shop link in a button handler, the save paths in three different shapes (`const` text, a `ConfigFile` instance, a path built from `OS.get_executable_path()`).
+- **The two-floor split holds.** One of the 12 has a patch; 9 have a written recipe and no patch; 2 are left alone because a debug-only branch is sometimes the point. The example is a working project, so the rules have to be quiet about the rest of it: 6 scripts and 5 scenes with no other findings.
+- **The engine sees only one of them.** `check` reports the missing class, because loading the script is enough to fail; the editor class and the read-only save only fail when the line runs. Neither tool replaces the other.
+
+### What this does not show
+
+- It measures whether the rules fire, not whether a reviewer would accept the fixed build. There is no exported build in this repository: the presets are checked as files, not by exporting them.
+- The 12 were planted by the person who wrote the rules. The corpus in section 2 is the check that they stay quiet on code nobody planted anything in; this example is the check that they speak up on code that has the mistake.
+- Half of the guide's build checks have no rule at all (section 6), so a project that passes this example has not passed a review.

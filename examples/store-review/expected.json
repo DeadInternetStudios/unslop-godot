@@ -1,0 +1,196 @@
+{
+  "project": "store-review",
+  "godot": "4.2",
+  "about": "A small harbour game with twelve mistakes that a store review would send back. Every one is a defect in the project itself, not a question about the store page.",
+  "planted": [
+    {
+      "rule": "X011",
+      "file": "export_presets.cfg",
+      "line": 16,
+      "tier": "manual",
+      "then": "manual",
+      "what": "The Windows preset has `binary_format/embed_pck` on, so the game ships as one large executable."
+    },
+    {
+      "rule": "X011",
+      "file": "export_presets.cfg",
+      "line": 38,
+      "tier": "manual",
+      "then": "manual",
+      "what": "The Linux preset turns on `encrypt_pck`, which a store cannot patch in pieces."
+    },
+    {
+      "rule": "X011",
+      "file": "export_presets.cfg",
+      "line": 39,
+      "tier": "manual",
+      "then": "manual",
+      "what": "The Linux preset turns on `encrypt_directory`, for the same reason as `encrypt_pck`."
+    },
+    {
+      "rule": "W006",
+      "file": "scripts/level_builder.gd",
+      "line": 21,
+      "tier": "manual",
+      "then": "manual",
+      "what": "`report_level` asks `EditorInterface` for the edited scene, an editor-only class, in a script that is not `@tool`."
+    },
+    {
+      "rule": "X015",
+      "file": "scripts/level_builder.gd",
+      "line": 27,
+      "tier": "manual",
+      "then": "left",
+      "what": "`difficulty` returns 1 inside `OS.is_debug_build()`, so the release build always returns 3.",
+      "why": "Whether the release build should play at the debug difficulty is a design decision, not a mistake in the code."
+    },
+    {
+      "rule": "X015",
+      "file": "scripts/level_builder.gd",
+      "line": 33,
+      "tier": "manual",
+      "then": "left",
+      "what": "`spawn_debug_helpers` adds the debug overlay only in a debug build.",
+      "why": "A debug overlay that only exists in debug builds is the point of the overlay."
+    },
+    {
+      "rule": "X013",
+      "file": "scripts/main.gd",
+      "line": 26,
+      "tier": "manual",
+      "then": "manual",
+      "what": "`export_replay` writes next to the executable, which is read-only on macOS and inside a store library."
+    },
+    {
+      "rule": "X012",
+      "file": "scripts/menu.gd",
+      "line": 7,
+      "tier": "manual",
+      "then": "manual",
+      "what": "`auto_accept_quit = false` turns off the close button, and nothing handles `NOTIFICATION_WM_CLOSE_REQUEST`."
+    },
+    {
+      "rule": "X014",
+      "file": "scripts/menu.gd",
+      "line": 18,
+      "tier": "manual",
+      "then": "manual",
+      "what": "The shop button opens `gumroad.com`, a store the game sells through instead of the store it is sold on."
+    },
+    {
+      "rule": "X013",
+      "file": "scripts/menu.gd",
+      "line": 28,
+      "tier": "manual",
+      "then": "manual",
+      "what": "`save_settings` writes to `/Users/shared/Settings.cfg`, a folder no installed game can count on."
+    },
+    {
+      "rule": "K007",
+      "file": "scripts/player.gd",
+      "line": 4,
+      "tier": "review",
+      "then": "fix",
+      "what": "`SAVE_DIR` is `res://saves`, and `write_checkpoint` creates it, which fails in an exported game."
+    },
+    {
+      "rule": "A001",
+      "file": "scripts/player.gd",
+      "line": 20,
+      "tier": "review",
+      "then": "manual",
+      "what": "`load_stats` calls `SaveGame.read_stats()`, and nothing in the project declares `SaveGame`."
+    }
+  ],
+  "cascade": [],
+  "fix": {
+    "tier": "review",
+    "applied": 1,
+    "files": 1,
+    "passes": 1,
+    "remaining": 11
+  },
+  "manual": [
+    {
+      "closes": [
+        "X011"
+      ],
+      "file": "export_presets.cfg",
+      "find": "binary_format/embed_pck=true",
+      "replace": "binary_format/embed_pck=false"
+    },
+    {
+      "closes": [
+        "X011"
+      ],
+      "file": "export_presets.cfg",
+      "find": "encrypt_pck=true",
+      "replace": "encrypt_pck=false"
+    },
+    {
+      "closes": [
+        "X011"
+      ],
+      "file": "export_presets.cfg",
+      "find": "encrypt_directory=true",
+      "replace": "encrypt_directory=false"
+    },
+    {
+      "closes": [
+        "W006"
+      ],
+      "file": "scripts/level_builder.gd",
+      "find": "\tvar editor := EditorInterface.get_edited_scene_root()  # W006",
+      "replace": "\tvar editor := get_tree().current_scene"
+    },
+    {
+      "closes": [
+        "X013"
+      ],
+      "file": "scripts/main.gd",
+      "find": "\tvar log_path := OS.get_executable_path().get_base_dir() + \"/replay.log\"  # X013",
+      "replace": "\tvar log_path := \"user://replay.log\""
+    },
+    {
+      "closes": [
+        "X012"
+      ],
+      "file": "scripts/menu.gd",
+      "find": "\tget_tree().auto_accept_quit = false  # X012\n",
+      "replace": ""
+    },
+    {
+      "closes": [
+        "X014"
+      ],
+      "file": "scripts/menu.gd",
+      "find": "\tOS.shell_open(\"https://gumroad.com/l/harbour-lights\")  # X014",
+      "replace": "\tOS.shell_open(\"https://example.com/harbour-lights/buy\")"
+    },
+    {
+      "closes": [
+        "X013"
+      ],
+      "file": "scripts/menu.gd",
+      "find": "\tsettings.save(\"/Users/shared/Settings.cfg\")  # X013",
+      "replace": "\tsettings.save(SETTINGS)"
+    },
+    {
+      "closes": [
+        "A001"
+      ],
+      "file": "scripts/player.gd",
+      "find": "\tvar stats = SaveGame.read_stats()  # A001",
+      "replace": "\tvar stats = JSON.parse_string(FileAccess.get_file_as_string(\"user://stats.json\"))"
+    }
+  ],
+  "afterManual": {
+    "errors": 0,
+    "left": 2
+  },
+  "engine": {
+    "godot": "4.2.2",
+    "errorsBefore": 1,
+    "errorsAfter": 0
+  }
+}
