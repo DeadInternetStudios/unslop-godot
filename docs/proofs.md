@@ -486,3 +486,38 @@ All 12 are found, on the line the list gives, and the scan adds nothing else: `t
 - It measures whether the rules fire, not whether a reviewer would accept the fixed build. There is no exported build in this repository: the presets are checked as files, not by exporting them.
 - The 12 were planted by the person who wrote the rules. The corpus in section 2 is the check that they stay quiet on code nobody planted anything in; this example is the check that they speak up on code that has the mistake.
 - Half of the guide's build checks have no rule at all (section 6), so a project that passes this example has not passed a review.
+
+## 11. When the user only says what they see
+
+A symptom often arrives with no error and no code: "player falls through the floor??", "jump stopped working??". Section 2 of `SKILL.md` is the whole router for those messages: a list of things a player says, each followed by the note in `references/domains/` that has the cause. The question here is whether that list points at every note the symptoms in this repository actually need.
+
+The symptoms are the 65 prompts in `evals/triggers.json` that expect this skill, which is the set the routing eval already uses. Each is labelled in `evals/symptom-notes.json` with the note a reader needs, or with nothing when the message is a review request, a request to explain an error message, or a version question. Those labels are one reader's judgement made by reading each prompt, and the tool says so.
+
+```
+node tools/symptom-routing.mjs          # the count
+node tools/symptom-routing.mjs --gaps   # which notes are missing, and which prompts need them
+node tools/symptom-routing.mjs --md     # this table
+```
+
+| | before | after |
+|---|---|---|
+| notes section 2 names | 9 | 13 |
+| notes these 65 prompts need | 13 | 13 |
+| prompts that need a note | 55 | 55 |
+| … and need one section 2 never names | 17 | 0 |
+
+Before, four notes were needed and never named: `gdscript-traps.md` (13 prompts: a name out of scope, a parse error, `yield`, `instance()`), `graphics.md` (2: a shader hint, a jittery camera), `tool-editor.md` (1: an `@export` the inspector does not show) and `navigation.md` (1: agents that walk backwards). Three of those 17 prompts matched a phrase anyway and were sent somewhere that does not have the cause: a `Parse Error: Too many arguments for "move_and_slide()"` went to `physics-movement.md`, an `@export` that never appears in the inspector went to `physics-movement.md` through the word "float", and a name out of scope went to `scene-lifecycle.md` through the word "reload".
+
+The fix is one line of prose. It now names 13 notes with a short example of each symptom, and `tests/symptom-routing.test.mjs` fails if a labelled prompt needs a note the section does not name, if a name in the section is not a note that exists, or if the table here and the prose drift apart.
+
+### What this shows
+
+- **The router covered 38 of the 55 symptoms that need a note, and now covers 55.** The gap was not random: the four missing notes are the four areas a beginner does not have words for. Nobody writes "the identifier is not in scope"; they write "it says Identifier is not declared".
+- **The prose is checked against real messages, not against a word list.** The labels come from the prompts this repository already uses to test routing, so the measurement and the eval cannot drift apart.
+- **The fix is small.** No new file, no new note: the line gained 37 words and the file grew by nothing, because 43 words came out of other sentences so it still fits its 2,000-word limit (1,992 now).
+
+### What this does not show
+
+- **The labels are one person's judgement.** A different reader would put some prompts elsewhere, especially the ones that are two symptoms at once (`h2-030` is a frozen `RigidBody2D` and a sprite that never falls). The count of "0 missing" is robust — all 13 notes exist and are named — but the exact assignment of prompts is not.
+- **Naming a note is not the same as the note being right.** This measures whether the reader is sent somewhere that has the cause, not whether the prose there explains it well.
+- **It does not test whether a model follows the list.** The routing eval measures which skill a model picks; this one measures whether the skill's own index points at the right page. A model can still ignore it.

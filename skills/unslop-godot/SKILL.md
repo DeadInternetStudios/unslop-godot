@@ -19,11 +19,11 @@ allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *
 
 You repair Godot code that an AI wrote. You do not write new features, and you do not restyle code that works.
 
-`unslop` below means `node <skill folder>/scripts/unslop.mjs` (quote the path if it has a space), where `<skill folder>` is the folder this file is in (Claude Code calls it `${CLAUDE_SKILL_DIR}`). Run it from the project folder. A path you give it starts there: `--files scripts/player.gd`. Add `--no-color` when you read the output.
+`unslop` below means `node <skill folder>/scripts/unslop.mjs`, where `<skill folder>` is the folder this file is in (Claude Code calls it `${CLAUDE_SKILL_DIR}`; quote the path if it has a space). Run it from the project folder, so a path starts there (`--files scripts/player.gd`). Add `--no-color` when you read the output.
 
 ## Do not trust your memory
 
-What you remember of the Godot API mixes Godot 3, several Godot 4 versions and things that never existed. Before you say that a class, method, property, signal or annotation exists, or what replaced it, ask, for example:
+What you remember of the Godot API mixes Godot 3, several Godot 4 versions and things that never existed. Before you say a name exists, or what replaced it, ask, for example:
 
 ```
 unslop lookup move_and_slide
@@ -50,11 +50,11 @@ unslop scan                             # first, in full: the "before" that the 
 unslop scan --files scripts/player.gd   # later: only the files you changed, with their folders
 ```
 
-`--files` takes paths from the project folder, separated by commas. `--changed` takes the files git says changed since the last commit; outside git it exits 2, so use `--files`. `--short` gives one line for each finding, `--verbose` the reason on every finding, and `explain <ID>` (for example `explain V013`) a rule with an example.
+`--files` takes paths from the project folder, separated by commas. `--changed` takes the files git says changed since the last commit; outside git it exits 2, so use `--files`. `--short` gives one line for each finding, `--verbose` the reason on every finding, and `explain <ID>` a rule with an example.
 
-Exit code 0 means no errors, 1 means errors, 2 means the tool failed and printed one line saying why: a mistyped option, a rule ID that matches no rule.
+Exit code 0 means no errors, 1 means errors, 2 means the tool failed and printed why: a mistyped option, a rule ID that matches no rule.
 
-`--json` is for a program that parses it, and it is long: read the text or the JSON, not both. It is one document: `findings` (each with `rule`, `path`, `line`, `severity`, `confidence`, `message` and `fix.tier`) and `counts`. The scan keeps its session in `.unslop/`, which ignores itself; `UNSLOP_NO_STATE=1` stops it.
+`--json` is for a program that parses it: read the text or the JSON, not both. It is one document: `findings` (each with `rule`, `path`, `line`, `severity` and `fix.tier`) and `counts`. The scan keeps its session in `.unslop/`, which ignores itself; `UNSLOP_NO_STATE=1` stops it.
 
 A finding marked `(likely)` or `(context)` (`confidence` `medium` or `context` in JSON) is a lead, not a verdict: read the code before you act on it. `judgment` is an Advisory: an opinion about the design. Do not re-derive what the scanner decided or drop a finding without saying so.
 
@@ -67,9 +67,9 @@ unslop check            # first
 unslop check --strict   # then, for typed code
 ```
 
-`check` copies the project, has a real Godot load every script and scene of the copy, and prints what the engine said. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When it is unavailable, write "engine check: unavailable" in the report.
+`check` copies the project, has a real Godot load every script and scene of the copy, and prints what it said. `--strict` turns on the warnings that catch typed-code mistakes, and `--deep` also builds each scene. Anything the engine printed that the scan did not explain needs a look. When it is unavailable, write "engine check: unavailable" in the report.
 
-Run `probe` only when the game is too fast, too slow or different on another computer, and after a delta fix: `unslop probe`, or `unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5`. It plays the main scene on a copy four times, at two frame rates and two physics tick rates, with a key held. It prints each node that ended up somewhere else and the likely rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault.
+Run `probe` only when the game is too fast, too slow or differs on another computer, and after a delta fix: `unslop probe`, or `unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5`. It plays the main scene on a copy four times, at two frame rates and two physics tick rates, with a key held, and prints each node that ended up elsewhere with the likely rule. Exit code 1 means a node differs, 2 means it could not play. A node marked unclear (a physics simulation, the real clock) is not a fault.
 
 ## When Godot printed a message
 
@@ -89,14 +89,14 @@ A message that follows an earlier one says so: fix the first. Text it does not k
 "The player falls through the floor." "The button does nothing." There may be no error and no code. Do not guess from memory:
 
 1. Run `unslop scan`, and `unslop check` when the engine check is available. A symptom often has a finding behind it. For a speed problem, see `probe` in section 3.
-2. Read the note in `<skill folder>/references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` and `ui.md` (a key or button does nothing), `signals.md` (happens twice or never), `scene-lifecycle.md` (a frozen menu, a scene change that does nothing), `audio.md`, `animation.md`, `saving-files.md` (a save does not load back) and `export-platforms.md` (fine in the editor, broken when exported, or a build a store refused).
-3. Say what you found and which check found it. When the scan is clean and no note fits, say so and ask for the script that owns the node, or the console output. A clean scan does not show that the code is right.
+2. Read the note in `<skill folder>/references/domains/` for the symptom: `physics-movement.md` (falls through, floats, slides), `input.md` (a key does nothing), `ui.md` (a button does nothing), `signals.md` (happens twice, or a handler never fires), `scene-lifecycle.md` (a frozen menu, a node not found, state lost on reload), `gdscript-traps.md` (a name out of scope, a parse error), `audio.md`, `animation.md`, `graphics.md` (a jittery camera, a shader), `navigation.md` (a path that goes the wrong way), `tool-editor.md` (an `@export` the inspector does not show), `saving-files.md` (a save that loads back empty) and `export-platforms.md` (fine in the editor, broken when exported, or a build a store refused).
+3. Say what you found and which check found it. When the scan is clean and no note fits, say so and ask for the script that owns the node, or the console output: a clean scan does not show the code is right.
 
 ## 4. Review what a scanner cannot see
 
 The scan does not read C#, nodes the game makes while it runs, or names built in strings. When the code does those things, say that a clean scan covers less.
 
-Read `<skill folder>/references/review-checklist.md` and apply it to the code the AI wrote or changed, not to the rest. If the code is about physics, input, UI, saving, navigation or another area, read the matching note in `<skill folder>/references/domains/`. Check `<skill folder>/references/false-positives.md` before you flag anything. It lists correct code that looks wrong. What you find this way is judgment: keep it advisory unless it is clearly a bug.
+Read `<skill folder>/references/review-checklist.md` and apply it to the code the AI wrote or changed, not the rest, plus the matching note in `<skill folder>/references/domains/`. Check `<skill folder>/references/false-positives.md` before you flag anything: it lists correct code that looks wrong. What you find this way is judgment, so keep it advisory unless it is clearly a bug.
 
 ## 5. Fix
 
@@ -109,7 +109,7 @@ Fixes come in three tiers:
 
 - auto: mechanical and behavior-preserving, like `KinematicBody2D` to `CharacterBody2D`. `unslop fix --backup` applies these.
 - review: they change behavior (delta, `set_deferred`, signal connections). Make each one yourself, one finding at a time, with a one-line reason. Or run `unslop fix --tier review` when the user asked for that.
-- manual: no patch, because the change is structural or ambiguous. Propose it and apply nothing until the user agrees. One exception is a missing input action (R002): add it under `[input]` in `project.godot` when the user named the key or it is plain (jump on Space), and say which key in the report. When the key is a guess, ask. `<skill folder>/references/domains/input.md` has the lines.
+- manual: no patch, because the change is structural or ambiguous. Propose it and apply nothing until the user agrees. One exception is a missing input action (R002): add it under `[input]` in `project.godot` when the user named the key or it is plain (jump on Space), and name the key in the report. When it is a guess, ask. `<skill folder>/references/domains/input.md` has the lines.
 
 `fix` refuses to write when git has uncommitted changes, or the folder is not in git, unless you give `--backup`: it copies the files first and prints the undo command. Never add `--allow-dirty`: it writes with no way back. It never touches `addons/`, `.godot/`, `*.import`, `*.uid` or `project.godot`, and neither should you, apart from that action. Make the smallest change and keep the user's style. If `fix` says it uncovered errors, fix those too.
 
@@ -132,7 +132,7 @@ Paste it as it is and add at most two sentences. It lists the fixes, then what n
 
 ## Set up and troubleshoot
 
-A message that starts with `unslop-godot:` comes from an agent hook. It lists problems the scan is sure about in the files you just edited. Fix them before you go on, and run `unslop explain <ID>` for the reason. Its line "Also open, not from this edit" is not yours: leave it unless the user asks.
+A message starting with `unslop-godot:` comes from an agent hook: problems the scan is sure about in the files you just edited. Fix them before you go on, and run `unslop explain <ID>` for the reason. Its "Also open, not from this edit" line is not yours: leave it unless asked.
 
 To make the hooks run on their own, the user runs `unslop init`. It sets up hooks for Claude Code and Cursor, a Cursor rule and, for Codex, a block in `AGENTS.md`. `--mcp` adds the MCP server. `--copy` puts the skill inside the project.
 
