@@ -6,6 +6,8 @@ This file was committed before any helper ran and before any routing message was
 
 Written on 2026-12-02, the date of the commit that holds it. Nothing has run yet. The scale table below is the only measurement in this file: it was taken on the projects as they are committed, with no helper involved. Both evals have run since: [the bake-off](../docs/evals/bakeoff-2026-12-02.md) and [the routing eval](../docs/evals/routing-2026-12-02.md) report the results, and everything that changed after the first results is listed at the bottom.
 
+**The store-review bake-off (section below) has not run.** Its task, its scale and its protocol are committed; the four runs have not started. The first attempt on 2026-12-08 could not start a helper: `100x helper run --model muse-wonder-1.0 --context 300k --option reasoning_effort=max` returns `Excessive Slow Pool Usage We have detected that you are using the slow pool excessively.` after about 2 seconds, on every model this account can start outside MAX mode, and every Claude model on this account is a MAX-mode variant that `100x helper run` refuses to start. `tools/bakeoff.mjs stage` works; the runs it stages are in `/tmp/store-bakeoff` and were not sent. Nothing was scored, so nothing here was written after a result. When the pool allows it, the runs happen as written below and the counts go in a new results file.
+
 ## Two questions
 
 1. **Bake-off.** Does a helper that has the skill leave fewer mistakes in a broken Godot project than the same helper without it?

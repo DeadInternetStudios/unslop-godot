@@ -521,3 +521,29 @@ The fix is one line of prose. It now names 13 notes with a short example of each
 - **The labels are one person's judgement.** A different reader would put some prompts elsewhere, especially the ones that are two symptoms at once (`h2-030` is a frozen `RigidBody2D` and a sprite that never falls). The count of "0 missing" is robust — all 13 notes exist and are named — but the exact assignment of prompts is not.
 - **Naming a note is not the same as the note being right.** This measures whether the reader is sent somewhere that has the cause, not whether the prose there explains it well.
 - **It does not test whether a model follows the list.** The routing eval measures which skill a model picks; this one measures whether the skill's own index points at the right page. A model can still ignore it.
+
+## 12. Does a helper told "this is going to Steam" fix what a review would send back?
+
+Not answered. The task exists and is committed: [`evals/tasks/harbour`](../evals/tasks/harbour) is `examples/store-review` with the answer key removed — 10 defects, 8 controls, 1 engine error, because the mistakes a build review sends back are mostly not parse errors. The protocol, the arms and the scale are in [`evals/PROTOCOL.md`](../evals/PROTOCOL.md) and were committed as `86a61f1` before anything ran:
+
+```
+node tools/bakeoff.mjs baseline --tasks harbour
+node tools/bakeoff.mjs stage <dir> --tasks harbour --seed 7
+```
+
+| Task | Arm | Clean | E | P | D | C | S |
+|---|---|---|---|---|---|---|---|
+| `harbour` | as given | no | 1 | - | 10 of 10 | 0 of 8 | 3 |
+| `harbour` | reference | yes | 0 | - | 0 of 10 | 0 of 8 | 0 |
+
+The four runs did not start. On 2026-12-08 `100x helper run` could not start a helper on this machine: every model the account can start outside MAX mode returns `Excessive Slow Pool Usage` in about two seconds, and every Claude model is a MAX-mode variant that the runner refuses. That is an account limit, not a fault in the task, and it is recorded rather than papered over with a number.
+
+### What this shows
+
+- Nothing about helpers. The task is a real broken project with the ten mistakes in it and eight controls that must survive, so it is ready to score, and the protocol is committed ahead of the result.
+
+### What this does not show
+
+- Anything at all about whether the skill helps a person ship a build. The claim this was meant to test — that a helper with the skill closes the store-review defects — is untested.
+- Whether the ten defects are the hard part of the job. Three of them are single flags in `export_presets.cfg`, and a person who knows to look would close them without any tool.
+
