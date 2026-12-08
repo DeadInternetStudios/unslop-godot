@@ -394,3 +394,31 @@ all       174     70     56     56     56     56
 - It does not prove a moved finding is a correct finding, only that it is version-dependent. What each one says is checked in `tests/fixtures/rules/`, rule by rule.
 - The corpus is not a sample of shipped games. It is the official demos, which are kept up to date with `master`, so the `4.0` column is a corpus written for a newer engine read by an older one and gets worse the further back it goes. That is the intended shape of the mistake, not a scoring run.
 - `--godot` accepts a version the facts know. A project set to a version between releases snaps to the nearest release, and the tool does not warn about that.
+
+## 8. The engine and the scan, side by side
+
+The engine and the static scan answer different questions, and the demo is a project that runs both ways: 16 scripts, 21 scenes, real assets, a working Godot 4.2.2 binary. `tools/engine-coverage.mjs` loads a copy of it and joins the two reports.
+
+```
+node tools/engine-coverage.mjs examples/slop-arena --assets
+```
+
+| stage | scan errors | engine messages | explained by the scan | only the engine saw | only the scan saw |
+|---|---|---|---|---|---|
+| as shipped | 37 | 15 | 15 | 0 | 28 |
+| after `fix --tier review` | 13 | 8 | 8 | 0 | 8 |
+| after the 14 manual edits | 0 | 0 | — | 0 | 0 |
+
+The join is one file and one line. `check` already tags an engine message with the rule that explains it (`[F002: the scan reports it too]`), and `engineSilent` in `skills/unslop-godot/scripts/lib/engine/check.mjs` is the other direction: a scan error on a file the engine loaded and said nothing about.
+
+### What this shows
+
+- **Every engine message is one the scan already names.** All 15 load errors are tagged with a rule, so the engine adds no finding of its own on this project. That is the demo's design, not a general result.
+- **The scan reaches what loading cannot.** The 28 are the errors that only fail when the line runs: a member that does not exist on a typed object, a path that does not exist, an API this version does not have. A project can load clean and still break on the first frame.
+- **The counting follows the project, not the tool.** Every stage removes findings from both columns at once. When the manual edits are done, both are empty, which is the honest end state: a clean load and a clean read.
+
+### What this does not show
+
+- It is one project, written to contain these mistakes. A demo that plants a mistake knows where it is.
+- It measures errors, not warnings. The engine's warnings and the scan's warnings are not joined here.
+- The corpus cannot be measured this way. `tools/scan-corpus.mjs` reads 363 demo and real projects, but they were fetched as scripts and scenes, without art or fonts, so the engine prints one missing-asset message per file and drowns the code. With `--assets` off, `engine-coverage.mjs` sets those aside and says how many; on the corpus that filter leaves almost nothing, which is why the demo is the measurement and the corpus is not.
