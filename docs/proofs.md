@@ -303,3 +303,74 @@ Of the 74 checks in the guide, 34 need the build, 1 needs the Steamworks back en
 - The sorting is mine, and a different reader could call some of the 34 build checks "store page" instead. A section marked `process` may still hold a build problem the rules could see.
 - It counts checks the guide lists, not the ones a reviewer applies. A reviewer who knows the engine finds more.
 - It says nothing about whether a covered check is covered well. `X012` has a blind spot: one script handling the close request silences it for the whole project. That limit is written in the rule's own detail text and in `README.md` under "What it cannot do".
+
+## 7. The same projects, scanned as a different Godot version
+
+A rule that talks about versions has to move when the version does. `tools/version-drift.mjs` scans the same folder once per version and counts findings per rule, so a rule that ignores the version shows the same number in every column and one that honours it does not.
+
+```
+node tools/version-drift.mjs ~/.cache/unslop-godot/corpus/demos-master --godot 4.0,4.2,4.3,4.4,4.6,4.7
+```
+
+The official demos on `master`, read six times each:
+
+```
+rule      4.0    4.2    4.3    4.4    4.6    4.7
+A001       44     44     13     13     13     13
+A002       28     22      ·      ·      ·      ·
+D003        2      2      2      2      2      2
+D004        2      2      2      2      2      2
+I001        2      2      2      2      2      2
+K001        1      1      1      1      1      1
+R003        3      3      3      3      3      3
+R005        3      3      3      3      3      3
+S003        9      9      9      9      9      9
+T001        4      4      4      3      3      ·
+V010      244    189    116     89     51      ·
+V012        2      3     17     18     18     35
+V013        4      4      4      2      2      2
+V020       95     16     16      ·      ·      ·
+all       443    304    192    147    109     72
+
+140 projects, 14 rules fired, 7 of them moved between 4.0 and 4.7.
+```
+
+The same on the `4.3` branch, which is where a project that has not moved yet lives:
+
+```
+rule      4.0    4.2    4.3    4.4    4.6    4.7
+A001        7      6      4      4      4      4
+A002        4      ·      ·      ·      ·      ·
+D003        2      2      2      2      2      2
+D004        2      2      2      2      2      2
+F001        2      2      2      2      2      2
+I001        1      1      1      1      1      1
+K001        1      1      1      1      1      1
+R003        3      3      3      3      3      3
+R005        3      3      3      3      3      3
+S003        8      8      8      8      8      8
+T027        2      2      2      2      2      2
+V003        1      1      1      1      1      1
+V008        7      7      7      7      7      7
+V010       59     26      ·      ·      ·      ·
+V012        1      2     16     16     16     16
+V013        4      4      4      4      4      4
+V020       67      ·      ·      ·      ·      ·
+all       174     70     56     56     56     56
+
+115 projects, 17 rules fired, 5 of them moved between 4.0 and 4.7.
+```
+
+### What this shows
+
+- The version-sensitive rules move, and in the direction the code says they should. `V020` (syntax newer than the project's Godot) is 95 at 4.0 and none at 4.3, because the demos use `@export`-era syntax that 4.0 parses as an error. `V010` (API newer than the project) falls from 244 to none across the range as the version catches up with the calls. `V012` (deprecated) climbs from 2 to 35 as more of the API acquires a replacement.
+- The rules that have nothing to do with a version do not move at all: `D003`, `D004`, `I001`, `K001`, `R003`, `R005`, `S003` are identical in all six columns. That is the control: if a scanner version moved one of these, it would be reading something it should not.
+- `V013` at 4.3 and 4.4 loses two findings, and both are right, not a bug. `Node3D.get_global_transform_interpolated` was a real Godot 3.6 method that Godot 4 removed and then brought back in 4.4. Read as 4.3 it is old code; read as 4.4 it is not.
+- A project scanned as 4.7 finds nothing in the physics interpolation demo, because every API that demo uses existed by then. The same demo read as 4.0 finds nine: four calls to `physics_interpolation` members and a `reset_physics_interpolation` that did not exist yet. Reading it as the version it was written for is not pedantic, it is the difference between nine errors and none.
+- The count of rules that move is small: 7 of 14 on `master`, 5 of 17 on the `4.3` branch. Most rules are about the shape of the code, not the version, which is why a scan without a version is still worth running.
+
+### What this does not show
+
+- It does not prove a moved finding is a correct finding, only that it is version-dependent. What each one says is checked in `tests/fixtures/rules/`, rule by rule.
+- The corpus is not a sample of shipped games. It is the official demos, which are kept up to date with `master`, so the `4.0` column is a corpus written for a newer engine read by an older one and gets worse the further back it goes. That is the intended shape of the mistake, not a scoring run.
+- `--godot` accepts a version the facts know. A project set to a version between releases snaps to the nearest release, and the tool does not warn about that.
