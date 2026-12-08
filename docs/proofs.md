@@ -422,3 +422,31 @@ The join is one file and one line. `check` already tags an engine message with t
 - It is one project, written to contain these mistakes. A demo that plants a mistake knows where it is.
 - It measures errors, not warnings. The engine's warnings and the scan's warnings are not joined here.
 - The corpus cannot be measured this way. `tools/scan-corpus.mjs` reads 363 demo and real projects, but they were fetched as scripts and scenes, without art or fonts, so the engine prints one missing-asset message per file and drowns the code. With `--assets` off, `engine-coverage.mjs` sets those aside and says how many; on the corpus that filter leaves almost nothing, which is why the demo is the measurement and the corpus is not.
+
+## 9. Does the fixer keep its promises on code nobody wrote for it?
+
+Section 5 checks the fixer against 23 properties on a model of a project. This checks the four promises that can be seen from outside, on every fixture and on the whole corpus: it writes only source files, a second run changes nothing, nothing is put back when nothing failed, and no fix leaves a new error behind.
+
+```
+node tools/fixer-sweep.mjs tests/fixtures/rules ~/.cache/unslop-godot/corpus/demos-4.2 \
+  ~/.cache/unslop-godot/corpus/demos-4.3 ~/.cache/unslop-godot/corpus/demos-master
+```
+
+| where | projects | fixes applied | files rewritten | wrote a file it must not | second run changed something | left a file behind | left a new error |
+|---|---|---|---|---|---|---|---|
+| every fixture (472 folders) | 472 | 375 | 97 | 0 | 0 | 0 | 0 |
+| the corpus (363 projects) | 363 | 23 | 16 | 0 | 0 | 0 | 0 |
+
+Both runs copy each project to a temporary folder, run `fix --tier review --backup` through the tool's own `applyFixes`, and compare every file by hash before and after. "A file it must not" is anything outside `.gd`, `.tscn`, `.tres` and `.gdshader`, plus anything under `addons/`, `.godot/`, or named `project.godot`, `*.import` or `*.uid`.
+
+### What this shows
+
+- **The rail holds on code the fixer was not written against.** The fixtures are the cases I planted; the corpus is 363 projects written by other people, and the fixer touched 16 files across them without crossing a single line of the rail.
+- **The second run is a no-op everywhere**, on 375 real fixture fixes and 23 corpus fixes. A fix that is not idempotent shows up as a file that differs between two runs of the same command.
+- **No fix leaves a new error.** The tool's own `uncovered` count — findings that were not there before the fix — is zero at error level in both sweeps. Warnings and advisories are not counted here; a fix is allowed to make a judgment finding visible.
+
+### What this does not show
+
+- It says nothing about whether a fix is *right*, only that it stays inside the rail. Whether the new line compiles, and whether it is still the code the person meant, is the fixture markers' job in `tests/rules.test.mjs` and the engine's job in `tests/engine-safety.test.mjs`.
+- The corpus is the official demos. They are correct code that happens to trip 72 findings, so 23 fixes is a small sample: the fixer's interesting cases are the ones in the fixtures.
+- It does not run on Windows, and it does not test a fix interrupted by a signal. Those are rows in the ledger of section 5, checked with stand-ins rather than by this sweep.
