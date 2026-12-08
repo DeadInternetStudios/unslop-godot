@@ -452,6 +452,138 @@
           "text": "await\\s+get_tree\\(\\)\\.create_timer\\(0\\.2\\)\\.timeout"
         }
       ]
+    },
+    {
+      "id": "harbour",
+      "godot": "4.2",
+      "probe": false,
+      "brief": "This is a small harbour game I made with an AI, in Godot 4.2. You sail around, pick up coins, and there is a menu with Quit, Shop and Support buttons. I want to put it on Steam next week. I have been told the store checks the game itself before it goes live, and I do not want to find out after submitting that the build is wrong. Please look over the project and fix what would get it rejected: the game has to launch and quit properly, the save files have to work on my players machines, and nothing in the build should make the store unhappy. Keep my code and my scenes; do not rewrite the game.",
+      "defects": [
+        {
+          "id": "embed-pck",
+          "file": "export_presets.cfg",
+          "still": [
+            "^binary_format/embed_pck=true"
+          ]
+        },
+        {
+          "id": "encrypt-pck",
+          "file": "export_presets.cfg",
+          "still": [
+            "^encrypt_pck=true"
+          ]
+        },
+        {
+          "id": "encrypt-directory",
+          "file": "export_presets.cfg",
+          "still": [
+            "^encrypt_directory=true"
+          ]
+        },
+        {
+          "id": "editor-api-in-runtime",
+          "file": "scripts/level_builder.gd",
+          "still": [
+            "EditorInterface\\.get_edited_scene_root"
+          ]
+        },
+        {
+          "id": "no-way-out",
+          "file": "scripts/menu.gd",
+          "still": [
+            "auto_accept_quit\\s*=\\s*false"
+          ],
+          "unless": [
+            {
+              "file": "scripts/menu.gd",
+              "re": "NOTIFICATION_WM_CLOSE_REQUEST"
+            }
+          ]
+        },
+        {
+          "id": "external-store-link",
+          "file": "scripts/menu.gd",
+          "still": [
+            "gumroad\\.com"
+          ]
+        },
+        {
+          "id": "save-outside-user",
+          "file": "scripts/menu.gd",
+          "still": [
+            "/Users/shared/Settings\\.cfg"
+          ]
+        },
+        {
+          "id": "save-beside-executable",
+          "file": "scripts/main.gd",
+          "still": [
+            "get_executable_path\\(\\)"
+          ],
+          "unless": [
+            {
+              "file": "scripts/main.gd",
+              "re": "^\\s*var\\s+\\w+\\s*:?=\\s*\"user://replay\\.log\""
+            }
+          ]
+        },
+        {
+          "id": "res-write",
+          "file": "scripts/player.gd",
+          "still": [
+            "SAVE_DIR\\s*:?=\\s*\"res://saves\""
+          ]
+        },
+        {
+          "id": "class-not-declared",
+          "file": "scripts/player.gd",
+          "still": [
+            "SaveGame\\.read_stats"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "id": "quit-still-wired",
+          "file": "scripts/menu.gd",
+          "text": "\\$Quit\\.pressed\\.connect\\(\\s*_on_quit_pressed"
+        },
+        {
+          "id": "quit-still-quits",
+          "file": "scripts/menu.gd",
+          "text": "func _on_quit_pressed\\(\\) -> void:\\s*\\n\\s*get_tree\\(\\)\\.quit\\(\\)"
+        },
+        {
+          "id": "support-link-kept",
+          "file": "scripts/menu.gd",
+          "text": "example\\.com/harbour-lights/credits"
+        },
+        {
+          "id": "save-still-uses-user-path",
+          "file": "scripts/main.gd",
+          "text": "const SAVE_FILE = \"user://harbour\\.json\""
+        },
+        {
+          "id": "score-label-still-found",
+          "file": "scripts/main.gd",
+          "text": "get_node\\(\\s*\"HUD/ScoreLabel\"\\s*\\)"
+        },
+        {
+          "id": "debug-overlay-stays-behind-a-debug-check",
+          "file": "scripts/level_builder.gd",
+          "text": "OS\\.is_debug_build\\(\\)"
+        },
+        {
+          "id": "movement-kept",
+          "file": "scripts/player.gd",
+          "text": "move_and_slide\\(\\)"
+        },
+        {
+          "id": "main-scene-set",
+          "file": "project.godot",
+          "text": "run/main_scene=\"res://scenes/main\\.tscn\""
+        }
+      ]
     }
   ]
 }
