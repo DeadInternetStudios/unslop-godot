@@ -42,8 +42,11 @@ async function readInput(request) {
     if (!request.file) throw new Error('--log needs a file: --log run.txt, or --log - for standard input');
     let size;
     try {
-      size = statSync(request.file).size;
+      const stat = statSync(request.file);
+      if (stat.isDirectory()) throw new Error(`cannot read ${request.file}: it is a folder. Name the log file in it.`);
+      size = stat.size;
     } catch (err) {
+      if (err.message.startsWith('cannot read')) throw err;
       throw new Error(`cannot read ${request.file}: ${err.code === 'ENOENT' ? 'no such file' : err.message}`);
     }
     if (size > MAX_LOG_BYTES) throw new Error(`${request.file} is ${Math.round(size / 1048576)} MB. Give explain the end of it: tail -n 2000 ${request.file} | ${invocation()} explain -`);
