@@ -486,8 +486,8 @@ test('the pull request text reads the real manifest', () => {
   const manifest = JSON.parse(readFileSync(join(FACTS, 'manifest.json'), 'utf8'));
   const list = readStableTags();
   const body = prBody({ fresh: ['4.7.2-stable'], knownBefore: list.filter((t) => t !== '4.7.2-stable'), manifest });
-  const c = manifest.counts.at(-1);
-  const p = manifest.counts.at(-2);
+  const c = manifest.counts.at(-2);
+  const p = manifest.counts.at(-3);
   assert.equal(c.version, '4.7.2');
   const sign = (n) => (n >= 0 ? '+' : '−');
   assert.ok(body.includes(`| 4.7.2 | ${c.classes.toLocaleString('en-US')} (${sign(c.classes - p.classes)}${Math.abs(c.classes - p.classes)}) |`), body);

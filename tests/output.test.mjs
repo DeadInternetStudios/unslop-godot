@@ -108,13 +108,13 @@ test('every command it writes parses under the options of that command, quotes a
 });
 
 test('the closing sentences point at a fix line only for the findings that have one: an advisory is one line without it', async () => {
-  const advice = 'extends Node\n\nfunc _ready():\n\tprint(Input.get_joy_num_touchpads(0))\n\tprint(Input.get_joy_num_touchpads(1))\n';
-  const only = await runCli(['scan', make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice }), '--no-color']);
+  const advice = 'extends Node\n\nfunc _ready():\n\tprint(Input.query_touchpad_calibration(0))\n\tprint(Input.query_touchpad_calibration(1))\n';
+  const only = await runCli(['scan', make({ 'project.godot': projectGodot('4.9'), 'a.gd': advice }), '--no-color']);
   assert.match(only.out, /^Advisories \(2\)$/m, 'one name for them: the heading, the count and the legend all say advisories');
   assert.match(only.out, /\(2 advisories\)/);
   assert.doesNotMatch(only.out, /need a look first|needs a look first|need you to decide|fix line/, `nothing on screen has a fix line to point at:\n${only.out}`);
 
-  const mixed = make({ 'project.godot': projectGodot('4.8'), 'a.gd': advice, 'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
+  const mixed = make({ 'project.godot': projectGodot('4.9'), 'a.gd': advice, 'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n' });
   const both = await runCli(['scan', mixed, '--no-color']);
   assert.match(both.out, /\(1 warning, 2 advisories\)/);
   assert.match(both.out.trimEnd().split('\n').at(-1), /^1 \[review\] is made by fix --tier review, and changes what the code does\. .* fix --dry-run --tier review .* shows it first\.$/, `the advisories are not counted:\n${both.out}`);
@@ -153,8 +153,8 @@ test('a long sheet opens with the totals, a line for each kind of fix and the ne
 
 test('the head names every kind of fix that the sheet has, with the words the sheet uses', async () => {
   const mixed = make({
-    'project.godot': projectGodot('4.8'),
-    'a.gd': 'extends Node\n\nfunc _ready():\n\tprint(Input.get_joy_num_touchpads(0))\n',
+    'project.godot': projectGodot('4.9'),
+    'a.gd': 'extends Node\n\nfunc _ready():\n\tprint(Input.query_touchpad_calibration(0))\n',
     'b.gd': 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 5\n',
     'c.gd': 'extends KinematicBody2D\n\nfunc _ready():\n\treturn Input.is_action_pressed("fire")\n',
     ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`s${i}.gd`, SLOP])),

@@ -1,5 +1,5 @@
 // A project can say it runs a Godot that is newer than the newest class reference in the facts
-// (project.godot says 4.8 and the facts end at 4.7.2). A name that is not in the facts may be
+// (project.godot says 4.9 and the facts end at 4.8). A name that is not in the facts may be
 // something that version added, so "this does not exist" is not a claim the tool can make.
 // Such a finding stays, as advice that says what is missing from the facts and how to settle it.
 

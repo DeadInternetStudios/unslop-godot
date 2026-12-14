@@ -1,6 +1,6 @@
 // What Godot's messages mean: the catalog, held to what five engines print.
 //
-// The record (tests/fixtures/runtime-said.json) is what Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1
+// The record (tests/fixtures/runtime-said.json) is what Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8
 // said to the cases of tests/fixtures/runtime-messages.mjs. Without an engine these tests decode that
 // record and hold the kinds to what the fixture expects. docs/runtime-messages.md is the record as
 // tables. tests/runtime-messages.test.mjs runs the cases again on an engine you name.

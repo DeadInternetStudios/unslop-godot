@@ -20,7 +20,7 @@ node tools/runtime-messages.mjs --godot 4.7     # one engine
 node tools/runtime-messages.mjs --table         # the tables below, made from the record
 ```
 
-The record is `tests/fixtures/runtime-said.json`: the lines each engine printed for each case, with the engine's object numbers and the case's file name replaced (`@X@N`, `#N`, `case.gd`). It holds 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. A second run of all five printed the same lines.
+The record is `tests/fixtures/runtime-said.json`: the lines each engine printed for each case, with the engine's object numbers and the case's file name replaced (`@X@N`, `#N`, `case.gd`). It holds 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8. A second run of all five printed the same lines.
 
 `tests/decode.test.mjs` decodes the record without an engine. The decoder explains every line, and each case decodes to the kinds the fixture expects, on each engine. `tests/runtime-messages.test.mjs` runs the cases again on a binary you name:
 
@@ -39,71 +39,71 @@ UNSLOP_ENGINE_TESTS=/path/to/Godot node --test tests/runtime-messages.test.mjs
 
 ## The kinds, and one message of each
 
-One row for each kind the decoder knows. A row shows a case and the message of the newest stable engine that prints one (4.8-rc1 only when no other does). The second table shows where the wording moves.
+One row for each kind the decoder knows. A row shows a case and the message of the newest stable engine that prints one (4.8 only when no other does). The second table shows where the wording moves.
 
 | Kind | Case | Engine | The message |
 | --- | --- | --- | --- |
-| `leaked-at-exit` | `exit` | 4.7.2 | `9 RIDs of type "CanvasItem" were leaked.` |
-| `script-load-failed` | `godot3-static` | 4.7.2 | `Failed to load script "res://case.gd" with error "Parse error".` |
-| `node-missing` | `null-onready` | 4.7.2 | `Node not found: "Label" (relative to "/root/Main").` |
-| `resource-not-imported` | `load-not-imported` | 4.7.2 | `No loader found for resource: res://pic.png (expected type: unknown)` |
-| `resource-missing` | `instantiate-null` | 4.7.2 | `Cannot open file 'res://nope.tscn'.` |
-| `blocked-during-physics` | `flush-monitoring` | 4.7.2 | `Function blocked during in/out signal. Use set_deferred("monitoring", true/false).` |
-| `input-action-missing` | `input-action-missing` | 4.7.2 | `The InputMap action "nope" doesn't exist.` |
-| `signal-arity` | `signal-arity-fewer` | 4.7.2 | `Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1.` |
-| `signal-missing` | `connect-missing-signal` | 4.7.2 | `In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'.` |
-| `signal-twice` | `connect-twice` | 4.7.2 | `Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object.` |
-| `add-child-conflict` | `add-child-twice` | 4.7.2 | `Can't add child '@X@N' to '', already has a parent ''.` |
-| `remove-child-stranger` | `remove-child-stranger` | 4.7.2 | `Condition "p_child->data.parent != this" is true.` |
-| `not-in-tree` | `get-tree-null` | 4.7.2 | `Parameter "data.tree" is null.` |
-| `wrong-script-base` | `set-script-wrong-base` | 4.7.2 | `Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'.` |
-| `animation-missing` | `animation-missing` | 4.7.2 | `Animation not found: "nope".` |
-| `tween-property-missing` | `tween-bad-property` | 4.7.2 | `The tweened property "nope" does not exist in object "@X@N:<Node2D#N>".` |
-| `tween-empty` | `tween-bad-property` | 4.7.2 | `Tween (bound to /root/Main): started with no Tweeners.` |
-| `change-scene-null` | `change-scene-null` | 4.7.2 | `Can't change to a null scene. Use unload_current_scene() if you wish to unload it.` |
-| `json-parse-failed` | `json-parse` | 4.7.2 | `Parse JSON failed. Error at line 0: Expected key` |
-| `empty-array` | `array-front-empty` | 4.7.2 | `Can't take value from empty array.` |
-| `string-format` | `format-count` | 4.7.2 | `String formatting error: not enough arguments for format string.` |
-| `divide-by-zero` | `divide-by-zero` | 4.7.2 | `Division by zero error in operator '/'.` |
-| `wrong-value-type` | `assign-type` | 4.7.2 | `Trying to assign value of type 'String' to a variable of type 'int'.` |
+| `leaked-at-exit` | `exit` | 4.8 | `9 RIDs of type "CanvasItem" were leaked.` |
+| `script-load-failed` | `godot3-static` | 4.8 | `Failed to load script "res://case.gd" with error "Parse error".` |
+| `node-missing` | `null-onready` | 4.8 | `Node not found: "Label" (relative to "/root/Main").` |
+| `resource-not-imported` | `load-not-imported` | 4.8 | `No loader found for resource: res://pic.png (expected type: unknown)` |
+| `resource-missing` | `instantiate-null` | 4.8 | `Cannot open file 'res://nope.tscn'.` |
+| `blocked-during-physics` | `flush-monitoring` | 4.8 | `Function blocked during in/out signal. Use set_deferred("monitoring", true/false).` |
+| `input-action-missing` | `input-action-missing` | 4.8 | `The InputMap action "nope" doesn't exist.` |
+| `signal-arity` | `signal-arity-fewer` | 4.8 | `Error calling from signal 'body_entered' to callable: 'Node(case.gd)::_h': Method expected 0 argument(s), but called with 1.` |
+| `signal-missing` | `connect-missing-signal` | 4.8 | `In Object of type 'Node': Attempt to connect nonexistent signal 'nope' to callable '<anonymous lambda>(lambda)'.` |
+| `signal-twice` | `connect-twice` | 4.8 | `Signal 'ready' is already connected to given callable 'Node(case.gd)::_h' in that object.` |
+| `add-child-conflict` | `add-child-twice` | 4.8 | `Can't add child '@X@N' to '', already has a parent ''.` |
+| `remove-child-stranger` | `remove-child-stranger` | 4.8 | `Condition "child->data.parent != this" is true.` |
+| `not-in-tree` | `get-tree-null` | 4.8 | `Parameter "data.tree" is null.` |
+| `wrong-script-base` | `set-script-wrong-base` | 4.8 | `Script inherits from native type 'Sprite2D', so it can't be assigned to an object of type 'Node2D'.` |
+| `animation-missing` | `animation-missing` | 4.8 | `Animation not found: "nope".` |
+| `tween-property-missing` | `tween-bad-property` | 4.8 | `The tweened property "nope" does not exist in object "@X@N:<Node2D#N>".` |
+| `tween-empty` | `tween-bad-property` | 4.8 | `Tween (bound to /root/Main): started with no Tweeners.` |
+| `change-scene-null` | `change-scene-null` | 4.8 | `Can't change to a null scene. Use unload_current_scene() if you wish to unload it.` |
+| `json-parse-failed` | `json-parse` | 4.8 | `Parse JSON failed. Error at line 0: Expected key` |
+| `empty-array` | `array-front-empty` | 4.8 | `Can't take value from empty array.` |
+| `string-format` | `format-count` | 4.8 | `String formatting error: not enough arguments for format string.` |
+| `divide-by-zero` | `divide-by-zero` | 4.8 | `Division by zero error in operator '/'.` |
+| `wrong-value-type` | `assign-type` | 4.8 | `Trying to assign value of type 'String' to a variable of type 'int'.` |
 | `typed-array-check` | `typed-array` | 4.7.2 | `Condition "!_p->typed.validate(value, "push_back")" is true.` |
-| `wrong-argument-count` | `argument-count-dynamic` | 4.7.2 | `Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 argument(s).` |
+| `wrong-argument-count` | `argument-count-dynamic` | 4.8 | `Invalid call to function 'g (via call)' in base 'Node (case.gd)'. Expected 1 argument(s).` |
 | `freed-object` | none (source) | source | `Cannot call method 'queue_free' on a previously freed instance.` |
-| `null-value` | `null-call-untyped` | 4.7.2 | `Invalid call. Nonexistent function 'foo' in base 'Nil'.` |
-| `missing-dictionary-key` | `dictionary-key` | 4.7.2 | `Invalid access to property or key 'nope' on a base object of type 'Dictionary'.` |
-| `index-out-of-range` | `array-index` | 4.7.2 | `Invalid access of index '5' on a base object of type: 'Array'.` |
-| `operand-types` | `operands-string-int` | 4.7.2 | `Invalid operands 'String' and 'int' in operator '+'.` |
-| `no-such-method` | `no-method` | 4.7.2 | `Invalid call. Nonexistent function 'nope' in base 'Node2D'.` |
-| `no-such-property` | `no-property` | 4.7.2 | `Invalid access to property or key 'nope' on a base object of type 'Node2D'.` |
-| `engine-null-parameter` | `typed-array` | 4.8-rc1 | `Parameter "value" is null.` |
-| `identifier-not-declared` | `parse-undeclared` | 4.7.2 | `Parse Error: Identifier "nope" not declared in the current scope.` |
-| `function-not-found` | `godot3-static` | 4.7.2 | `Parse Error: Static function "get_ticks_msec()" not found in base "GDScriptNativeClass".` |
-| `member-not-found` | `parse-function-builtin` | 4.7.2 | `Parse Error: Cannot find member "nope_static" in base "Vector2".` |
-| `type-not-found` | `parse-unknown-type` | 4.7.2 | `Parse Error: Could not find type "Nope" in the current scope.` |
-| `infer-type-failed` | `parse-infer` | 4.7.2 | `Parse Error: Cannot infer the type of "x" variable because the value doesn't have a set type.` |
-| `callback-signature` | `parse-signature` | 4.7.2 | `Parse Error: The function signature doesn't match the parent. Parent signature is "_ready() -> void".` |
-| `node-in-default` | `parse-node-default` | 4.7.2 | `Parse Error: The default value uses "$" which won't return nodes in the scene tree before "_ready()" is called. Use the "@onready" annotation to solve this. (Warning treated as error.)` |
-| `onready-with-export` | `parse-onready-export` | 4.7.2 | `Parse Error: "@onready" will set the default value after "@export" takes effect and will override it. (Warning treated as error.)` |
-| `member-already-exists` | `parse-member-redefined` | 4.7.2 | `Parse Error: Member "position" redefined (original in native class 'Node2D')` |
-| `engine-method-override` | `parse-native-override` | 4.7.2 | `Parse Error: The method "get_name()" overrides a method from native class "Node". This won't be called by the engine and may not work as expected. (Warning treated as error.)` |
-| `preload-missing` | `preload-missing` | 4.7.2 | `Parse Error: Preload file "res://nope.png" does not exist.` |
-| `scene-parent-missing` | `scene-parent-missing` | 4.7.2 | `Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'.` |
-| `scene-class-missing` | `scene-class-missing` | 4.7.2 | `Cannot get class 'NoSuchClass'.` |
-| `godot3-keyword` | `parse-export-old` | 4.7.2 | `Parse Error: The "export" keyword was removed in Godot 4. Use an export annotation ("@export", "@export_range", etc.) instead.` |
-| `godot3-connect` | `parse-connect-old` | 4.7.2 | `Parse Error: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "res://case.gd".` |
-| `static-argument-count` | `argument-count-static` | 4.7.2 | `Parse Error: Too few arguments for "g()" call. Expected at least 1 but received 0.` |
-| `unexpected-in-class-body` | `parse-no-colon` | 4.7.2 | `Parse Error: Unexpected "Indent" in class body.` |
-| `mixed-indentation` | `parse-indent-mixed` | 4.7.2 | `Parse Error: Used space character for indentation instead of tab as used before in the file.` |
-| `bad-indentation` | `parse-unindent` | 4.7.2 | `Parse Error: Unindent doesn't match the previous indentation level.` |
-| `missing-colon` | `parse-if-no-colon` | 4.7.2 | `Parse Error: Expected ":" after "if" condition.` |
-| `unexpected-after-statement` | `parse-setget-old` | 4.7.2 | `Parse Error: Expected end of statement after variable declaration, found "Identifier" instead.` |
-| `unclosed-bracket` | `parse-unclosed` | 4.7.2 | `Parse Error: Expected closing ")" after call arguments.` |
-| `ternary-without-else` | `parse-ternary-old` | 4.7.2 | `Parse Error: Expected "else" after ternary operator condition.` |
-| `constant-assigned` | `parse-const-assign` | 4.7.2 | `Parse Error: Cannot assign a new value to a constant.` |
-| `typed-value-mismatch` | `convert-argument` | 4.7.2 | `Parse Error: Cannot pass a value of type "String" as "Vector2".` |
-| `void-or-missing-return` | `parse-return-void` | 4.7.2 | `Parse Error: A void function cannot return a value.` |
-| `duplicate-name` | `parse-duplicate-var` | 4.7.2 | `Parse Error: There is already a variable named "a" declared in this scope.` |
-| `non-static-call` | `parse-non-static` | 4.7.2 | `Parse Error: Cannot call non-static function "g()" from the static function "f()".` |
+| `null-value` | `null-call-untyped` | 4.8 | `Invalid call. Nonexistent function 'foo' in base 'Nil'.` |
+| `missing-dictionary-key` | `dictionary-key` | 4.8 | `Invalid access to property or key 'nope' on a base object of type 'Dictionary'.` |
+| `index-out-of-range` | `array-index` | 4.8 | `Invalid access of index '5' on a base object of type: 'Array'.` |
+| `operand-types` | `operands-string-int` | 4.8 | `Invalid operands 'String' and 'int' in operator '+'.` |
+| `no-such-method` | `no-method` | 4.8 | `Invalid call. Nonexistent function 'nope' in base 'Node2D'.` |
+| `no-such-property` | `no-property` | 4.8 | `Invalid access to property or key 'nope' on a base object of type 'Node2D'.` |
+| `engine-null-parameter` | `typed-array` | 4.8 | `Parameter "value" is null.` |
+| `identifier-not-declared` | `parse-undeclared` | 4.8 | `Parse Error: Identifier "nope" not declared in the current scope.` |
+| `function-not-found` | `godot3-static` | 4.8 | `Parse Error: Static function "get_ticks_msec()" not found in base "GDScriptNativeClass".` |
+| `member-not-found` | `parse-function-builtin` | 4.8 | `Parse Error: Cannot find member "nope_static" in base "Vector2".` |
+| `type-not-found` | `parse-unknown-type` | 4.8 | `Parse Error: Could not find type "Nope" in the current scope.` |
+| `infer-type-failed` | `parse-infer` | 4.8 | `Parse Error: Cannot infer the type of "x" variable because the value doesn't have a set type.` |
+| `callback-signature` | `parse-signature` | 4.8 | `Parse Error: The function signature doesn't match the parent. Parent signature is "_ready() -> void".` |
+| `node-in-default` | `parse-node-default` | 4.8 | `Parse Error: The default value uses "$" which won't return nodes in the scene tree before "_ready()" is called. Use the "@onready" annotation to solve this. (Warning treated as error.)` |
+| `onready-with-export` | `parse-onready-export` | 4.8 | `Parse Error: "@onready" will set the default value after "@export" takes effect and will override it. (Warning treated as error.)` |
+| `member-already-exists` | `parse-member-redefined` | 4.8 | `Parse Error: Member "position" redefined (original in native class 'Node2D')` |
+| `engine-method-override` | `parse-native-override` | 4.8 | `Parse Error: The method "get_name()" overrides a method from native class "Node". This won't be called by the engine and may not work as expected. (Warning treated as error.)` |
+| `preload-missing` | `preload-missing` | 4.8 | `Parse Error: Preload file "res://nope.png" does not exist.` |
+| `scene-parent-missing` | `scene-parent-missing` | 4.8 | `Parent path './Ghost' for node 'Child' has vanished when instantiating: 'res://case_scene_parent.tscn'.` |
+| `scene-class-missing` | `scene-class-missing` | 4.8 | `Cannot get class 'NoSuchClass'.` |
+| `godot3-keyword` | `parse-export-old` | 4.8 | `Parse Error: The "export" keyword was removed in Godot 4. Use an export annotation ("@export", "@export_range", etc.) instead.` |
+| `godot3-connect` | `parse-connect-old` | 4.8 | `Parse Error: Invalid argument for "connect()" function: argument 2 should be "Callable" but is "res://case.gd".` |
+| `static-argument-count` | `argument-count-static` | 4.8 | `Parse Error: Too few arguments for "g()" call. Expected at least 1 but received 0.` |
+| `unexpected-in-class-body` | `parse-no-colon` | 4.8 | `Parse Error: Unexpected "Indent" in class body.` |
+| `mixed-indentation` | `parse-indent-mixed` | 4.8 | `Parse Error: Used space character for indentation instead of tab as used before in the file.` |
+| `bad-indentation` | `parse-unindent` | 4.8 | `Parse Error: Unindent doesn't match the previous indentation level.` |
+| `missing-colon` | `parse-if-no-colon` | 4.8 | `Parse Error: Expected ":" after "if" condition, found "Newline" instead.` |
+| `unexpected-after-statement` | `parse-setget-old` | 4.8 | `Parse Error: Expected end of statement after variable declaration, found "Identifier" instead.` |
+| `unclosed-bracket` | `parse-unclosed` | 4.8 | `Parse Error: Expected closing ")" after call arguments.` |
+| `ternary-without-else` | `parse-ternary-old` | 4.8 | `Parse Error: Expected "else" after ternary operator condition.` |
+| `constant-assigned` | `parse-const-assign` | 4.8 | `Parse Error: Cannot assign a new value to a constant.` |
+| `typed-value-mismatch` | `convert-argument` | 4.8 | `Parse Error: Cannot pass a value of type "String" as "Vector2".` |
+| `void-or-missing-return` | `parse-return-void` | 4.8 | `Parse Error: A void function cannot return a value.` |
+| `duplicate-name` | `parse-duplicate-var` | 4.8 | `Parse Error: There is already a variable named "a" declared in this scope.` |
+| `non-static-call` | `parse-non-static` | 4.8 | `Parse Error: Cannot call non-static function "g()" from the static function "f()".` |
 
 A kind that the table lists does not need the exact wording. Every pattern in `skills/unslop-godot/scripts/lib/decode/catalog.mjs` matches anywhere in the message, so a prefix such as `SCRIPT ERROR: `, `Parse Error: ` or an editor's timestamp does not matter. The command prints a message that no kind matches as not recognised, with the line it came from.
 

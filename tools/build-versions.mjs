@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { Facts } from '../skills/unslop-godot/scripts/lib/facts.mjs';
 import { lookup } from '../skills/unslop-godot/scripts/lib/lookup.mjs';
 import { SYNTAX_SINCE } from '../skills/unslop-godot/scripts/lib/rules/v-syntax.mjs';
-import { ADDED, DEPRECATED, GONE, MOVED } from './data/version-seeds.mjs';
+import { ADDED, DEPRECATED, GONE, MIGRATION_48, MOVED } from './data/version-seeds.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SHEET_PATH = join(HERE, '..', 'skills', 'unslop-godot', 'references', 'version-cheatsheet.md');
@@ -111,6 +111,31 @@ export function buildSheet(facts = Facts.load()) {
     const owners = m.h.movedBetween;
     if (!owners || owners.length < 2) throw new Error(`${m.symbol} never moved`);
     lines.push(`- ${label(m)}: ${sentence(m.what)} Declared on ${owners.map(code).join(', then ')}.`);
+  }
+  lines.push('');
+
+  // Godot 4.8 migration notes: breaking and behaviour changes the class reference
+  // cannot express (a removed property that still resolves at runtime, a renamed
+  // argument, a changed base class, a default that flipped). Facts still gate what
+  // can be claimed: `verify` below checks every symbol and every backticked name in
+  // `use` exists in the current facts, except the handful of deliberately historical
+  // names (removed virtuals, the old argument name) which are listed in `historical`.
+  lines.push('## Upgrading to Godot 4.8', '');
+  lines.push('Breaking and behaviour changes from 4.7 to 4.8 that a name lookup cannot see. Official detail: https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html', '');
+  const verify = (entry) => {
+    const sym = entry.symbol;
+    if (!entry.historical) {
+      const h = facts.history(sym);
+      if (!h.known) throw new Error(`${sym}: not in any Godot version the facts cover`);
+    }
+    for (const [, name] of (entry.use ?? '').matchAll(/`([^`]+)`/g)) {
+      if ((entry.historicalNames ?? []).includes(name)) continue;
+      if (!knownName(facts, name)) throw new Error(`${sym}: the note names ${name}, which does not exist in the current Godot`);
+    }
+  };
+  for (const e of MIGRATION_48) {
+    verify(e);
+    lines.push(`- ${label(e)}: ${sentence(e.what)}${e.use ? ` ${e.use}` : ''}`);
   }
   lines.push('');
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;

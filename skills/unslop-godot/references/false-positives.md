@@ -32,4 +32,4 @@ Check this before you flag anything, and before you "fix" anything. Each item be
 
 ## When the tool and your memory disagree
 
-The tool reads the engine's own class reference for every version from 4.0 to 4.7.2. Your memory mixes versions. Run `unslop explain <ID>` for the rule and `unslop lookup <name>` for the name, and believe those.
+The tool reads the engine's own class reference for every version from 4.0 to 4.8. Your memory mixes versions. Run `unslop explain <ID>` for the rule and `unslop lookup <name>` for the name, and believe those.

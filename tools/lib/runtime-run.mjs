@@ -11,7 +11,7 @@ import { CASES, parseSaid, projectFiles } from '../../tests/fixtures/runtime-mes
 
 const PROBE = join(dirname(fileURLToPath(import.meta.url)), '..', 'probes', 'runtime-cases.gd');
 
-/** "4.7.2" and "4.7.stable" are both "4.7"; "4.8-rc1" is "4.8". */
+/** "4.7.2" and "4.7.stable" are both "4.7"; "4.8.stable" is "4.8". */
 export const minorOf = (version) => /^(\d+\.\d+)/.exec(String(version))?.[1] ?? String(version);
 
 /**

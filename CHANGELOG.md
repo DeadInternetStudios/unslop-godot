@@ -2,9 +2,23 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.0 - 2026-12-14
+
+Facts through Godot 4.8, six new store-facing rules (X011-X015, W006), and a scan that fails when a script does not read cleanly instead of passing silently.
 
 Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
+
+### Godot 4.8
+
+Godot 4.8 shipped stable, so the facts now end there: 27 stable tags, 4.0 to 4.8. At 4.8 the class reference has 1,112 classes and 24,949 names, against 1,078 and 24,402 at 4.7.2. Everything that reads the facts moved with them: `unslop facts`, `lookup`, the V010, V011 and V012 rules, and the advice a project newer than the facts gets.
+
+- The version cheat sheet lists the 4.8 names a project written against newer docs will reach for: `Trail3D`, `TabBar.tab_sizing`, `Label.resize_font_to_fit`, `FuzzySearch`, `VisualShaderGroup`, `TextureStreaming`, `SpinBox.format` and `Control.add_theme_sound_override`.
+- It also lists what 4.8 deprecated but still accepts: `SpinBox.prefix` and `SpinBox.suffix` (use `format`), `EditorPlugin._has_main_screen` and `EditorInterface.get_editor_main_screen` (main screens are docks now), `XRInterface.get_projection_for_view` and `AESContext.get_iv_state`. V012 reports any of them as an advisory, as before.
+- 4.8 brings no GDScript syntax change, so `SYNTAX_SINCE` and the T-family rules stay as they were; the upgrade guide's breaking changes are editor and LSP stubs.
+- `godot3-renames.md` and `godot3-to-4.md` were regenerated against the 4.8 class reference. `ResourceFormatLoader.get_resource_type()` left the rename table because Godot 4.8 has a real `get_resource_type()`.
+- `docs/phase0.md` now uses 4.9 as its example of a project newer than the facts.
+- The cheat sheet also has an "Upgrading to Godot 4.8" section for the breaking and behaviour changes a name lookup cannot see, each checked against the facts: `AnimationNodeBlendSpace2D.triangles` is no longer saved or read (rebuild with `add_triangle()`), the `Image.compress()` and `Image.compress_from_channels()` argument formerly called `astc_format` is now `profile` (positional calls are unchanged), `DisplayServer.orientation_changed` now carries a sensor orientation instead of an int, `ScriptEditor` now extends `EditorDock` instead of `PanelContainer`, `ClassDB.can_instantiate()` no longer counts global class scripts, `Node3D._enter_world()`/`_exit_world()` are gone in favour of the `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD` notifications, and the `ui_toggle_fullscreen` shortcut now toggles fullscreen by default.
+- Measured on a real 4.8 engine: `facts/runtime.json` was re-probed on all five builds, the class lists agree except for `VisionOSXRInterface` (the visionOS build alone registers it) and `ShaderGraph` (an internal class the reference does not document), and the engine tests pass (89 of 89).
 
 ### Scan
 

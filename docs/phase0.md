@@ -4,15 +4,15 @@ The spec had a list of things marked [VERIFY]. This file settles each one agains
 
 You can run everything here again. The facts rows are `npm test`. The engine rows come from three kinds of run. The probes in `tools/probes/` are one (`node tools/run-probe.mjs <probe> --godot 4.2`). `tools/engine-agree.mjs`, `tools/engine-messages.mjs`, `tools/engine-classes.mjs` and `tools/runtime-messages.mjs` are another. The third is the tests that start an engine when `UNSLOP_ENGINE_TESTS` names one (`UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`).
 
-Engine: Godot 4.7.2 official macOS build unless a row names another. Section 6 lists the other four builds and what ran on each.
+Engine: Godot 4.8 official macOS build unless a row names another. Section 6 lists the other four builds and what ran on each.
 
 ## 1. The facts
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Does a generator that reads the real tags reproduce the spec's symbol counts? | Yes, to the symbol, for every minor from 4.0 to 4.7, and the deprecated counts too. | `tests/facts.test.mjs` |
-| How many releases? | 26 stable tags, 4.0 to 4.7.2, patch releases included. | `facts/manifest.json` |
-| How big? | 1.9 MB of JSON, 284 KB gzipped. The spec guessed 175 KB for names only. This file also holds parameter lists, return types, enum names, setters and getters. | `facts/manifest.json` |
+| Does a generator that reads the real tags reproduce the spec's symbol counts? | Yes, to the symbol, for every minor from 4.0 to 4.8, and the deprecated counts too. | `tests/facts.test.mjs` |
+| How many releases? | 27 stable tags, 4.0 to 4.8, patch releases included. | `facts/manifest.json` |
+| How big? | 2.0 MB of JSON, 299 KB gzipped. The spec guessed 175 KB for names only. This file also holds parameter lists, return types, enum names, setters and getters. | `facts/manifest.json` |
 | Does the same input give the same bytes? | Yes. Two builds from the same cache have the same sha256. The manifest records a hash of the generator's own files, not a git commit, so unrelated commits do not change it. | `node tools/build-facts.mjs` twice |
 | Do the spec's 17 sample answers match? | 16 match. One is finer than the spec. | below |
 
@@ -28,6 +28,7 @@ Symbols per stable release (classes, members, signals, constants, annotations):
 | 4.5 | 23,001 | 23,001 | 240 | 240 |
 | 4.6 | 23,633 | 23,633 | 270 | 270 |
 | 4.7 | 24,402 | 24,402 | 480 | 480 |
+| 4.8 | 24,949 | 24,949 | 521 | 521 |
 
 The one finer answer: the spec says `Node.is_node_ready` came in 4.1. The facts say 4.0.3. A patch release got a backport, and the spec only looked at minor tags. For a project that says `4.0` the scanner uses the newest 4.0.x, so the rule stays quiet there. A `--godot 4.0.1` run flags it.
 
@@ -36,7 +37,7 @@ Other things the generator found that a list typed from memory would miss:
 - `deprecated="..."` attributes exist only from 4.3. Before that, deprecation has to come from the upgrade guides, and V012 does not claim anything for 4.0 to 4.2.
 - Members move to a base class between versions (`AnimationPlayer.animation_finished` moved to `AnimationMixer` in 4.2). Every lookup walks the inheritance of the version in question, so a move does not look like a removal.
 - A setter or getter name is a callable member (`set_visible`) even when the property is the documented name.
-- The class reference is not the whole engine. Probing a running 4.7.2 found two things the reference lacks. The first is 114 names on 25 classes that work but have no entry, such as stored properties the editor hides. The second is 24 compatibility names on 19 classes that still work after a rename. Both lists live in `facts/runtime.json`. A compatibility name counts as deprecated (V012), not as removed. A second list comes from the engine's source instead of a running engine. A class can take an old name in a `_set` function that no property list shows (section 3e).
+- The class reference is not the whole engine. Probing running engines found two things the reference lacks. The first is 115 names on 26 classes that work but have no entry, such as stored properties the editor hides. The second is 26 compatibility names on 10 classes that still work after a rename. Both lists live in `facts/runtime.json`, merged from the runs on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8. A compatibility name counts as deprecated (V012), not as removed. A second list comes from the engine's source instead of a running engine. A class can take an old name in a `_set` function that no property list shows (section 3e).
 
 ## 2. The parser
 
@@ -47,7 +48,7 @@ Other things the generator found that a list typed from memory would miss:
 
 ## 3. What the engine does
 
-Every row ran on 4.7.2.
+Every row ran on 4.8.
 
 **`--check-only --script x.gd` exits 0 even when `x.gd` has parse errors.** The errors are on stderr:
 
@@ -98,28 +99,28 @@ After the change, 4.2.2 and 4.4.1 still log the restoration line, now with `shou
 
 ## 3b. Scenes and paths: what the engine prints
 
-Each row ran in `--script` mode on a small project, in a home of its own. The first column names the rule that uses the row for its `why` text. `tools/probes/scene-messages.gd` runs the F001, F002, V008, R012, R003 and R002 rows on any engine. "All five" means 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1.
+Each row ran in `--script` mode on a small project, in a home of its own. The first column names the rule that uses the row for its `why` text. `tools/probes/scene-messages.gd` runs the F001, F002, V008, R012, R003 and R002 rows on any engine. "All five" means 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8.
 
 | Rule | Mistake | What the engine does |
 |---|---|---|
-| R005 | `[connection]` to a method that does not exist | Nothing. The scene loads, the signal fires and no message appears (4.2.2, 4.4.1, 4.6.3, 4.7.2, 4.8-rc1). The mistake is silent, which is why a rule has to find it. |
+| R005 | `[connection]` to a method that does not exist | Nothing. The scene loads, the signal fires and no message appears (4.2.2, 4.4.1, 4.6.3, 4.7.2, 4.8). The mistake is silent, which is why a rule has to find it. |
 | F001 | `parent="Ghost"` with no node `Ghost` | A warning, "Parent path './Ghost' for node 'Child' has vanished when instantiating". The node ends up under the root with the name `Ghost#Child` (all five). |
-| F001 | Two siblings with one name | No message on any of the five. 4.2.2 and 4.4.1 keep only the later node. 4.6.3, 4.7.2 and 4.8-rc1 keep both under one name. |
+| F001 | Two siblings with one name | No message on any of the five. 4.2.2 and 4.4.1 keep only the later node. 4.6.3, 4.7.2 and 4.8 keep both under one name. |
 | F002 | `ext_resource` path with no file | An error, "Resource file not found: res://missing.png (expected type: Texture2D)", and "referenced non-existent resource". The scene still loads and the property stays empty (all five). |
 | F002 | `ExtResource("9_nope")` that nobody declared | The whole scene fails to load and `load()` returns null (all five). The same for an undeclared `SubResource`. Only 4.2.2 says which id: "Can't load cached ext-resource id: 9_nope". 4.4.1 and later print "Parse error." and the file and line, so on them the scan is the only thing that names the id. |
-| V008 | `type="KinematicBody2D"` in a scene | No message. The node comes up as a `CharacterBody2D` (all five). The alias list in the source is the same for every minor from 4.0 to 4.7. |
+| V008 | `type="KinematicBody2D"` in a scene | No message. The node comes up as a `CharacterBody2D` (all five). The alias list in the source is the same for every minor from 4.0 to 4.8. |
 | V008 | `format=2` header over Godot 4 content | Loads without a message (all five). 97 official demo scenes in the 4.2 demo repository have this header. |
 | R012 | `load("res://nope.png")` | An error, "Resource file not found", and the call returns null (all five). |
 | R012 | `const A = preload("res://nope.gd")` | A parse error, "Preload file ... does not exist". The script does not load (all five). |
 | R003 | `$Missing` | An error, `Node not found: "Missing" (relative to "/root/Main")`, and null. The first use of the result fails (all five). |
 | R002 | `Input.is_action_pressed("nope")` | An error, `The InputMap action "nope" doesn't exist.`, and the answer false. `get_vector` prints it for each of its four actions, twice (all five). |
-| P003 | `run/main_scene` names a missing file | "Cannot open file 'res://nope.tscn'" and "Failed loading scene" (all five). The exit code is 1 on 4.2.2 and 4.4.1 and 0 on 4.6.3, 4.7.2 and 4.8-rc1. |
-| P003 | No main scene at all | "Can't run project: no main scene defined in the project." (4.2.2, 4.7.2). The exit codes this row first gave (255 and 1) did not repeat. With `--quit-after 2`, 4.2.2, 4.4.1, 4.6.3 and 4.7.2 did not end by themselves, so the time limit stopped them, and 4.8-rc1 ended with exit code 1. So no run of this tool starts a project that has no main scene: `probe` asks for `--scene` first. |
+| P003 | `run/main_scene` names a missing file | "Cannot open file 'res://nope.tscn'" and "Failed loading scene" (all five). The exit code is 1 on 4.2.2 and 4.4.1 and 0 on 4.6.3, 4.7.2 and 4.8. |
+| P003 | No main scene at all | "Can't run project: no main scene defined in the project." (4.2.2, 4.7.2). The exit codes this row first gave (255 and 1) did not repeat. With `--quit-after 2`, 4.2.2, 4.4.1, 4.6.3 and 4.7.2 did not end by themselves, so the time limit stopped them, and the pre-release build then tested (4.8-rc1) ended with exit code 1. So no run of this tool starts a project that has no main scene: `probe` asks for `--scene` first. |
 | P005 | A merge-conflict marker, a section header that never closes, a value that never closes, or `project.godot` saved as UTF-16 | The project does not load: "Error parsing '.../project.godot' at line N: ... File might be corrupted." and "Couldn't load file ..., error code 43", and the game does not start. The exit code is 1 on 4.2.2 and 0 on 4.7.2 (run with `--path` and `--quit-after 30`, on those two). The line the engine names counts the line ends it has passed, so it is the line above the one it was reading: for a conflict the line above `=======`, for a section that never closes the line above the header, for a value that never closes the last line. The scan names the line with the damage. |
 | P005 | A line with no `=` and no brackets, before a setting | No message, and the file loads. The engine reads the line together with the name of the next setting, so that setting is lost, and a section header right after it is read as more of the same line. With such a line before `run/main_scene`, the run ended with "Can't run project: no main scene defined in the project." and the time limit had to stop it (4.2.2, 4.7.2). |
 | (P001/P002) | An `[autoload]` path with no file | "Failed to instantiate an autoload, can't load from path: res://nope.gd." |
 
-**Godot 3 class names mostly still load.** The engine keeps 172 aliases (`ClassDB::add_compatibility_class`), the same count in every minor from 4.0 to 4.7. A probe put each of the 200 renamed classes in a scene on 4.2.2 as a `[node]`. 69 came up as another node class, so `KinematicBody2D`, `Sprite`, `Spatial` and `MeshInstance` load. The other 131 became a plain `Node` with the warning `cannot be created. A placeholder will be created instead.`
+**Godot 3 class names mostly still load.** The engine keeps 172 aliases (`ClassDB::add_compatibility_class`), the same count in every minor from 4.0 to 4.8. A probe put each of the 200 renamed classes in a scene on 4.2.2 as a `[node]`. 69 came up as another node class, so `KinematicBody2D`, `Sprite`, `Spatial` and `MeshInstance` load. The other 131 became a plain `Node` with the warning `cannot be created. A placeholder will be created instead.`
 
 The aliases in the source predict the result for 194 of the 200. The other six are abstract classes (`Light`, `Joint` and four more), which have an alias target and no way to make an instance. The spec's V008 (`format=2` means Godot 3) was wrong. A rule on class names has two outcomes: a quiet swap or a placeholder.
 
@@ -129,7 +130,7 @@ The aliases in the source predict the result for 194 of the 200. The other six a
 
 `var x := <expr>` takes the type of `<expr>`. When there is none to take, the script does not load. The engine says one of two things. The first is `Cannot infer the type of "x" variable because the value doesn't have a set type`. The second comes when the engine knows the value is a Variant: `The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)` That one is an error by default.
 
-150 one-line probes ran on 4.2.2 and 4.7.2, and the fixtures of T001 ran on 4.4.1, 4.6.3 and 4.8-rc1 as well (`tools/engine-agree.mjs`). The answers are the same everywhere except the two rows at the end.
+150 one-line probes ran on 4.2.2 and 4.7.2, and the fixtures of T001 ran on 4.4.1, 4.6.3 and 4.8 as well (`tools/engine-agree.mjs`). The answers are the same everywhere except the two rows at the end.
 
 | The engine refuses `:=` when the right side is | The engine accepts `:=` when the right side is |
 |---|---|
@@ -154,7 +155,7 @@ Only two answers differ. 4.2.2 refuses `"hp %d" % s` with an untyped `s` and 4.7
 | a class: an untyped variable that holds `Node.new()`, a member with an initializer, a call to a script function without `->` whose `return` statements give a class | that class | `var z := a`, `a.name`, `a.mass`, `a.get_name()` and `a.duplicate()` load. The engine refuses `a.unknown()`. |
 | nothing: a parameter, `d["k"]`, `clamp()`, `get_meta()`, `null`, `$Label.text`, `p.foo()`, `p + 1`, a function that returns its parameter, a member with no initializer | a Variant | the engine refuses every line that reads it |
 
-On a variable that only has an initializer hint (`var n = Node.new()`), a method call answers through the hint (`n.get_child_count()` is an int). A property read does not, so the engine refuses `n.name` and `n.mass`. On 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1 the engine prints every error of a script, not only the first.
+On a variable that only has an initializer hint (`var n = Node.new()`), a method call answers through the hint (`n.get_child_count()` is an int). A property read does not, so the engine refuses `n.name` and `n.mass`. On 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8 the engine prints every error of a script, not only the first.
 
 The rule now follows this (`analysis/variant.mjs`). It flags a line that reads a refused variable only when nothing is behind the value. It does not report `a.unknown()` or `a + 1` on a variable with a class behind it, which is safe. The fix changes `:=` to `=`. That can make a later `:=` line refused, because the variable lost its class, so `fix` repeats until the count stops changing (`cascades: true` on the rule).
 
@@ -207,7 +208,7 @@ U001 follows this order. `tests/u001-order.test.mjs` holds each arrangement with
 
 Setting is not reading. 23 of the 75 names have a `_get` too (`extents`, the navigation names). The other 52 can only be set: `material.get("flags_unshaded")` gives null, and `var seen = material.flags_unshaded` stops with `Invalid get index 'flags_unshaded' (on base: 'StandardMaterial3D')` on 4.2.2 and `Invalid access to property or key` on 4.7.2. So `material.flags_unshaded = true` works and is advice (V012), a read of it fails (V013), and a name no `_set` takes, like `material.made_up_flag`, is still an invented name (A001). Before I measured this, V013 called every one of these a name Godot 4 does not have, and that is wrong for the assignment.
 
-**What the scanner tells a project that targets a newer Godot than the facts.** The facts end at 4.7.2 and a project can say `4.8`. A name missing from the facts may be something 4.8 added: the 4.8-rc1 engine has `Input.get_joy_num_touchpads` and the 4.7.2 class reference does not. So A001 and A007 become advice there (`judgment` confidence), say what the facts cover, and point to `check` with an engine of that version.
+**What the scanner tells a project that targets a newer Godot than the facts.** The facts end at 4.8 and a project can say `4.9`. A name missing from the facts may be something 4.9 added: before 4.8 shipped, `Input.get_joy_num_touchpads` was such a name, present in the 4.8-rc1 engine and in no 4.7.2 class reference. So A001 and A007 become advice there (`judgment` confidence), say what the facts cover, and point to `check` with an engine of that version.
 
 ## 3f. Playing a scene at other frame rates: what the probe sees
 
@@ -239,7 +240,7 @@ What the probe cannot see:
 
 ## 3g. The message table: engine text to rule
 
-`check` reads what the engine prints and says which rule explains it. The patterns are in `engine/messages.mjs`. Each row below is one of them, with the text 4.7.2 printed for a small file of its own (`tests/fixtures/engine-messages.mjs`). `node tools/engine-messages.mjs` runs every case on every engine it finds. All 26 cases ran on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and each gave the rule in the table. The last column says where the engines differ.
+`check` reads what the engine prints and says which rule explains it. The patterns are in `engine/messages.mjs`. Each row below is one of them, with the text 4.7.2 printed for a small file of its own (`tests/fixtures/engine-messages.mjs`). `node tools/engine-messages.mjs` runs every case on every engine it finds. All 26 cases ran on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8, and each gave the rule in the table. The last column says where the engines differ.
 
 A star means the facts pick the rule. A Godot 3 name gives the V rule for that kind of rename. A name newer than the project gives V010, and a name the version has dropped gives V011. Any other unknown name gives A001, and these rows use made-up names.
 
@@ -285,13 +286,13 @@ The last two rows, F001 and V008, show only when `--deep` builds the scene. Two 
 
 ## 3h. What the running game prints
 
-`explain` reads what a game prints while it runs and says what each message means. [`docs/runtime-messages.md`](runtime-messages.md) holds the evidence. It has 116 small scripts that each do one wrong thing, run on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1. One table shows the messages of each kind, and another shows where the engines word one differently. `node tools/runtime-messages.mjs` runs them again.
+`explain` reads what a game prints while it runs and says what each message means. [`docs/runtime-messages.md`](runtime-messages.md) holds the evidence. It has 116 small scripts that each do one wrong thing, run on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8. One table shows the messages of each kind, and another shows where the engines word one differently. `node tools/runtime-messages.mjs` runs them again.
 
 ## 3i. An input action written by hand
 
 R002 reports an input action that the project does not define. An agent has to write the action into `project.godot` itself when the person cannot. `tools/probes/input-action-entry.gd` runs with `--append tools/probes/input-action-entry.cfg`, which adds three `[input]` entries to the project before the engine starts: one in the form the editor writes, one with two keys, and one that names only the key (`Object(InputEventKey,"physical_keycode":32)`).
 
-On 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1 all three are defined, with one, two and one keys. A Space key event matches `jump` and `tiny`, the left arrow and A match `move_left`, and Enter does not match `jump`. The engines differ only in how `as_text()` words a key: "Space (Physical)" and "Left (Physical)" on 4.2.2 and 4.4.1, "Space - Physical" and "Left" on 4.6.3, 4.7.2 and 4.8-rc1. `references/domains/input.md` gives the one-key form and the key codes, which come from the facts.
+On 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8 all three are defined, with one, two and one keys. A Space key event matches `jump` and `tiny`, the left arrow and A match `move_left`, and Enter does not match `jump`. The engines differ only in how `as_text()` words a key: "Space (Physical)" and "Left (Physical)" on 4.2.2 and 4.4.1, "Space - Physical" and "Left" on 4.6.3, 4.7.2 and 4.8. `references/domains/input.md` gives the one-key form and the key codes, which come from the facts.
 
 ## 4. The scanner against the engine
 
@@ -330,11 +331,11 @@ The fourth was wrong. The scanner said `StandardMaterial3D.flags_unshaded` does 
 | `--check-only` signals failure | It exits 0 and the errors are on stderr. |
 | The spec has not tested an injected autoload or `override.cfg` | Works, and the probe records with it. |
 | Physics change message "Can't change this state while flushing queries" | 4.7.2 prints "Function blocked during in/out signal." |
-| Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.7.2 facts come from the tags. 4.8 has no tag in the engine repository, so it comes from the `godot-builds` release (see section 6). |
+| Facts about 4.5 to 4.8 are hypotheses | The 4.5 to 4.8 facts come from the tags, `4.8-stable` among them, which is `6b1d9928d` in the engine repository (see section 6). |
 | V008: a `format=2` scene header means a Godot 3 scene | Godot 4 reads it, and the official 4.x demos still carry it (97 scenes in the 4.2 demos). The sign is a Godot 3 class name (section 3b). |
 | T001 is about Dictionary, Array and JSON values | The same error covers any Variant: untyped variables, `$Label.text`, `clamp()`, a function without `->` and more (section 3c). |
 | `Node.is_node_ready` added in 4.1 | Added in 4.0.3. |
-| The index is about 175 KB | 284 KB with signatures, which the checks need. |
+| The index is about 175 KB | 299 KB with signatures, which the checks need. |
 | `--headless` is enough to keep a run quiet | Not on macOS with OpenXR on, and not after a crashed launch (see section 3). |
 
 ## 6. Engines downloaded for the matrix
@@ -345,9 +346,9 @@ The fourth was wrong. The scanner said `StandardMaterial3D.flags_unshaded` does 
 | 4.4.1 | `4.4.1.stable.official.49a5bc7b6` | yes |
 | 4.6.3 | `4.6.3.stable.official.7d41c59c4` | no: the tag `4.6.3-stable` is `35e80b3a8`, and `7d41c59c4` is not in the public repository |
 | 4.7.2 | `4.7.2.stable.official.ed1daf0bf` | yes |
-| 4.8-rc1 (arm64) | `4.8.rc1.official.7c97c2977` | no tag: the binary comes from the `godot-builds` release |
+| 4.8 | `4.8.stable.official.6b1d9928d` | yes |
 
-All four older builds know `--xr-mode`. The 4.6.3 commit difference is why `tools/build-runtime.mjs` asks each binary what it registers. It compares the answer with the class reference of the binary's own version before it writes `facts/runtime.json`. `tools/engine-classes.mjs` does the same for the list of classes alone (section 6b).
+Every build knows `--xr-mode`. The 4.6.3 commit difference is why `tools/build-runtime.mjs` asks each binary what it registers. It compares the answer with the class reference of the binary's own version before it writes `facts/runtime.json`. `tools/engine-classes.mjs` does the same for the list of classes alone (section 6b).
 
 ## 6b. Five engines against the facts and the tests
 
@@ -359,20 +360,21 @@ All four older builds know `--xr-mode`. The 4.6.3 commit difference is why `tool
 | 4.4.1 | 968 | 994 | 16 | 42 | 0 | 0 |
 | 4.6.3 | 1040 | 1065 | 17 | 42 | 0 | 0 |
 | 4.7.2 | 1054 | 1078 | 18 | 42 | 0 | 0 |
-| 4.8-rc1 | 1086 | 1078 (the 4.7.2 facts) | 50 | 42 | 0 | not judged |
+| 4.8 | 1086 | 1112 | 17 | 43 | 0 | 0 |
 
-The facts and the engines agree. Every class the reference documents is in the engine, apart from 42 names that are not classes to the engine:
+The facts and the engines agree. Every class the reference documents is in the engine, apart from 42 names that are not classes to the engine (43 on 4.8):
 
 - the Variant types (`Vector2`, `String`, `int` and the rest)
 - `@GDScript` and `@GlobalScope`, two pages that document functions and constants
 - `CSharpScript` and `GodotSharp`, which a Mono build has
 - `TextServerFallback`, which the official builds leave out
+- `VisionOSXRInterface`, which only the visionOS build registers
 
-Every class the engine has and the reference lacks is an internal one. They are 16 to 18 servers, importers and movie writers that no script needs (`UNDOCUMENTED` in `tools/lib/class-compare.mjs`). The 4.8-rc1 engine has 34 more classes that the 4.7.2 facts lack, among them `FuzzySearch`, `Trail3D`, `ShaderGraph` and the `Physics...Result2D` and `3D` classes. The test `tests/engine-classes.test.mjs` fails when an engine and the facts disagree about anything else.
+Every class the engine has and the reference lacks is an internal one. They are 17 or 18 servers, importers and movie writers that no script needs (`UNDOCUMENTED` in `tools/lib/class-compare.mjs`). The 4.8 engine registers 32 more classes than 4.7.2 (1086 against 1054), and the 4.8 facts document 34 more classes than the 4.7.2 facts (1112 against 1078), among them `FuzzySearch`, `Trail3D`, the `Physics...Result2D` and `3D` classes, and `ShaderGraph`, an internal one the reference does not document. The test `tests/engine-classes.test.mjs` fails when an engine and the facts disagree about anything else.
 
 **The tests.** One command runs the engine tests: `UNSLOP_ENGINE_TESTS=<binary> node --test tests/demo.test.mjs tests/probe.test.mjs tests/engine-messages.test.mjs tests/engine-classes.test.mjs tests/runtime-messages.test.mjs`. They cover the demo before and after `fix`, the probe on 2D and 3D scenes, and the message table. They also compare the classes and the messages of a running game. Without the variable, seven of their tests skip.
 
-The last full run used the tree of commit `e90bb22`, with nothing uncommitted, one engine at a time. The wall times depend on the machine: the load average was above 100 when the runs began, because other jobs ran on it.
+The last full run used the tree of commit `e90bb22`, with nothing uncommitted, one engine at a time. The 4.8 row ran on the tree that first carries the 4.8 facts, which has one more test. The wall times depend on the machine: the load average was above 100 when the runs began, because other jobs ran on it.
 
 | Engine | Tests | Passed | Failed | Wall time |
 | --- | --- | --- | --- | --- |
@@ -380,12 +382,12 @@ The last full run used the tree of commit `e90bb22`, with nothing uncommitted, o
 | 4.4.1 | 88 | 88 | 0 | 182 s |
 | 4.6.3 | 88 | 88 | 0 | 243 s |
 | 4.7.2 | 88 | 88 | 0 | 85 s |
-| 4.8-rc1 | 88 | 88 | 0 | 79 s |
+| 4.8 | 89 | 89 | 0 | 48 s |
 
 `tests/bakeoff.test.mjs` has one more test that needs an engine. It runs each task of `evals/` as given and with its reference solution through `check` and `probe`, on the engine of the task's version (4.2.2 and 4.4.1), and it passed on the same tree: 21 of 21 tests in the file, 384 s.
 
 ## 7. Not settled yet
 
-- **Godot 4.8.** The facts end at 4.7.2, and the class reference of 4.8 has no tag yet. A project that names 4.8 gets advice, not an error, for a name the facts lack. The 4.8-rc1 engine has 34 classes the facts lack (section 6b), and the joypad calls of section 3e are one case. `tools/watch.mjs` reports the tag when it appears.
-- **What the runtime probe skips.** `facts/runtime.json` lists 121 classes that the probe never instantiated: engine singletons, editor classes and XR classes. The static half of the probe still reads what every class registers, so the facts know their undocumented members. Nobody tried the old names that their `_set` functions take on a live instance.
+- **Godot 4.9.** The facts end at 4.8, and 4.9 has no tag yet. A project that names 4.9 gets advice, not an error, for a name the facts lack, and a project that names 4.8 is answered exactly. `tools/watch.mjs` reports the tag when it appears.
+- **What the runtime probe skips.** `facts/runtime.json` lists 128 classes that the probe never instantiated: engine singletons, editor classes and XR classes. The static half of the probe still reads what every class registers, so the facts know their undocumented members. Nobody tried the old names that their `_set` functions take on a live instance.
 - **Other platforms.** Every engine run happened on macOS with the standard builds. The Linux and Windows rows of the workflows, the Windows search paths and the Windows home variables follow each platform's documented layout and have not run.

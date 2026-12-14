@@ -36,7 +36,7 @@ test('facts marks the version that answers for the target, a minor version meani
 
 test('facts says when the target is newer than the facts, and when there is no target', async () => {
   const newer = await runCli(['facts', '--godot', '4.9']);
-  assert.match(newer.out, /Godot 4\.9 is not covered, so answers use 4\.7\.2\./);
+  assert.match(newer.out, /Godot 4\.9 is not covered, so answers use 4\.8\./);
   const none = await runCli(['facts']);
   assert.match(none.out, /No project here and no --godot: unslop-godot answers for the newest version\./);
 });

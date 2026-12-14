@@ -30,7 +30,7 @@ Reading all 27, 24 and 15 errors and warnings found none wrong. I counted the ad
 | T027 | `2d/physics_tests/test.gd`, `tests/functional/test_character.gd` | both say `class_name Test` | 4.3 | right |
 | A001 | `3d/ik/fps/simple_bullet.gd` | `extends RigidDynamicBody3D`: 4.2.2 and 4.7.2 have no such class (`RigidBody3D`) | 4.2 | right |
 | A001 | `mobile/android_iap/iap_demo.gd` | connects to `self._on_connect_error`, which the script does not define | 4.2 | right |
-| A001 | `xr/openxr_origin_centric_movement/player.gd` | `get_gravity()` in a script that extends `XROrigin3D`: 4.7.2 and 4.8-rc1 have the method on `CharacterBody3D` only | master | right |
+| A001 | `xr/openxr_origin_centric_movement/player.gd` | `get_gravity()` in a script that extends `XROrigin3D`: 4.7.2 and 4.8 have the method on `CharacterBody3D` only | master | right |
 | D003 (4) | `audio/spectrum/show_spectrum.gd` | `lerp(a, b, ANIMATION_SPEED)` in `_process`, a fixed weight per frame | all | right, low stakes: it is a bar graph |
 | D004 | `loading/serialization/player.gd` | `move_and_slide()` in `_process` | all | right |
 | D004 | `misc/window_management/observer/observer.gd` | `transform.origin += ...` on a `CharacterBody3D` in `_process`, so it ignores walls | all | right as stated. The observer may be meant to fly through walls |
@@ -45,11 +45,11 @@ Reading all 27, 24 and 15 errors and warnings found none wrong. I counted the ad
 | V004 | `3d/ik/fps/example_player.gd` | `PathFollow3D.unit_offset` | 4.2 | right |
 | V013 | `KinematicCollision2D.collider`, `AcceptDialog.window_title`, `Engine.editor_hint` (2) | Godot 3 properties | 4.2 to master | right |
 
-The V003, V004 and V013 rows, and the A001 rows for `RigidDynamicBody3D` and `get_gravity()`, were checked on the engine. `node tools/run-probe.mjs tools/probes/stale-names.gd --godot 4.2` prints what it does with each. 4.2.2, 4.7.2 and 4.8-rc1 gave the same answers except where a line says otherwise:
+The V003, V004 and V013 rows, and the A001 rows for `RigidDynamicBody3D` and `get_gravity()`, were checked on the engine. `node tools/run-probe.mjs tools/probes/stale-names.gd --godot 4.2` prints what it does with each. 4.2.2, 4.7.2 and 4.8 gave the same answers except where a line says otherwise:
 
 - `change_scene`, `find_node` and `set_network_peer` are not methods of their classes, and `Array.remove` fails where `remove_at` runs.
 - `KinematicCollision2D.collider`, `AcceptDialog.window_title` and `PathFollow3D.unit_offset` are not properties. Reading or setting one stops the line with an "Invalid ... index" error. A property missing from a typed variable is only a parse warning, so the script loads and the line fails when it runs.
-- Scripts that use `Engine.editor_hint` or `deg2rad()`, or that extend `RigidDynamicBody3D`, do not load. `get_gravity()` does not load in a script that extends `XROrigin3D`. In one that extends `CharacterBody3D` it loads on 4.7.2 and 4.8-rc1, and not on 4.2.2 (the facts say 4.3 added the method to `PhysicsBody3D`).
+- Scripts that use `Engine.editor_hint` or `deg2rad()`, or that extend `RigidDynamicBody3D`, do not load. `get_gravity()` does not load in a script that extends `XROrigin3D`. In one that extends `CharacterBody3D` it loads on 4.7.2 and 4.8, and not on 4.2.2 (the facts say 4.3 added the method to `PhysicsBody3D`).
 
 Most of these rows come from stale lines in a branch nobody ported. The 4.2 branch still carries `deg2rad` and `find_node`.
 
@@ -87,7 +87,7 @@ The first pass over these demos had errors that were not right. Each is now advi
 | Was | Why it was wrong | Now |
 |---|---|---|
 | V013 error: `StandardMaterial3D.flags_unshaded` is a Godot 3 property that Godot 4 does not have | The class has a `_set` that takes the old name, so the assignment works. Reading it fails | A write is advice (V012), a read is an error (V013), a name no `_set` takes is still an invented name (A001). The names come from the engine source (`tools/build-compat.mjs`). Fixtures: `V012/bad-kept-names.gd`, `V010/bad-kept-name-too-new.gd`, `V013/bad-set-only-read.gd` |
-| A001 error: ten `Input.get_joy_*touchpad*` calls are not in the API (`misc/joypads/joypads.gd`, project says Godot 4.8) | The facts end at 4.7.2. 4.8-rc1 has the methods and 4.7.2 does not | A project that names a newer Godot than the facts gets advice that says so and says to run `check` with that engine. Fixtures: `A001/bad-newer-target.gd`, `A007/bad-newer-target.gd` |
+| A001 error: ten `Input.get_joy_*touchpad*` calls are not in the API (`misc/joypads/joypads.gd`, project says Godot 4.8) | The facts then ended at 4.7.2. 4.8 had the methods and 4.7.2 did not. The facts now end at 4.8, so those calls are answered as real | A project that names a newer Godot than the facts gets advice that says so and says to run `check` with that engine. Fixtures: `A001/bad-newer-target.gd` and `A007/bad-newer-target.gd`, both at target 4.9 with `Input.query_touchpad_calibration` |
 | A001 error: `BillingClient` is not a class (`mobile/android_iap/store.gd`) | The project turns on `GodotGooglePlayBilling`, and the repository does not carry the plugin's folder. The fix text said to check the spelling | Advice that names the plugin and says to put it back. A plugin that is in the folder changes nothing. Fixtures: `A001/bad-plugin-missing`, `A001/bad-plugin-present`, `A001/good-plugin-present` |
 
 ### What this does not show

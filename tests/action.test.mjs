@@ -144,7 +144,7 @@ test('the step exits with the code the command line gives for the same project a
 
 test('only the rules asked for run, and a godot version can be named', async () => {
   const r = await step({ path: DEMO, only: 'S003', 'fail-on': 'never' });
-  assert.deepEqual(r.outputs, { errors: '0', warnings: '0', advisories: '1', findings: '1', 'exit-code': '0' });
+  assert.deepEqual(r.outputs, { errors: '0', warnings: '0', advisories: '1', findings: '1', 'exit-code': '1' });
   assert.deepEqual(commands(r.lines, 'error'), []);
   const all = await step({ path: DEMO, 'fail-on': 'never' });
   const skipped = await step({ path: DEMO, skip: 'S003', 'fail-on': 'never' });

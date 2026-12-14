@@ -10,6 +10,7 @@ import { formatText, pluralize, terminalWidth, useColor } from '../format.mjs';
 import { checkRuleFilters } from '../rule-filter.mjs';
 import { previewEntries } from './fix.mjs';
 import { io } from '../io.mjs';
+import { unexplained } from '../../unreadable.mjs';
 
 const CONFIDENCE = ['high', 'medium', 'context', 'judgment'];
 const FAIL_ON = ['error', 'warning', 'advisory', 'never'];
@@ -76,5 +77,9 @@ export async function scan(argv, { preview = false } = {}) {
   }
   for (const e of result.internalErrors.slice(0, 5)) io.err(`internal error in ${e.rule}${e.file ? ` on ${e.file}` : ''}: ${e.message}\n`);
   if (kept && first && !args.opts.json) io.err(stateNote(ctx));
+  // A script the parser could not read in full has findings Godot would report that the scan never saw,
+  // so it fails the check whatever --fail-on asks for: the exit code has to agree with the sheet's own
+  // "treat findings as a minimum" warning. (--json reads the same from counts.unreadable.)
+  if (unexplained(result).length) return 1;
   return failOn !== 'never' && result.findings.some((f) => SEVERITY_RANK[f.severity] <= SEVERITY_RANK[failOn]) ? 1 : 0;
 }

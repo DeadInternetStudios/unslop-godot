@@ -58,6 +58,7 @@
 | `error` | number | Findings that stop the game or the script from loading. |
 | `warning` | number | Findings that are wrong in a way the game survives. |
 | `advisory` | number | Findings worth knowing and not wrong. |
+| `unreadable` | number | Scripts the parser could not read in full, which no finding explains. The scan exits 1 when this is not 0, whatever `--fail-on` asks: a script that does not load cannot pass. |
 
 ### stats
 
@@ -524,7 +525,7 @@ One document for one name, and an array of them for several names. Which fields 
 |---|---|---|
 | `query` | string | What you asked. |
 | `target` | string | The version you asked about. |
-| `answered_for` | string | The version of the facts that answered. It is `target`, unless the facts do not cover `target` (newer than 4.7.2, say). Then it is the nearest version they do cover. |
+| `answered_for` | string | The version of the facts that answered. It is `target`, unless the facts do not cover `target` (newer than 4.8, say). Then it is the nearest version they do cover. |
 | `found` | boolean | The tool knows the name, from Godot 4 or from Godot 3. |
 | `kind` | string | What you asked about: `class`, `member` (`Class.member`), `member-name` (a member name with no class), `global` (a global function or constant), `annotation`, `godot3` (a Godot 3 name), `unknown` or `empty`. |
 | `member_kind` | string | For a `member`: `method`, `property`, `signal` or `constant`. |

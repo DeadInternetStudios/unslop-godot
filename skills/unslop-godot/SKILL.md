@@ -10,8 +10,8 @@ description: >-
 license: MIT
 compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional; with one, the skill checks scripts in the real engine.
 metadata:
-  version: "0.1.0"
-  facts: "4.0-4.7.2"
+  version: "0.2.0"
+  facts: "4.0-4.8"
 allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *)
 ---
 
@@ -47,10 +47,10 @@ The target is the version in `project.godot`, not the version of any binary on t
 
 ```
 unslop scan                             # first, in full: the "before" that the report compares with
-unslop scan --files scripts/player.gd   # later: only the files you changed, with their folders
+unslop scan --files scripts/player.gd,scripts/enemy.gd   # later: only the files you changed
 ```
 
-`--files` takes paths from the project folder, separated by commas. `--changed` takes the files git says changed since the last commit; outside git it exits 2, so use `--files`. `--short` gives one line for each finding, `--verbose` the reason on every finding, and `explain <ID>` a rule with an example.
+`--files` takes comma-separated paths from the project folder, files never a folder: `--files scripts` is refused ("that is a folder. Name the files in it"), so list the files. `--changed` takes the files git says changed; outside git it exits 2. `--short` gives one line per finding, `--verbose` the reason, and `explain <ID>` a rule with an example.
 
 Exit code 0 means no errors, 1 means errors, 2 means the tool failed and printed why: a mistyped option, a rule ID that matches no rule.
 

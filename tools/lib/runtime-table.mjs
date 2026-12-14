@@ -8,7 +8,7 @@ import { Facts } from '../../skills/unslop-godot/scripts/lib/facts.mjs';
 import { CASES, EXIT_CASE } from '../../tests/fixtures/runtime-messages.mjs';
 
 /** The engine whose wording a row quotes: the newest stable first, then the others. */
-export const REFERENCE_ORDER = ['4.7', '4.8', '4.6', '4.4', '4.2'];
+export const REFERENCE_ORDER = ['4.8', '4.7', '4.6', '4.4', '4.2'];
 
 const cell = (text) => String(text).replace(/\|/g, '\\|');
 const code = (text) => `\`${cell(text)}\``;

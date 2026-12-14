@@ -18,6 +18,12 @@ Get this repository onto your machine (clone it, or download it as a ZIP and unp
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena
 ```
 
+Then apply the safe fixes. `--dry-run` previews the diff; without it a copy of every file is kept first:
+
+```sh
+node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --dry-run
+```
+
 `examples/slop-arena` is a small game with 64 planted mistakes, written in the shapes AI assistants give them. The scan reads the files and starts no program. It opens with a head that counts what it found and says what each kind of fix means:
 
 ```
@@ -81,7 +87,7 @@ unslop init --copy --mcp --dry-run
 
 ```
 would create  .unslop.toml  every setting is commented out except the hook
-would create  .agents/skills/unslop-godot  the skill, version 0.1.0
+would create  .agents/skills/unslop-godot  the skill, version 0.2.0
 would create  .claude/skills/unslop-godot  a link to .agents/skills/unslop-godot
 would create  .claude/settings.json  SessionStart and PostToolUse hooks
 would create  .cursor/hooks.json  sessionStart and postToolUse hooks
@@ -135,7 +141,7 @@ The rules were written on **2026-12-08** using the Steamworks [Store Page and Bu
 
 [`slop-catalog.md`](skills/unslop-godot/references/slop-catalog.md) lists 221 more that do not scan yet. `unslop rules --all` lists them and gives each a status: planned, covered by another rule, for the review checklist, or for the engine to tell.
 
-Names, signatures and the version a name appeared in come from the Godot source: 26 versions, 4.0 to 4.7.2 (`unslop facts`). A project that names a newer Godot than that gets advice that says so, and the engine check tells more. `unslop lookup move_and_slide` answers for the project's version. An agent should ask it, not trust its memory.
+Names, signatures and the version a name appeared in come from the Godot source: 27 versions, 4.0 to 4.8 (`unslop facts`). A project that names a newer Godot than that gets advice that says so, and the engine check tells more. `unslop lookup move_and_slide` answers for the project's version. An agent should ask it, not trust its memory.
 
 ## Fixing
 
@@ -209,7 +215,7 @@ These limits come from runs. [`docs/proofs.md`](docs/proofs.md) has them, and [`
 - **Godot 3 projects.** It lists the Godot 3 names and does not port the project. There is no engine check for Godot 3.
 - **Messages.** `explain` can only read what Godot printed. Eight of the 116 cases print nothing on any of the five engines. The decoder reads the lines of the editor's debugger and Output panel by their format, and none came from a running editor.
 - **Platforms.** macOS is the only platform it has run on. The GitHub workflows and the Action have never run on GitHub: their tests read the YAML and run the same command lines here. They cover Linux and macOS, and Windows is an experimental row.
-- **Engines.** The 88 tests of the engine files pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1, and the classes each of them registers agree with the facts. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
+- **Engines.** The engine files' tests pass on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8 (89 on 4.8), and the classes each of them registers agree with the facts. One class is in the reference and not in an official build: `VisionOSXRInterface`, which only the visionOS build registers. Nobody ran 4.0, 4.1, 4.3 or 4.5. They have facts and no engine. The engines word some messages differently, and [`docs/phase0.md`](docs/phase0.md) lists the differences found.
 - **Speed.** A project of 10,176 scripts takes 10 to 19 seconds. A project of a few hundred scripts takes one to ten, depending on how long the scripts are. The numbers come from a busy 10-core laptop.
 - **Weak models.** Nothing here measures how often a weak model makes each mistake, or how a weak model does with the skill. Both evals used one strong model, and hand-written mistakes make up the demo and the test projects.
 

@@ -10,7 +10,7 @@
         "\ttimer.begin(2.0)",
         "\tvar cam: Camera2D = $Camera2D"
       ],
-      "message": "`Timer.begin` is not in the Godot API (checked 4.0 to 4.7.2).",
+      "message": "`Timer.begin` is not in the Godot API (checked 4.0 to 4.8).",
       "docs": [
         "https://docs.godotengine.org/en/4.3/classes/class_timer.html"
       ],

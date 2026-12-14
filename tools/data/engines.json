@@ -40,10 +40,9 @@
   },
   {
    "minor": "4.8",
-   "tag": "4.8-rc1",
-   "asset": "Godot_v4.8-rc1_linux.x86_64.zip",
-   "sha512": "474c3e41c53a1f4a77960c6cba8a0297f7ea0fb8090f392aabf5c38221eba085b078dc5a063702117bacd32ec98a702833c958e0952801b9124c075ce4e61ce6",
-   "prerelease": true
+   "tag": "4.8-stable",
+   "asset": "Godot_v4.8-stable_linux.x86_64.zip",
+   "sha512": "3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b"
   }
  ]
 }

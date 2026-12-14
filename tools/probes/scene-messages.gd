@@ -6,7 +6,7 @@
 #
 #   node tools/run-probe.mjs tools/probes/scene-messages.gd --godot 4.2
 #
-# Measured on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1: docs/phase0.md section 3b has the answers.
+# Measured on 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8: docs/phase0.md section 3b has the answers.
 
 extends SceneTree
 
