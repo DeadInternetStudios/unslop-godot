@@ -171,13 +171,16 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
     const rows = rowsOf(text, Math.max(MIN_ROOM, width - headLength), Math.max(MIN_ROOM, width - hang), { cut: true });
     rows.forEach((row, i) => lines.push(`${i === 0 ? styledHead : ' '.repeat(hang)}${paint(row)}`));
   };
-  // A sentence of the heading or the footer: wrapped like the rest, and the command in it kept whole and in color.
+  // A sentence of the heading or the footer: wrapped like the rest, and the command in it kept whole above the floor
+  // width and broken at its spaces below it, so no row runs past the width a narrow terminal asked for. The command
+  // is painted in color where it fits whole, and as a breakable word where it does not.
   const sentence = (text, { command = null, paint = (x) => x } = {}) => {
-    const held = command ? text.replace(command, () => command.replace(/ /g, '\u0001')) : text;
+    const whole = command && width && command.length <= width;
+    const held = whole ? text.replace(command, () => command.replace(/ /g, '\u0001')) : text;
     const rows = width ? rowsOf(held, width) : [held];
     for (const row of rows) {
       const plain = row.replace(/\u0001/g, ' ');
-      lines.push(command && plain.includes(command) ? plain.split(command).map(paint).join(c.cyan(command)) : paint(plain));
+      lines.push(whole && plain.includes(command) ? plain.split(command).map(paint).join(c.cyan(command)) : paint(plain));
     }
   };
   if (short) {
@@ -277,12 +280,18 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   }
 
   const stats = result.stats;
+  // Findings about the project itself (no main scene, a torn project.godot), not about a script, say so in the
+  // count line for a small sheet: a lone error there must not read as "this script is broken".
+  const missingScene = result.findings.filter((f) => f.id === 'P003');
+  const countText = !result.findings.length && stuck.length ? 'no findings in what it could read'
+    : missingScene.length && result.findings.every((f) => f.id === 'P003') ? `${summaryParts(result.findings).text} (the main scene)`
+    : summaryParts(result.findings).text;
   const pieces = [
     [c.bold('unslop-godot'), 'unslop-godot'],
     [pluralize(stats.files, 'script'), pluralize(stats.files, 'script')],
     ...(stats.scenes ? [[pluralize(stats.scenes, 'scene'), pluralize(stats.scenes, 'scene')]] : []),
     ...(stats.shaders ? [[pluralize(stats.shaders, 'shader'), pluralize(stats.shaders, 'shader')]] : []),
-    ...(() => { const text = !result.findings.length && stuck.length ? 'no findings in what it could read' : summaryParts(result.findings).text; return [[text, text]]; })(),
+    [countText, countText],
     [c.dim(`${stats.ms} ms`), `${stats.ms} ms`],
   ];
   // The counts line is one line, unless a narrow terminal needs it on more: it breaks between its parts.
@@ -336,6 +345,7 @@ export function formatText(result, ctx, { colorize = false, verbose = false, sho
   if (!long) {
     const words = Object.keys(CONFIDENCE_WORD).filter((level) => loud.some((f) => f.confidence === level)).map((level) => `(${CONFIDENCE_WORD[level]})`);
     if (words.length) sentence(`${words.join(' and ')} after a message ${words.length === 1 ? 'marks' : 'mark'} a lead to read, not a verdict.`, { paint: c.dim });
+    if (quiet.length && !loud.length) sentence(`The ${pluralize(quiet.length, 'advisory', 'advisories')} above ${quiet.length === 1 ? 'has' : 'have'} no fix: ${quiet.length === 1 ? 'it is' : 'they are'} notes to read, nothing to apply.`, { paint: c.dim });
   }
   return lines.join('\n');
 }

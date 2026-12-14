@@ -13,7 +13,7 @@ import { compareWithBaseline, fingerprint } from './state.mjs';
 import { documentJson, findingJson, verificationLevel } from './schema.mjs';
 import { placesOf, unexplained } from './unreadable.mjs';
 
-const LIMIT = 8;
+const LIMIT = 6;
 const RANK = { error: 0, warning: 1, advisory: 2 };
 
 /**

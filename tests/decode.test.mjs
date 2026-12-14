@@ -385,7 +385,7 @@ test('explain reads a log from a file, with the line of code, and exits 0', asyn
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^Godot 4\.3 \(from project\.godot\)/);
   assert.match(r.out, /1\. A node path does not lead to a node\n/);
-  assert.match(r.out, /\n {10}label = \$Label\n/);
+  assert.match(r.out, /\n {10}current line: label = \$Label\n/);
   assert.match(r.out, /2\. A variable that should hold something is empty \(null\)  \(2 times\)\n/);
   assert.match(r.out, /This follows from message 1\./);
   assert.match(r.out, /Not recognised:\n {2}- something custom happened/);
@@ -397,7 +397,7 @@ test('--godot names the version and --project still names the project, so the li
   const r = await runCli(['explain', "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'.\n          at: spawn (res://spawner.gd:5)", '--godot', '4.2', '--project', root]);
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^Godot 4\.2 \(from --godot\)/);
-  assert.match(r.out, /\n {10}return s\.instance\(\)\n/);
+  assert.match(r.out, /\n {10}current line: return s\.instance\(\)\n/);
 });
 
 test('the commands an explanation names are written as they are typed here, in text and in JSON', async () => {

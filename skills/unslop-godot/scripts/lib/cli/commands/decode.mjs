@@ -82,7 +82,7 @@ export function decodedText(result, { heading, invoke }) {
     out.push(wrapText(`Godot said: ${m.message}`, WIDTH, '   '));
     if (m.where) {
       out.push(`   Where: ${m.where.file}:${m.where.line}${m.where.function ? `, in ${m.where.function}()` : ''}`);
-      if (m.code) out.push(`          ${m.code}`);
+      if (m.code) out.push(`          current line: ${m.code}`);
     }
     out.push(wrapText(m.means, WIDTH, '   '));
     for (const note of m.notes) out.push(wrapText(note, WIDTH, '   '));

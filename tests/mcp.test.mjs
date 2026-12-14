@@ -451,7 +451,7 @@ test('unslop_explain reads what Godot printed: one message or a log, with the li
     const found = await one(call(1, 'unslop_explain', { message, project: t.root }));
     assert.equal(found.result.isError, false);
     assert.match(text(found), /^Godot 4\.2 \(from project\.godot\)\n\n1\. The object has no such function\n/);
-    assert.match(text(found), /\n {10}return s\.instance\(\)\n/);
+    assert.match(text(found), /\n {10}current line: return s\.instance\(\)\n/);
     assert.match(text(found), /scan --only V003/);
     const json = await one(call(2, 'unslop_explain', { message, project: t.root, format: 'json' }));
     assert.equal(json.result.structuredContent.messages[0].kind, 'no-such-method');

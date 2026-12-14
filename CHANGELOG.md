@@ -4,7 +4,7 @@ This file lists what changed in each version of unslop-godot. It follows [Keep a
 
 ## 0.2.0 - 2026-12-14
 
-Facts through Godot 4.8, six new store-facing rules (X011-X015, W006), and a scan that fails when a script does not read cleanly instead of passing silently.
+Facts through Godot 4.8 stable, six new store-facing rules (X011-X015, W006), and a scan that fails when a script does not read cleanly instead of passing silently. Entries below that mention 4.8-rc1 are the record as it stood then; the newest facts end at 4.8 stable.
 
 Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
 

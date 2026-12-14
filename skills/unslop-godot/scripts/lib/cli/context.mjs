@@ -131,9 +131,20 @@ function projectsBelow(project, command) {
   };
 }
 
+/** This folder is the unslop-godot repository itself, from its root or any folder inside it (the check `openFromArgs` makes), else null. */
+export function repoRootAt(start) {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'skills', 'unslop-godot', 'scripts', 'unslop.mjs'))) return dir;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
 /** What to tell someone who ran the tool where there is no project: the projects below, or where to run it. */
 export function noProjectNote(start, command = 'scan') {
   const abs = resolve(start);
+  const repo = repoRootAt(abs);
+  // The tool's own checkout: fixtures below it are not a first user's project. Name the demo and stop.
+  if (repo && existsSync(join(repo, 'examples', 'slop-arena', 'project.godot'))) return `This folder is the unslop-godot repository, not a Godot project. Try the demo: ${invocation()} ${command} examples/slop-arena`;
   const names = projectsUnder(abs);
   if (!names.length) return `No project.godot at or above ${abs}. Run this in a Godot project folder, or name one: ${invocation()} ${command} <path>`;
   const below = projectsBelow({ root: abs, nestedProjects: names }, command);
@@ -155,13 +166,8 @@ export function openFromArgs(args, { loose = false, command = 'scan' } = {}) {
   // its root or any folder inside it. A scan there reports on fixtures and examples as if
   // they were a game (hundreds of findings), and a fix there edits them. A project that
   // vendors the skill has a project.godot, so it never reaches this line.
-  if (project.loose) {
-    for (let dir = project.root; ; dir = dirname(dir)) {
-      if (existsSync(join(dir, 'skills', 'unslop-godot', 'scripts', 'unslop.mjs'))) {
-        throw new Error(`${resolve(start)} is inside the unslop-godot repository itself (${dir}), not a Godot project: a ${command} here would report on the tool's own fixtures and examples. Name a Godot project instead (from the repository root, examples/slop-arena is the demo), or your game's folder.`);
-      }
-      if (dirname(dir) === dir) break;
-    }
+  if (project.loose && repoRootAt(resolve(start))) {
+    throw new Error(`${resolve(start)} is inside the unslop-godot repository itself, not a Godot project: a ${command} here would report on the tool's own fixtures and examples. Try the demo: ${invocation()} ${command} examples/slop-arena`);
   }
   const below = project.loose && project.nestedProjects?.length ? projectsBelow(project, command) : null;
   const entries = project.looseLimit.toLocaleString('en');
