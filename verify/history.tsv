@@ -490,3 +490,17 @@ ts	id	event	commit	hash	note	result
 2026-12-14T22:37:10Z	waived-tools-review-coverage-mjs	waive	8cdf249		Demo fixture content and one-off analysis tools: the store-review scripts are planted-bad demo input scanned by tests/demo.test.mjs, not product logic; the tools compute coverage/drift reports whose output the test suite checks, with no stateful property of their own to state. scrape_steamworks.py is a Node-freepy one-off scraper kept for reference.	waived
 2026-12-14T22:37:10Z	waived-tools-symptom-routing-mjs	waive	8cdf249		Demo fixture content and one-off analysis tools: the store-review scripts are planted-bad demo input scanned by tests/demo.test.mjs, not product logic; the tools compute coverage/drift reports whose output the test suite checks, with no stateful property of their own to state. scrape_steamworks.py is a Node-freepy one-off scraper kept for reference.	waived
 2026-12-14T22:37:10Z	waived-tools-version-drift-mjs	waive	8cdf249		Demo fixture content and one-off analysis tools: the store-review scripts are planted-bad demo input scanned by tests/demo.test.mjs, not product logic; the tools compute coverage/drift reports whose output the test suite checks, with no stateful property of their own to state. scrape_steamworks.py is a Node-freepy one-off scraper kept for reference.	waived
+2026-12-15T16:44:21Z	engine-copy	run	6f4f33f	fad4ac36d98e2037	exit 0, 5.9 s	holds
+2026-12-15T16:44:39Z	engine-copy	sync	6f4f33f	fad4ac36d98e2037	Reviewed sandbox path mapping and cleanup. Internal links now resolve inside the copy and ignored packs retain explicit dependencies. The sandbox tests include writes through a linked override.	holds
+2026-12-15T16:44:39Z	engine-ends	run	6f4f33f	fad4ac36d98e2037	exit 0, 6.2 s	holds
+2026-12-15T16:44:45Z	engine-ends	sync	6f4f33f	fad4ac36d98e2037	The copy can reject links before launch and drops temporary data on failure. The timeout and process group logic is unchanged.	holds
+2026-12-15T16:44:45Z	engine-safe	run	6f4f33f	fad4ac36d98e2037	exit 0, 6.2 s	holds
+2026-12-15T16:44:52Z	engine-safe	sync	6f4f33f	fad4ac36d98e2037	Reviewed the sandbox changes and marker parsing. All launches still go through the isolated environment and crash guard.	holds
+2026-12-15T16:44:52Z	engine-stopped	run	6f4f33f	fad4ac36d98e2037	exit 0, 31.8 s	holds
+2026-12-15T16:45:24Z	engine-stopped	sync	6f4f33f	fad4ac36d98e2037	Temporary copies stay in the reaper until they are removed, including read-only folder cleanup. Rechecked termination with signals.	holds
+2026-12-15T16:45:24Z	engine-binaries	run	6f4f33f	fad4ac36d98e2037	exit 0, 0.4 s	holds
+2026-12-15T16:45:25Z	engine-binaries	sync	6f4f33f	fad4ac36d98e2037	Reviewed the changes in oracle.mjs. Binary discovery and rejection of unusable named paths are unchanged.	holds
+2026-12-15T16:45:25Z	scan-control	run	6f4f33f	245142861677cf13	exit 0, 5.6 s	holds
+2026-12-15T16:45:31Z	scan-control	sync	6f4f33f	245142861677cf13	Reviewed seven new rules and the serialized scene, argument count and input checks. The good fixtures remain silent and all marked findings match.	holds
+2026-12-15T16:46:09Z	upgrade-occurrences	add	6f4f33f	e62d3ed28bec7ca3	For two lists of up to two diagnostics each, upgrade counts matching occurrences once, reports only excess occurrences as introduced or gone, ignores version wording in static findings and distinguishes engine message text.	unchecked
+2026-12-15T16:46:55Z	upgrade-occurrences	run	6f4f33f	e62d3ed28bec7ca3	exit 0, 0.2 s	holds

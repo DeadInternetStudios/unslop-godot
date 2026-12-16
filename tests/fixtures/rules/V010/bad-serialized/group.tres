@@ -1,0 +1,4 @@
+[gd_resource type="VisualShaderGroup" format=3] ;~ V010
+
+[resource]
+group_name = "Noise"

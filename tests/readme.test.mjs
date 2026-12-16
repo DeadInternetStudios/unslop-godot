@@ -8,7 +8,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { lib, ROOT, runCli } from './helpers.mjs';
+import { pathToFileURL } from 'node:url';
+import { lib, ROOT, runCli, SKILL } from './helpers.mjs';
 
 const { invocation } = await lib('cli/context.mjs');
 const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
@@ -45,7 +46,7 @@ test('every command in the README is a command, and every flag it shows is one t
   }
 });
 
-const RUNS_FREE = new Set(['scan', 'fix', 'explain', 'lookup', 'rules', 'facts', 'init']);
+const RUNS_FREE = new Set(['scan', 'fix', 'explain', 'lookup', 'rules', 'facts', 'init', 'upgrade']);
 
 test('the commands that need no engine run, on the demo or in a small project, and do not fail', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'unslop-readme-'));
@@ -56,7 +57,7 @@ test('the commands that need no engine run, on the demo or in a small project, a
     // The log that `explain --log run.txt` reads.
     writeFileSync(join(dir, 'run.txt'), "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'.\n          at: spawn (res://spawner.gd:5)\n");
     let ran = 0;
-    for (const args of commands.filter((a) => RUNS_FREE.has(a[0]))) {
+    for (const args of commands.filter((a) => RUNS_FREE.has(a[0]) && !a.includes('--engine'))) {
       if (args[0] === 'fix' || args[0] === 'init') assert.ok(args.includes('--dry-run'), `\`unslop ${args.join(' ')}\` writes: the README must show it with --dry-run`);
       const inRepo = args.some((a) => !a.startsWith('--') && existsSync(join(ROOT, a)));
       const r = await runCli(args, { cwd: inRepo ? ROOT : dir });
@@ -67,6 +68,45 @@ test('the commands that need no engine run, on the demo or in a small project, a
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the README commands install into a fresh game and compare releases from that game', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop quick start '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cwd = join(dir, 'Workspace', 'My Game');
+  mkdirSync(cwd, { recursive: true });
+  writeFileSync(join(cwd, 'project.godot'), 'config_version=5\n[application]\nconfig/features=PackedStringArray("4.7")\n');
+  // Stand in for the sibling clone, validate each path and run the CLI in process.
+  cpSync(SKILL, join(cwd, '..', 'unslop-godot', 'skills', 'unslop-godot'), { recursive: true });
+  const lines = blocks.filter((b) => b.lang === 'sh').flatMap((b) => b.text.split('\n'));
+  const run = async (command) => {
+    const line = lines.find((s) => s.startsWith('node ../') && s.includes(' ' + command + ' '));
+    assert.ok(line, `missing quick start command: ${command}`);
+    const [, script, ...argv] = line.split(/\s+/);
+    assert.ok(existsSync(join(cwd, script)), script);
+    if (command === 'init') assert.match(line, /--workspace \.($| )/, 'keep paths valid from a game in a larger repository');
+    const result = await runCli(argv, { cwd });
+    assert.equal(result.code, 0, result.err);
+    return result.out;
+  };
+  await run('init');
+  assert.ok(existsSync(join(cwd, 'AGENTS.md')));
+  const installed = join(cwd, '.agents', 'skills', 'unslop-godot', 'scripts');
+  assert.ok(existsSync(join(installed, 'unslop.mjs')));
+  const { packageVersion } = await import(pathToFileURL(join(installed, 'lib', 'cli', 'context.mjs')).href);
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(packageVersion(), pkg.version);
+  assert.match(await run('upgrade'), /0 new/);
+  assert.equal(existsSync(join(cwd, '.unslop', 'state.json')), false);
+});
+
+test('the Retry diff in the README is the actual review patch', async () => {
+  const shown = blocks.find((b) => b.lang === 'diff' && b.text.includes('RetryButton'));
+  assert.ok(shown);
+  const args = commands.find((a) => a[0] === 'fix' && a.includes('R005'));
+  const preview = await runCli([...args, '--no-color'], { cwd: ROOT });
+  assert.equal(preview.code, 0);
+  assert.ok(preview.out.includes(shown.text.trim()), preview.out);
 });
 
 /** The lines of the first output block that holds `needle`. */

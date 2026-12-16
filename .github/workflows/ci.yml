@@ -121,7 +121,7 @@ jobs:
         env:
           MINOR: ${{ matrix.minor }}
         run: |
-          for rule in T001 A002 T009 T019 T027; do
+          for rule in T001 A002 T009 T019 T027 V017; do
             node tools/engine-agree.mjs "$rule" --godot "$MINOR"
           done
       - name: The clean project loads without an error

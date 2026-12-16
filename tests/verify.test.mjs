@@ -37,6 +37,10 @@ test('the engine runner ends every run, keeps the engine in a home of its own an
   assert.match(check('engine'), /pass {2}inv:every-run-ends-in-time/);
 });
 
+test('upgrade accounts for every matching and unmatched diagnostic exactly once', () => {
+  assert.match(check('upgrade'), /pass  upgrade-occurrences/);
+});
+
 test('the search for a Godot binary reports a named path it cannot use and never picks it', { skip: !posix }, () => {
   assert.match(check('discovery'), /pass {2}inv:the-skipped-are-exactly-the-unusable-named-paths-each-with-its-reason/);
 });

@@ -16,7 +16,7 @@ npm test
 
 In this file, `unslop-godot` means `node skills/unslop-godot/scripts/unslop.mjs`.
 
-The suite has about 1,600 tests and takes three to five minutes on a busy laptop. The tests that start a real Godot engine are off by default, so a plain `npm test` ends with `skipped 10`: those skipped tests are the engine proofs, and nothing else. `UNSLOP_ENGINE_TESTS=1 npm test` turns them on and looks for an engine the way the tool does (`unslop-godot version` lists what it finds). Give a path instead of `1` to use one engine.
+The default suite skips live engine runs and checks that need the demo corpus. Run `UNSLOP_ENGINE_TESTS=/path/to/godot npm test` for the engine checks. Set `UNSLOP_CORPUS` to your local corpus folder to include the corpus checks. See `tools/fetch-corpus.mjs` for the download.
 
 Where things are:
 
@@ -36,7 +36,7 @@ Fixtures come first, and you watch them fail before you write the rule. A fixtur
 
 ### 1. Pick an ID
 
-`unslop-godot rules --status planned` lists the mistakes we have written down and not built, 170 at the moment, each with an ID, a severity and a tier. Take one of those. A rule that the list does not name gets a new ID, and goes in `OWN` in `tests/rule-index.test.mjs` with a reason.
+`unslop-godot rules --status planned` lists the mistakes we have written down and not built, each with an ID, a severity and a tier. Take one of those. A rule that the list does not name gets a new ID, and goes in `OWN` in `tests/rule-index.test.mjs` with a reason.
 
 ### 2. Write the fixtures
 

@@ -66,6 +66,7 @@ const json = async (argv, cwd) => {
 const demo = join(scratch, 'demo');
 cpSync(join(ROOT, 'examples', 'slop-arena'), demo, { recursive: true });
 const scan = await json(['scan', '--json'], demo);
+const upgrade = await json(['upgrade', '--to', '4.8', '--json'], demo);
 const report = await json(['report', '--json', '--keep'], demo);
 const fixDry = await json(['fix', '--dry-run', '--json'], demo);
 
@@ -77,6 +78,7 @@ const configured = project({
 const scanConfigured = await json(['scan', '--json'], configured);
 
 let check = null;
+let comparison = null;
 let probe = null;
 let version = null;
 let versionSkipped = null;
@@ -86,6 +88,18 @@ if (posix) {
   check = await json(['check', project({ 'a.gd': 'extends Node\nvar x = 1\n' }), '--binary', godot, '--json']);
   version = await json(['version', '--json', '--binary', godot], demo);
   versionSkipped = await json(['version', '--json', '--binary', join(scratch, 'no-such-godot')], demo);
+
+  const { compareEngines } = await lib('engine/upgrade.mjs');
+  const { openProject } = await lib('project/project.mjs');
+  const root = project({ 'project.godot': 'config_version=5\n[autoload]\nGame="*res://a.gd"\n', 'a.gd': 'extends Node\n' });
+  const binaries = ['4.7.2', '4.8'].map((version) => ({
+    path: fakeGodot(mkdtempSync(join(scratch, 'engine-')), {
+      version: version + '.stable.official.abc',
+      output: 'SCRIPT ERROR: Compile Error: Identifier not found: Game\n          at: GDScript::reload (res://a.gd:2)\n@@UNSLOP_UNLOADED@@ res://a.gd\n',
+    }),
+    version, channel: 'stable',
+  }));
+  comparison = await compareEngines(binaries.map(({ version }) => ({ project: openProject(root, { godot: version }) })), { binaries });
 
   const probeBin = mkdtempSync(join(scratch, 'probe-'));
   const engine = fakeProbeEngine(probeBin);
@@ -163,6 +177,18 @@ test('target, binary, counts, stats and suppressed', () => {
   matches('suppressed', scanConfigured.suppressed);
   matches('unused suppressions', scanConfigured.unused_suppressions);
   if (posix) matches('binary', [check.binary, probe.binary]);
+});
+
+test('upgrade, both endpoints, the two types of changes and engine coverage', () => {
+  matches('upgrade', [upgrade]);
+  matches('upgrade endpoint', [upgrade.from, upgrade.to]);
+  matches('upgrade changes', [upgrade.static]);
+  matches('stats', [upgrade.stats]);
+  if (posix) {
+    matches('upgrade engine', [comparison]);
+    matches('upgrade run', [comparison.from, comparison.to]);
+    matches('upgrade suppressed', comparison.from.suppressed);
+  }
 });
 
 test('a finding, its fix and an edit', () => {
@@ -273,7 +299,7 @@ function misspelt(value, path, out = []) {
 }
 
 test('every field of every document is snake_case', () => {
-  const docs = { scan, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, explainMessage, rules, facts, lookups, check, probe, version };
+  const docs = { scan, upgrade, comparison, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, explainMessage, rules, facts, lookups, check, probe, version };
   const bad = Object.entries(docs).flatMap(([name, doc]) => (doc ? misspelt(doc, name) : []));
   assert.deepEqual(bad, []);
 });

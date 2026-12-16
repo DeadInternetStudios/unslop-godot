@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+config/features=PackedStringArray("4.3")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+world/custom_shader="textures/streaming/enabled"
+
+[input]
+ui_toggle_fullscreen={
+"deadzone": 0.5,
+"events": []
+}
+
+[custom]
+storage/enable_toggle_fullscreen_shortcut=false
+
+[physics]
+jolt_physics_3d/limits/max_bodies=20480

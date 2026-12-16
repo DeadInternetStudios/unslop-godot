@@ -14,9 +14,9 @@
 //     macOS, so every run also passes `--xr-mode off` (see SAFE_FLAGS).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { readProject } from '../project/godot-config.mjs';
 import { mergeOverride } from './override.mjs';
 
@@ -120,7 +120,7 @@ export function pickGodot(binaries, want) {
   return same ?? binaries[0];
 }
 
-const SKIP = new Set(['.git', '.godot', '.import', '.mono', 'node_modules']);
+const SKIP = new Set(['.git', '.godot', '.import', '.mono', 'node_modules', '.agents', '.claude', '.cursor', '.codex', '.unslop']);
 
 // The folders this process made for engine runs: the copy of a project (with its override.cfg) and
 // the home of each run. A run removes its own when it ends; the reaper below removes the rest when
@@ -136,18 +136,100 @@ function tempDir(prefix) {
 
 function dropTemp(dir) {
   TEMP.delete(dir);
-  rmSync(dir, { recursive: true, force: true });
+  removeTree(dir);
+}
+
+// A copy keeps each folder's mode, and a read-only folder (common in unpacked asset packs)
+// cannot be emptied. Make the tree writable and try once more.
+function removeTree(dir) {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    unlock(dir);
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function unlock(dir) {
+  try { chmodSync(dir, 0o700); } catch { return; }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) unlock(join(dir, entry.name));
+  }
+}
+
+// cpSync can rewrite a relative link to point at the ORIGINAL override.cfg.
+// Resolve chains once, reject escapes, and anchor every link inside the copy.
+function localTarget(root, src) {
+  let real;
+  try { real = realpathSync.native(src); }
+  catch { throw new Error(`Cannot copy ${relative(root, src)}. The link does not resolve.`); }
+  const rel = relative(root, real);
+  if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
+    throw new Error(`Cannot copy ${relative(root, src)}. Its link points outside the project. Put the dependency inside the project or use a static scan.`);
+  }
+  return real;
+}
+
+// .gdignore blocks editor indexing, but Godot still loads e.g.
+// preload("res://tools/base.gd"). Copy only explicitly referenced files and
+// follow their text dependencies. Never walk the rest of a raw asset pack.
+const PROJECT_TEXT = /\.(?:godot|gd|tscn|tres|gdshader|gdshaderinc|gdextension|cs|cfg|import)$/i;
+function copyIgnoredFiles(root, dest, ignored, sources) {
+  const literals = /(?:["']\*?res:\/\/([^"'\r\n]+)["']|(?:\b(?:preload|load)\s*\(\s*|\bextends\s+|#include\s+|\bpath\s*=\s*)["'](?!\*?res:\/\/)([^"'\r\n]+)["'])/g;
+  for (const source of sources) {
+    for (const [, absolute, local] of readFileSync(source, 'utf8').matchAll(literals)) {
+      const path = absolute ? resolve(root, absolute) : resolve(dirname(source), local);
+      const folder = ignored.find((dir) => path.startsWith(dir + sep));
+      if (!folder || !existsSync(path)) continue;
+      const out = join(dest, relative(root, path));
+      if (existsSync(out)) continue;
+      const real = localTarget(root, path);
+      if (!lstatSync(real).isFile()) continue;
+      mkdirSync(dirname(out), { recursive: true });
+      writeFileSync(join(dest, relative(root, folder), '.gdignore'), '');
+      copyFileSync(real, out);
+      if (PROJECT_TEXT.test(path)) sources.push(path);
+    }
+  }
+}
+
+function copyProject(root, dest) {
+  const ignored = [], sources = [];
+  cpSync(root, dest, {
+    recursive: true,
+    filter(src, out) {
+      if (src === root) return true;
+      if (SKIP.has(basename(src))) return false;
+      const stat = lstatSync(src);
+      if (stat.isSymbolicLink()) {
+        const real = localTarget(root, src);
+        const target = join(dest, relative(root, real));
+        symlinkSync(relative(dirname(out), target) || '.', out, lstatSync(real).isDirectory() ? 'dir' : 'file');
+        return false;
+      }
+      if (stat.isDirectory() && existsSync(join(src, '.gdignore'))) {
+        ignored.push(src);
+        return false;
+      }
+      if (stat.isFile() && PROJECT_TEXT.test(src)) sources.push(src);
+      return true;
+    },
+  });
+  if (ignored.length) copyIgnoredFiles(root, dest, ignored, sources);
+  return ignored.map((dir) => relative(root, dir).split(sep).join('/')).sort();
 }
 
 /** A throw-away copy of the project, without caches. `release()` hands the folder to a person to look at. */
 export function makeSandbox(root) {
   const dir = tempDir('unslop-godot-');
   const dest = join(dir, 'project');
-  cpSync(root, dest, {
-    recursive: true,
-    filter: (src) => !SKIP.has(basename(src)),
-  });
-  return { dir, root: dest, cleanup: () => dropTemp(dir), release: () => TEMP.delete(dir) };
+  try {
+    const ignoredDirs = copyProject(realpathSync.native(root), dest);
+    return { dir, root: dest, ignoredDirs, cleanup: () => dropTemp(dir), release: () => TEMP.delete(dir) };
+  } catch (error) {
+    dropTemp(dir);
+    throw error;
+  }
 }
 
 /**
@@ -213,7 +295,7 @@ function installReaper() {
   const reap = () => {
     for (const child of LIVE) signalTree(child, 'SIGKILL');
     for (const dir of TEMP) {
-      try { rmSync(dir, { recursive: true, force: true }); } catch { /* the temp folder is the system's to clean */ }
+      try { removeTree(dir); } catch { /* the temp folder is the system's to clean */ }
     }
     TEMP.clear();
   };
@@ -322,7 +404,7 @@ function genericProblems(body, scriptErrorFiles) {
   const lines = body.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const mark = /^@@UNSLOP_FILE@@ res:\/\/(\S+)/.exec(line);
+    const mark = /^@@UNSLOP_FILE@@ res:\/\/(.+)/.exec(line);
     if (mark) { file = mark[1]; continue; }
     const m = /^(ERROR|WARNING): (.*)$/.exec(line);
     if (!m || !file) continue;
@@ -366,9 +448,10 @@ export function parseOracleOutput(raw, { autoloads = new Set() } = {}) {
     seen.add(key);
     warnings.push({ file: m[2].slice('res://'.length), line: Number(m[3]), message: m[1] });
   }
-  const unloaded = [...out.matchAll(/@@UNSLOP_UNLOADED@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
-  const unbuilt = [...out.matchAll(/@@UNSLOP_UNBUILT@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
-  const checked = [...out.matchAll(/@@UNSLOP_FILE@@ (res:\/\/\S+)/g)].map((m) => m[1].slice('res://'.length));
+  // Paths such as "Menu UI/Start Game.tscn" extend to the end of the marker line.
+  const unloaded = [...out.matchAll(/^@@UNSLOP_UNLOADED@@ res:\/\/(.+)/gm)].map((m) => m[1]);
+  const unbuilt = [...out.matchAll(/^@@UNSLOP_UNBUILT@@ res:\/\/(.+)/gm)].map((m) => m[1]);
+  const checked = [...out.matchAll(/^@@UNSLOP_FILE@@ res:\/\/(.+)/gm)].map((m) => m[1]);
   // a script whose only error was set aside (an autoload name) fails to load all the same, and that is not news either
   const problems = genericProblems(body, new Set([...errors, ...suppressed].map((e) => e.file)));
   return { errors, warnings, problems, suppressed, unloaded, unbuilt, checked, finished };
@@ -413,6 +496,7 @@ export async function askEngine(projectRoot, files, { godot, timeoutMs = 120_000
       refused: imported.refused || checked.refused,
       ms: Date.now() - started,
       raw: plain(checked.out),
+      ignoredDirs: sandbox.ignoredDirs,
       sandbox: keep ? sandbox.root : null,
     };
   } finally {

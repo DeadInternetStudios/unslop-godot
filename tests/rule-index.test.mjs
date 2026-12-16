@@ -15,7 +15,7 @@ const { buildChecklist, CHECKLIST_PATH } = await import(`${ROOT}/tools/build-cat
 
 const index = loadRuleIndex();
 const KINDS = new Set(['pattern', 'facts', 'scene', 'project', 'engine', 'probe', 'judgment']);
-const OWN = ['A007', 'P005', 'V013', 'X011', 'X012', 'X013', 'X014', 'X015']; // shipped rules the documents do not name (P005: a project.godot that Godot cannot read; the X011-X015: what a store's review guide asks a build to do)
+const OWN = ['A007', 'P005', 'U011', 'V013', 'V014', 'V015', 'V016', 'V017', 'X011', 'X012', 'X013', 'X014', 'X015']; // shipped rules the documents do not name (U011: SpinBox format strings, V014-V017: Godot 4.8 migration hazards, P005: a project.godot that Godot cannot read; the X011-X015: what a store's review guide asks a build to do)
 
 test('the index lists each rule once, in order, with values that mean something', () => {
   const ids = index.rules.map((r) => r.id);

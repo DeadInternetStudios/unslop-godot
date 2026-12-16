@@ -22,7 +22,7 @@ export const ROOT = join(HERE, '..');
 
 const AUTHOR = { name: 'Dead Internet' };
 const KEYWORDS = ['godot', 'gdscript', 'godot4', 'linter', 'code-review', 'vibe-coding', 'game-dev', 'agent-skills'];
-const DESCRIPTION = 'Finds and fixes the mistakes AI assistants make in Godot 4 projects, checked against the project\'s own Godot version and, where a Godot binary exists, against the real engine. It repairs code; it does not write new features.';
+const DESCRIPTION = 'Find and fix AI-generated mistakes across GDScript, scenes and project settings. Check the API for your Godot version, compare two releases, or run the game at different frame rates on a temporary copy.';
 
 /** The script, as a hook command writes it: quoted, because the folder may have spaces. */
 export const PLUGIN_SCRIPT = '"${CLAUDE_PLUGIN_ROOT}/skills/unslop-godot/scripts/unslop.mjs"';

@@ -77,9 +77,9 @@ export async function checkProject(project, options) {
   const want = filesToCheck(project, { only });
   const result = {
     ran: false, binary: { path: binary.path, version: binary.version, channel: binary.channel }, relation, strict, deep, target,
-    files: { scripts: want.scripts, scenes: want.scenes }, requested: want.files, unknownFiles: want.unknown,
+    files: { scripts: want.scripts, scenes: want.scenes }, requested: want.files, checkedFiles: [], unknownFiles: want.unknown,
     checked: 0, complete: false, timedOut: false, crashed: false, refused: false, ms: 0,
-    findings: [], unloaded: [], unbuilt: [], suppressed: [], notes: [],
+    findings: [], unloaded: [], unbuilt: [], suppressed: [], ignoredDirs: [], notes: [],
   };
   if (!want.files.length) {
     result.notes.push(want.unknown.length ? `None of the requested files is a script or scene of this project: ${want.unknown.join(', ')}.` : 'The project has no scripts or scenes to check.');
@@ -92,9 +92,11 @@ export async function checkProject(project, options) {
   const asked = await ask(project.root, want.files, { godot: binary.path, timeoutMs, override, warnings: strict, deep });
   result.ran = true;
   Object.assign(result, { timedOut: !!asked.timedOut, crashed: !!asked.crashed, refused: !!asked.refused, ms: asked.ms ?? 0 });
-  result.checked = asked.checked?.length ?? 0;
+  result.checkedFiles = asked.checked ?? [];
+  result.checked = result.checkedFiles.length;
   result.complete = !!asked.finished && !asked.timedOut && !asked.crashed && !asked.refused;
   result.unloaded = asked.unloaded ?? [];
+  result.ignoredDirs = asked.ignoredDirs ?? [];
   result.unbuilt = asked.unbuilt ?? [];
   if (asked.refused) result.notes.push(String(asked.raw ?? 'The engine was not started.'));
   if (asked.crashed) result.notes.push('The engine crashed while loading the project, so the results below are partial. No more engine runs are started in this session.');

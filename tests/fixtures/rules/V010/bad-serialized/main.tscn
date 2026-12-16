@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[sub_resource type="VisualShaderGroup" id="1"] ;~ V010
+group_name = "Noise"
+
+[node name="Score" type="Label"]
+text = "Trail3D"
+resize_font_to_fit = true ;~ V010
+
+[node name="Spark" type="Trail3D" parent="."] ;~ V010
+lifetime = 0.6

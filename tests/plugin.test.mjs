@@ -184,8 +184,8 @@ function toolCalls(body) {
 
 const COMMAND_FILES = readdirSync(join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort();
 
-test('the slash commands are the six the plugin promises', () => {
-  assert.deepEqual(COMMAND_FILES, ['check.md', 'explain.md', 'facts.md', 'fix.md', 'probe.md', 'strict.md']);
+test('the plugin includes a command for each advertised workflow', () => {
+  assert.deepEqual(COMMAND_FILES, ['check.md', 'explain.md', 'facts.md', 'fix.md', 'probe.md', 'strict.md', 'upgrade.md']);
 });
 
 for (const file of COMMAND_FILES) {
@@ -205,7 +205,7 @@ for (const file of COMMAND_FILES) {
 }
 
 test('the read-only commands say so, and the fix command does not forbid editing', () => {
-  for (const f of ['check.md', 'strict.md', 'explain.md']) assert.match(parse(read(`commands/${f}`)).body, /Change nothing|Do not edit any file|Do not apply a fix/);
+  for (const f of ['check.md', 'strict.md', 'explain.md', 'upgrade.md']) assert.match(parse(read(`commands/${f}`)).body, /Change nothing|Do not edit any file|Do not apply a fix/);
   assert.doesNotMatch(parse(read('commands/fix.md')).body, /Change nothing|Do not edit/);
 });
 

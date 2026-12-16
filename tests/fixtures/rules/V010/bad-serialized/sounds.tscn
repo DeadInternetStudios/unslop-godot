@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[sub_resource type="AudioStreamWAV" id="1"]
+
+[sub_resource type="Theme" id="2"]
+Button/sounds/hover_sound = SubResource("1") ;~ V010
+
+[node name="Start" type="Button"]
+theme = SubResource("2")
+theme_override_sounds/pressed_sound = SubResource("1") ;~ V010

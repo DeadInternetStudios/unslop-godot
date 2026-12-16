@@ -58,8 +58,9 @@ test('the description leads with the use, fits the limit and says what it will n
   assert.match(front.description, /^Find and fix the mistakes AI assistants make in Godot code/);
   assert.match(front.description, /Use it (after|when)/);
   assert.match(front.description, /does not write new features/);
-  assert.ok(front.compatibility.length <= 500);
-  assert.match(front.compatibility, /Godot 4/);
+  const compatibility = front.metadata.match(/compatibility: (.+)/)?.[1];
+  assert.ok(compatibility && compatibility.length <= 500);
+  assert.match(compatibility, /Godot 4/);
 });
 
 test('the version in the front matter is the package version, and the facts range is the shipped one', () => {
@@ -147,8 +148,8 @@ test('the commands the skill shows run against a project', async () => {
       assert.doesNotMatch(err, /unknown (option|command)/, line);
       ran.push(argv[0]);
     }
-    for (const needed of ['version', 'scan', 'fix', 'lookup', 'restore', 'report', 'init', 'doctor', 'facts']) assert.ok(ran.includes(needed), `${needed} was not run`);
-    const explained = await runCli(['explain', 'V013'], { cwd: root });
+    for (const needed of ['version', 'scan', 'upgrade', 'fix', 'lookup', 'restore', 'report', 'init', 'doctor', 'facts']) assert.ok(ran.includes(needed), `${needed} was not run`);
+    const explained = await runCli(['explain', 'V014'], { cwd: root });
     assert.equal(explained.code, 0, 'the rule that SKILL.md uses as its example exists');
   } finally {
     rmSync(root, { recursive: true, force: true });
