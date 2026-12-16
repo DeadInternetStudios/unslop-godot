@@ -10,6 +10,7 @@ import { dashed, optionsOf } from './specs.mjs';
 /** What exit code 1 means, for the commands that have a meaning for it. */
 const EXIT_ONE = {
   scan: 'a finding at --fail-on or worse',
+  upgrade: 'a new finding at --fail-on or worse, or an incomplete script parse',
   check: 'an engine error',
   probe: 'a node that runs differently',
   lookup: 'a name it does not know',
@@ -46,6 +47,7 @@ Examples:
 
 Commands:
   scan [path]       Check a Godot project (default: the current folder)
+  upgrade [path]    Compare the project with a newer Godot release without editing files
   check [path]      Have a real Godot load the project, on a copy, and say what it printed
   probe [path]      Play a scene under two frame and tick rates, on a copy: what moves differently?
   fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
@@ -80,6 +82,11 @@ Options:
   --short                scan: plain lines (file:line:col: severity ID message), no wrap, no color
   --width <n>            scan: wrap at n columns, 60 to 400 (0: never). Default: the terminal width
   --preview              scan: also show the diff of the safe fixes
+
+  --to <ver>             upgrade: required destination release, e.g. --to 4.8
+  --from <ver>           upgrade: starting release (default: the project target)
+  --engine               upgrade: also load copies with both matching stable engines
+  --fail-on <level>      upgrade: new issues only, error (default), warning, advisory or never
 
   --tier <name>          fix: auto (default) or review, which adds the fixes that need a look
   --dry-run              fix, init: print what would change and change nothing

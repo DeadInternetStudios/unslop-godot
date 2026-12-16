@@ -196,7 +196,37 @@ test('an engine error on a line the scan also reports is tied to the scan\'s rul
   assert.deepEqual(summarize(check), { errors: 1, warnings: 0, onlyEngine: 0 });
 });
 
-test('an indentation error the engine puts on the line before is still tied to the scan\'s T013, and no other message gets that slack', async () => {
+test('Godot 4.3 can report a legacy keyword on the previous line of code', async () => {
+  const unexpected = 'Unexpected "Identifier" in class body.';
+  const check = async (declaration, { version = '4.3', message = unexpected, first = false } = {}) => {
+    const header = first ? '' : 'extends Node\nsignal died\n';
+    const root = project({ 'a.gd': `${header}\n# Speed\n${declaration}\n` });
+    const p = openProject(root);
+    const out = `@@UNSLOP_FILE@@ res://a.gd\nSCRIPT ERROR: Parse Error: ${message}\n          at: GDScript::reload (res://a.gd:${first ? 0 : 2})\n@@UNSLOP_DONE@@\n`;
+    return checkProject(p, { binary: { ...BIN, version }, scan: scanProject(p), ask: asker(out) });
+  };
+  for (const statement of ['export var speed = 5', 'onready var speed = 5', 'tool']) {
+    const result = await check(statement);
+    assert.deepEqual(result.findings[0].explainedBy, ['V002'], statement);
+    assert.equal(result.findings[0].line, 5);
+    assert.equal(summarize(result).onlyEngine, 0);
+  }
+  const first = await check('tool\nexport var speed = 5', { first: true });
+  assert.equal(first.findings[0].line, 3, 'line zero means the first statement');
+  assert.deepEqual(first.findings[0].explainedBy, ['V002']);
+  const old = 'export var speed = 5';
+  for (const result of [
+    await check(old, { version: '4.2.2' }),
+    await check(old, { message: 'Unexpected "Indent" in class body.' }),
+    await check(`oops()\n${old}`),
+    await check('var speed = 5 setget set_speed'),
+  ]) {
+    assert.equal(summarize(result).onlyEngine, 1);
+    assert.equal(result.findings[0].line, 2);
+  }
+});
+
+test('an indentation error the engine puts on the line before is still tied to the scan\'s T013', async () => {
   const root = project({ 'a.gd': 'extends Node\n\n\nfunc _ready() -> void:\n\tvar x := 1\n    var y := 2\n' });
   const p = openProject(root);
   const scan = scanProject(p);

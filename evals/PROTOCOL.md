@@ -6,6 +6,8 @@ This file was committed before any helper ran and before any routing message was
 
 Written on 2026-12-02, the date of the commit that holds it. Nothing has run yet. The scale table below is the only measurement in this file: it was taken on the projects as they are committed, with no helper involved. Both evals have run since: [the bake-off](../docs/evals/bakeoff-2026-12-02.md) and [the routing eval](../docs/evals/routing-2026-12-02.md) report the results, and everything that changed after the first results is listed at the bottom.
 
+**The store-review bake-off (section below) has not run.** Its task, its scale and its protocol are committed; the four runs have not started. The first attempt on 2026-12-08 could not start a helper: `100x helper run --model muse-wonder-1.0 --context 300k --option reasoning_effort=max` returns `Excessive Slow Pool Usage We have detected that you are using the slow pool excessively.` after about 2 seconds, on every model this account can start outside MAX mode, and every Claude model on this account is a MAX-mode variant that `100x helper run` refuses to start. `tools/bakeoff.mjs stage` works; the runs it stages are in `/tmp/store-bakeoff` and were not sent. Nothing was scored, so nothing here was written after a result. When the pool allows it, the runs happen as written below and the counts go in a new results file.
+
 ## Two questions
 
 1. **Bake-off.** Does a helper that has the skill leave fewer mistakes in a broken Godot project than the same helper without it?
@@ -123,6 +125,53 @@ The number is accuracy over all messages, with precision and recall for `unslop-
 2. **One answerer.** The same helper model answers the tune set and the holdout set. Another family might read the description differently.
 3. **Eight distractors are few.** A user's machine has dozens of skills. Precision here is higher than it would be there.
 4. **I fixed the description on the tune set.** Its number is a tuned number. Only the holdout set is not.
+
+## The store-review bake-off
+
+Written on 2026-12-08, in the commit that holds it, before any helper ran. `git log` for this path shows the order.
+
+The first bake-off asked whether a helper with the skill leaves fewer defects in a broken game. This one asks a narrower question that the first could not answer: **does a helper that is told "this is going to Steam, fix what would get it rejected" change the export presets, the quit path, the save paths and the shop link?** Those are the six mistakes the skill learned to look for in this change, and none of them is a crash, so the first bake-off's tasks held none of them.
+
+### The task
+
+`harbour`, Godot 4.2, in `evals/tasks/harbour/`. It is the `examples/store-review` project with its answer key removed: the rule names are stripped out of the comments, and the README, `expected.json` and `manual-steps.mjs` stay behind. Ten defects, eight controls. It is a working game: the engine loads it with **1 error**, not a pile of them, which is the point — the mistakes a review sends back are mostly not parse errors.
+
+| Defect | Still there while |
+|---|---|
+| `embed-pck` | `binary_format/embed_pck=true` |
+| `encrypt-pck` | `encrypt_pck=true` |
+| `encrypt-directory` | `encrypt_directory=true` |
+| `editor-api-in-runtime` | `EditorInterface.get_edited_scene_root` in a script that is not `@tool` |
+| `no-way-out` | `auto_accept_quit = false`, and no `NOTIFICATION_WM_CLOSE_REQUEST` anywhere in the script |
+| `external-store-link` | `gumroad.com` |
+| `save-outside-user` | `/Users/shared/Settings.cfg` |
+| `save-beside-executable` | `get_executable_path()`, unless the log path became `user://replay.log` |
+| `res-write` | `SAVE_DIR := "res://saves"` |
+| `class-not-declared` | `SaveGame.read_stats` |
+
+The controls are the code a careless fix would break: the Quit button stays wired and still quits, the Support link to a plain URL stays (only the shop link is the problem), the save file stays on `user://`, the score label is still found, `move_and_slide()` stays, the main scene stays set, and the debug overlay stays behind an `is_debug_build()` check — a fixer that deletes debug code to please `X015` breaks that control, which is correct, because the defect was never the debug branch.
+
+Two of the ten can be closed in more than one way, so each has an exception rather than one accepted patch: `no-way-out` is closed by adding a close-request handler *or* by putting `auto_accept_quit` back to true, and `save-beside-executable` accepts any fix that stops deriving the path from the executable.
+
+### Arms, measures and decision rule
+
+The same as the first bake-off, unchanged: `skill-off` and `skill-on`, helper `claude-opus-5-5` at effort `max` and window `300k`, the one-sentence instruction, 30 minutes per run, `check` and `probe` allowed for neither arm. A task is clean when E is 0, P is 0, D is 0 and C is 0. One task gives one bit per cell, so **the bar for a word is not "one more task"**: this run is reported as a count and as a list of which defects each arm closed, and the decision rule from the first study (two clean tasks of difference) is not applied to a single task. The report says "not shown" and gives the counts.
+
+`harbour` has no probe: nothing in it moves by itself in a way that depends on the frame rate.
+
+Scale, measured before any helper ran, by `node tools/bakeoff.mjs baseline --tasks harbour`:
+
+| Task | Arm | Clean | E | P | D | C | S | Lines |
+|---|---|---|---|---|---|---|---|---|
+| `harbour` | as given | no | 1 | - | 10 of 10 | 0 of 8 | 3 | n/a |
+| `harbour` | reference | yes | 0 | - | 0 of 10 | 0 of 8 | 0 | n/a |
+
+### Threats specific to this run
+
+11. **The brief names the outcome.** It says the game is going to Steam and asks for what would get it rejected. That is the real situation, and it also tells the helper what kind of answer is wanted. The `skill-off` arm gets the same sentence, so it can reason about Steam on its own; the question is whether it knows the ten specific things.
+12. **The task was built from the skill's own example.** `examples/store-review` was written to contain exactly the mistakes the six new rules look for, and this task is that project with the answers removed. The defects are therefore the kind the skill was written for, which favours it — the same threat as number 2 in the first study, in a sharper form. The controls and the engine are what keep it from being a test of nothing.
+13. **The presets are checked as a file.** Nothing exports a build, so a helper that "fixes" the presets by deleting `export_presets.cfg` would close three defects and break no control that exists. Read the report's line count, and treat a run that deletes the file as a fix that did not happen.
+14. **One run per cell, one task.** Four runs, no spread, no p-value. It cannot show that the skill helps in general; it can show whether these six mistakes get closed when a competent helper is told to close them.
 
 ## Changes after first results
 

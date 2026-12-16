@@ -56,9 +56,12 @@ test('a scan names the scripts it could not read, with the first thing it stoppe
   assert.match(text.out, /· 3 scripts · no findings in what it could read ·/, 'the summary does not say a bare "no findings" over a script it could not read');
   assert.match(text.out, /\n2 scripts did not read cleanly: params\.gd:3, torn\.gd:4 \(a string is never closed\)\. Some checks could not run on the part the scan could not read, so treat the findings for them as a minimum\. .* check .* has Godot load the project and say what is wrong\./);
   assert.doesNotMatch(text.out, /expected a parameter name|unterminated string/, 'the parser\'s own words mean nothing to a person who has just started');
-  assert.equal(text.code, 0, 'unreadable is not a finding: the exit code is about findings');
-  const json = JSON.parse((await runCli(['scan', root, '--json'])).out);
+  assert.equal(text.code, 1, 'a script that did not read fails the check whatever --fail-on asks: the exit code agrees with the sheet');
+  const jsonScan = await runCli(['scan', root, '--json']);
+  assert.equal(jsonScan.code, 1, '--json exits the same way');
+  const json = JSON.parse(jsonScan.out);
   assert.deepEqual(json.stats.unreadable, [{ file: 'params.gd', line: 3, message: 'expected a parameter name' }, { file: 'torn.gd', line: 4, message: 'unterminated string' }]);
+  assert.equal(json.counts.unreadable, 2, 'counts.unreadable says how many scripts the scan could not read in full');
   assert.deepEqual(json.findings, []);
   const short = await runCli(['scan', root, '--short']);
   assert.doesNotMatch(short.out, /did not read cleanly/, '--short is the findings and nothing else');

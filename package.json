@@ -1,7 +1,7 @@
 {
   "name": "unslop-godot",
-  "version": "0.1.0",
-  "description": "An agent skill, a zero-dependency CLI and an MCP server that find and repair the mistakes weak AI models make in Godot 4 projects, check every claim against the project's own Godot version, and prove each repair with the real engine.",
+  "version": "0.3.0",
+  "description": "Find and fix AI-generated Godot mistakes, compare Godot 4 releases and test movement at different frame rates. An agent skill, CLI and MCP server with no runtime dependencies beyond Node.js.",
   "type": "module",
   "private": true,
   "repository": {

@@ -1,0 +1,5 @@
+config_version=5
+
+[application]
+config/features=PackedStringArray("4.7")
+run/main_scene="res://main.tscn"

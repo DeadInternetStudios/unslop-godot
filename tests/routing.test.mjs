@@ -6,9 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ROOT } from './helpers.mjs';
 
-const routing = await import(join(ROOT, 'tools', 'lib', 'routing.mjs'));
+const routing = await import('../tools/lib/routing.mjs');
 const { NONE, descriptionHash, frontmatter, installedSkills, loadTriggers, recordLook, retiredReason, scoreRouting, selectPrompts, skillList, skillsIn, stage } = routing;
 
 const dirs = [];
@@ -109,7 +108,7 @@ test('other skills can be put in the list: a link to a folder counts, a folder w
   mkdirSync(join(root, 'real'));
   writeFileSync(join(root, 'real', 'SKILL.md'), '---\nname: real\ndescription: A copy that must lose.\n---\n');
   mkdirSync(join(root, 'empty'));
-  symlinkSync(real, join(root, 'linked'));
+  symlinkSync(real, join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
   const extras = skillsIn(root);
   assert.deepEqual(extras.map((s) => s.name), ['linked', 'plain', 'real']);
   assert.equal(extras[1].description, 'A plain one.');

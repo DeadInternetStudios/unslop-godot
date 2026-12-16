@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="30" viewBox="0 0 156 30" role="img" aria-label="node: ≥ 20">
+<title>node: ≥ 20</title>
+<g shape-rendering="crispEdges">
+<path fill="#4269c9" d="M4 0H152V2H154V4H156V26H154V28H152V30H4V28H2V26H0V4H2V2H4Z"/>
+<path fill="#081943" d="M5 1H151V3H153V5H155V25H153V27H151V29H5V27H3V25H1V5H3V3H5Z"/>
+<path fill="#143889" d="M5 1H98V29H5v-2H3v-2H1V5h2V3h2z"/>
+<path fill="#2856b5" d="M5 1H98v1H5zM98 1h1v28h-1z"/>
+<path transform="translate(9 8)" shape-rendering="crispEdges" fill="#73dfff" fill-rule="evenodd" d="M6 0h2v1h2v1h2v1h1v8h-1v1h-2v1H8v1H6v-1H4v-1H2v-1H1V3h1V2h2V1h2zM4 4v6h2V7h1v1h1v2h2V4H8v2H7V5H6V4z"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="12.5">
+<text x="30" y="19" fill="#daebff" font-weight="500" textLength="27" lengthAdjust="spacingAndGlyphs">Node</text>
+<text x="116" y="19" fill="#f7fbff" font-weight="600" textLength="22" lengthAdjust="spacingAndGlyphs">≥20</text>
+</g></svg>

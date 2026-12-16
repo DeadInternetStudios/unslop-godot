@@ -133,8 +133,9 @@ export class Facts {
     } else {
       const parsed = parseVersion(target);
       if (!parsed) throw new Error(`"${target}" is not a Godot version. Write the number, for example 4.3 or 4.2.2.`);
-      const exact = parsed.text === `${parsed.major}.${parsed.minor}` ? null : this.versions.findIndex((v) => v.id === parsed.text);
       const minor = `${parsed.major}.${parsed.minor}`;
+      // 4.7 asks for the latest patch. 4.7.0 pins the original 4.7-stable tag.
+      const exact = parsed.text === minor ? null : this.versions.findIndex((v) => v.id === (parsed.patch === 0 ? minor : parsed.text));
       let index = exact !== null && exact >= 0 ? exact : -1;
       if (index < 0) {
         for (let i = last; i >= 0; i--) if (this.versions[i].minor === minor) { index = i; break; }

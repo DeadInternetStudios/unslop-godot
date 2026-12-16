@@ -71,7 +71,7 @@ test('in a project it checks node, the tool, the facts, the probe script, the pr
     const by = named(doc);
     assert.equal(by.node.status, 'ok');
     assert.match(by.tool.detail, /^unslop-godot \d+\.\d+\.\d+, run as: /);
-    assert.match(by.facts.detail, /^Godot 4\.0 to 4\.\d+(\.\d+)?, 26 versions, built by /);
+    assert.match(by.facts.detail, /^Godot 4\.0 to 4\.\d+(\.\d+)?, \d+ versions, built by /);
     assert.equal(by['probe script'].status, 'ok');
     assert.match(by.project.detail, /^fixture at .*unslop-doctor-.*: target Godot 4\.2, 1 script, 1 scene$/);
     assert.equal(by.config.detail, 'no .unslop.toml (the defaults apply)');

@@ -25,9 +25,10 @@ jobs:
         os: [ubuntu-latest]
         node: ['20', '22', '24']
         include:
-          - os: macos-latest
+          # Use the Intel pool while hosted Apple silicon runners are at capacity.
+          - os: macos-26-intel
             node: '22'
-          # Windows has not been tried yet. This row says what happens; it does not block a merge.
+          # Keep the experimental Windows result visible without blocking a merge.
           - os: windows-latest
             node: '22'
             experimental: true
@@ -51,7 +52,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
           sparse-checkout: tools/data
+      - name: Check that the Steamworks download stayed out of Git history
+        run: |
+          found=$(git rev-list --full-history -1 HEAD -- steam/docs steam/index.json)
+          if [ -n "$found" ]; then
+            echo "::error::The branch history contains a Steamworks download. Review $found and remove the download from history before merging"
+            exit 1
+          fi
       - id: engines
         run: |
           echo "matrix=$(jq -c '{include: .engines}' tools/data/engines.json)" >> "$GITHUB_OUTPUT"
@@ -121,7 +130,7 @@ jobs:
         env:
           MINOR: ${{ matrix.minor }}
         run: |
-          for rule in T001 A002 T009 T019 T027; do
+          for rule in T001 A002 T009 T019 T027 V017; do
             node tools/engine-agree.mjs "$rule" --godot "$MINOR"
           done
       - name: The clean project loads without an error

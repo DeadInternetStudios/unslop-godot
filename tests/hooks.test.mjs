@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { projectGodot } from './harness.mjs';
 import { lib, runCli } from './helpers.mjs';
@@ -58,19 +58,20 @@ test('the host is the one named, else the one whose fields are there', () => {
 });
 
 test('the edited file is found in every shape the hosts send', () => {
+  const paths = (...names) => names.map((name) => resolve(name));
   const abs = join(tmpdir(), 'game', 'player.gd');
   assert.deepEqual(payload.editedFiles({ tool_input: { file_path: abs } }), [abs], 'Claude Code: tool_input.file_path');
   assert.deepEqual(payload.editedFiles({ file_path: abs, edits: [{ old_string: 'a', new_string: 'b' }] }), [abs], 'Cursor afterFileEdit: file_path');
-  assert.deepEqual(payload.editedFiles({ cwd: '/work', tool_input: { file_path: 'scripts/p.gd' } }), ['/work/scripts/p.gd'], 'a relative path means relative to the working folder');
-  assert.deepEqual(payload.editedFiles({ workspace_roots: ['/ws', '/other'], tool_input: { path: 'p.gd', contents: 'x' } }), ['/ws/p.gd'], 'Cursor postToolUse: tool_input.path against the first workspace root');
-  assert.deepEqual(payload.editedFiles({ cwd: '/work', workspace_roots: ['/ws'], tool_input: { path: 'p.gd' } }), ['/work/p.gd'], 'the working folder comes first');
-  assert.deepEqual(payload.editedFiles({ tool_input: { target_file: '/a/b.gd' } }), ['/a/b.gd']);
-  assert.deepEqual(payload.editedFiles({ tool_input: { notebook_path: '/a/n.gd' } }), ['/a/n.gd']);
-  assert.deepEqual(payload.editedFiles({ tool_input: { filePath: '/a/camel.gd' } }), ['/a/camel.gd']);
-  assert.deepEqual(payload.editedFiles({ cwd: '/work', tool_input: { edits: [{ path: 'a.gd' }, { file_path: '/b.gd' }, 'junk', null] } }), ['/work/a.gd', '/b.gd'], 'a list of edits, each with its own path');
-  assert.deepEqual(payload.editedFiles({ cwd: '   ', workspace_roots: [7, '/ws'], tool_input: { path: 'p.gd' } }), ['/ws/p.gd'], 'a blank working folder and a root that is not text are passed over');
-  assert.deepEqual(payload.editedFiles({ tool_input: { path: 'p.gd' } }, '/fallback'), ['/fallback/p.gd'], 'with nothing named, the folder the hook was started in');
-  assert.deepEqual(payload.editedFiles({ file_path: '/a/b.gd', tool_input: { file_path: '/a/b.gd', edits: [{ path: '/a/c.gd' }] } }), ['/a/b.gd', '/a/c.gd'], 'each file once');
+  assert.deepEqual(payload.editedFiles({ cwd: '/work', tool_input: { file_path: 'scripts/p.gd' } }), paths('/work/scripts/p.gd'), 'a relative path means relative to the working folder');
+  assert.deepEqual(payload.editedFiles({ workspace_roots: ['/ws', '/other'], tool_input: { path: 'p.gd', contents: 'x' } }), paths('/ws/p.gd'), 'Cursor postToolUse: tool_input.path against the first workspace root');
+  assert.deepEqual(payload.editedFiles({ cwd: '/work', workspace_roots: ['/ws'], tool_input: { path: 'p.gd' } }), paths('/work/p.gd'), 'the working folder comes first');
+  assert.deepEqual(payload.editedFiles({ tool_input: { target_file: '/a/b.gd' } }), paths('/a/b.gd'));
+  assert.deepEqual(payload.editedFiles({ tool_input: { notebook_path: '/a/n.gd' } }), paths('/a/n.gd'));
+  assert.deepEqual(payload.editedFiles({ tool_input: { filePath: '/a/camel.gd' } }), paths('/a/camel.gd'));
+  assert.deepEqual(payload.editedFiles({ cwd: '/work', tool_input: { edits: [{ path: 'a.gd' }, { file_path: '/b.gd' }, 'junk', null] } }), paths('/work/a.gd', '/b.gd'), 'a list of edits, each with its own path');
+  assert.deepEqual(payload.editedFiles({ cwd: '   ', workspace_roots: [7, '/ws'], tool_input: { path: 'p.gd' } }), paths('/ws/p.gd'), 'a blank working folder and a root that is not text are passed over');
+  assert.deepEqual(payload.editedFiles({ tool_input: { path: 'p.gd' } }, '/fallback'), paths('/fallback/p.gd'), 'with nothing named, the folder the hook was started in');
+  assert.deepEqual(payload.editedFiles({ file_path: '/a/b.gd', tool_input: { file_path: '/a/b.gd', edits: [{ path: '/a/c.gd' }] } }), paths('/a/b.gd', '/a/c.gd'), 'each file once');
   assert.deepEqual(payload.editedFiles({ file_path: 42, tool_input: { file_path: '' } }), [], 'what is not a path is not read as one');
   assert.deepEqual(payload.editedFiles(null), []);
   assert.deepEqual(payload.editedFiles({ tool_input: 'text' }), []);

@@ -70,7 +70,7 @@ test('initialize answers with the version the client asked for, the tools capabi
 test('tools/list names the tools the instructions mention, each with a schema a model can use', async () => {
   const reply = await one(request(1, 'tools/list'));
   const tools = reply.result.tools;
-  assert.deepEqual(tools.map((t) => t.name), ['unslop_version', 'unslop_scan', 'unslop_fix', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain', 'unslop_report']);
+  assert.deepEqual(tools.map((t) => t.name), ['unslop_version', 'unslop_scan', 'unslop_upgrade', 'unslop_fix', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain', 'unslop_report']);
   for (const t of tools) {
     assert.ok(t.description.length > 80, `${t.name} has a description that says when to use it`);
     assert.equal(t.inputSchema.type, 'object');
@@ -83,12 +83,15 @@ test('tools/list names the tools the instructions mention, each with a schema a 
   assert.equal(byName.unslop_explain.inputSchema.required, undefined, 'a rule or a message: neither is required alone');
   assert.deepEqual(Object.keys(byName.unslop_explain.inputSchema.properties).sort(), ['format', 'godot', 'message', 'project', 'rule'], 'no file name: a model cannot ask the server to read a file of its choice');
   const hints = (name) => { const { title, ...rest } = byName[name].annotations; assert.equal(title, byName[name].title, `${name} has the title it lists`); return rest; };
-  for (const name of ['unslop_version', 'unslop_lookup', 'unslop_explain']) {
+  for (const name of ['unslop_lookup', 'unslop_explain']) {
     assert.deepEqual(hints(name), { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} changes nothing and reaches nothing outside`);
   }
   for (const name of ['unslop_scan', 'unslop_check', 'unslop_probe']) {
     assert.deepEqual(hints(name), { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, `${name} leaves the code alone but writes .unslop/state.json into the project, so it is not read-only`);
     assert.match(byName[name].description, /\.unslop folder/, `${name} says where its notes go`);
+  }
+  for (const name of ['unslop_version', 'unslop_upgrade']) {
+    assert.equal(hints(name).readOnlyHint, false, `${name} can launch a project-configured executable`);
   }
   assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, 'a fix rewrites files in the project, so a host is told to ask first; the backup is the way back, and the second run does the same');
   assert.match(byName.unslop_fix.description, /first line of the answer names the project/, 'the description says that a write names the project it changed');
@@ -121,7 +124,7 @@ test('a batch is answered as one array, in order, without answers for notificati
   const [batch] = await talk([JSON.stringify([request(1, 'ping'), { jsonrpc: '2.0', method: 'notifications/initialized' }, request(2, 'tools/list')])]);
   assert.equal(Array.isArray(batch), true);
   assert.deepEqual(batch.map((r) => r.id), [1, 2]);
-  assert.equal(batch[1].result.tools.length, 8);
+  assert.equal(batch[1].result.tools.length, 9);
   assert.deepEqual(await talk([JSON.stringify([{ jsonrpc: '2.0', method: 'notifications/initialized' }])]), [], 'a batch of notifications gets no answer at all');
 });
 
@@ -236,7 +239,7 @@ test('a blank line in the input is not a request, and does not hold up the ones 
 test('mcp --list names the tools without starting a server', async () => {
   const r = await runCli(['mcp', '--list']);
   assert.equal(r.code, 0);
-  assert.equal(r.out.trim().split('\n').length, 8);
+  assert.equal(r.out.trim().split('\n').length, 9);
   assert.match(r.out, /^unslop_scan {2}Scan Godot code for mistakes$/m);
 });
 
@@ -451,7 +454,7 @@ test('unslop_explain reads what Godot printed: one message or a log, with the li
     const found = await one(call(1, 'unslop_explain', { message, project: t.root }));
     assert.equal(found.result.isError, false);
     assert.match(text(found), /^Godot 4\.2 \(from project\.godot\)\n\n1\. The object has no such function\n/);
-    assert.match(text(found), /\n {10}return s\.instance\(\)\n/);
+    assert.match(text(found), /\n {10}current line: return s\.instance\(\)\n/);
     assert.match(text(found), /scan --only V003/);
     const json = await one(call(2, 'unslop_explain', { message, project: t.root, format: 'json' }));
     assert.equal(json.result.structuredContent.messages[0].kind, 'no-such-method');
@@ -647,4 +650,22 @@ test('started from a terminal the server says what it is and how to add it, and 
     Object.defineProperty(process, 'stdin', real);
     io.err = savedErr;
   }
+});
+
+test('unslop_upgrade reports project-specific changes and leaves the session alone', async () => {
+  const t = project({ 'old.gd': 'class_name Trail3D\nextends Node\n' });
+  try {
+    const args = { project: t.root, from: '4.7', to: '4.8', format: 'json' };
+    const reply = await one(call(1, 'unslop_upgrade', args));
+    assert.equal(reply.result.isError, false);
+    const doc = JSON.parse(text(reply));
+    assert.equal(doc.from.godot, '4.7');
+    assert.equal(doc.engine, null);
+    assert.deepEqual(doc.static.introduced.map((f) => f.rule), ['T027']);
+    assert.equal(existsSync(join(t.root, '.unslop')), false);
+    for (const bad of [{ to: null }, { from: 4.7 }, { project: ' ' }, { project: 1 }, { engine: 'yes' }, { to: '--engine' }, { apply: true }]) {
+      const answer = await one(call(2, 'unslop_upgrade', { ...args, ...bad }));
+      assert.equal(answer.result.isError, true);
+    }
+  } finally { t.cleanup(); }
 });

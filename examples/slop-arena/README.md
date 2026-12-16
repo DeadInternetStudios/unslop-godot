@@ -235,6 +235,6 @@ The second runs a real Godot as well, headless and with no sound, on copies only
 
 ## What this does not show
 
-- There is no screenshot. Every engine run in this project is headless, with no window and no sound, so nothing could take one. The art is in [`assets/`](assets/).
+- There is one screenshot, [`fixed-game.png`](fixed-game.png), taken from a windowed run of the fixed game. Every engine run in this project itself is headless, with no window and no sound, so nothing else could take one. The art is in [`assets/`](assets/).
 - A real project does not have 64 mistakes in 16 scripts. The demo has every family at once so each rule has something to find. Other projects measure how the rules do on real code, not this one.
 - The mistakes are mine. I modeled them on what assistants get wrong and did not collect them from a run. A scan that finds all of them has shown only that it finds these.

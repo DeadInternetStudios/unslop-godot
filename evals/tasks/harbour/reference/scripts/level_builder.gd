@@ -1,0 +1,31 @@
+extends Node
+
+var level_name := "harbour"
+
+
+func _ready() -> void:
+	build_level()
+
+
+func build_level() -> void:
+	var scene_root = get_tree().current_scene
+	if scene_root == null:
+		return
+	for i in range(6):
+		var crate = preload("res://scenes/crate.tscn").instantiate()
+		crate.position = Vector2(64.0 * i, 32.0)
+		scene_root.add_child(crate)
+
+
+func report_level() -> void:
+	print("editing ", level_name)
+
+
+func difficulty() -> int:
+	return 3
+
+
+func spawn_debug_helpers() -> void:
+	if OS.is_debug_build():
+		var helper = preload("res://scenes/debug_overlay.tscn").instantiate()
+		add_child(helper)

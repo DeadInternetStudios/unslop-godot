@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="256" viewBox="0 0 816 256" role="img">
+  <title>Distance after 3 seconds in the same scene</title>
+  <defs>
+  <linearGradient id="panel" x2="0" y2="100%"><stop stop-color="#0d2054"/><stop offset="1" stop-color="#050f2e"/></linearGradient>
+  <linearGradient id="horizon" x2="0" y2="100%"><stop stop-color="#061337"/><stop offset="1" stop-color="#295aba"/></linearGradient>
+  <pattern id="floor" width="16" height="8" patternUnits="userSpaceOnUse"><path fill="#1e448d" d="M0 0h15v6H0z"/><path fill="#478bd5" d="M1 0h7v2H1z"/></pattern>
+  <g id="city" shape-rendering="crispEdges">
+  <rect width="360" height="49" fill="url(#horizon)"/>
+  <path fill="#20418d" opacity=".6" d="M0 39V26h14v-7h9v7h20v-3h23v8h24V18h27v10h25V14h10v4h6v9h22V16h14v8h15v-4h8v8h19v-8h14v-9h9v13h19v-4h32v8h24v-8h18v7h13v12z"/>
+  <path fill="#142e71" d="M0 39v-15h10v15z"/><path fill="#467fe5" opacity=".7" d="M2 26h2v2h-2z"/><path fill="#142e71" d="M12 39v-7h10v7z"/><path fill="#467fe5" opacity=".7" d="M14 34h2v2h-2z"/><path fill="#142e71" d="M24 39v-13h10v13z"/><path fill="#467fe5" opacity=".7" d="M26 28h2v2h-2z"/><path fill="#142e71" d="M36 39v-5h10v5z"/><path fill="#467fe5" opacity=".7" d="M38 36h2v2h-2z"/><path fill="#142e71" d="M48 39v-11h10v11z"/><path fill="#467fe5" opacity=".7" d="M50 30h2v2h-2z"/><path fill="#142e71" d="M60 39v-3h10v3z"/><path fill="#467fe5" opacity=".7" d="M62 38h2v2h-2z"/><path fill="#142e71" d="M72 39v-9h10v9z"/><path fill="#467fe5" opacity=".7" d="M74 32h2v2h-2z"/><path fill="#142e71" d="M84 39v-15h10v15z"/><path fill="#467fe5" opacity=".7" d="M86 26h2v2h-2z"/><path fill="#142e71" d="M96 39v-7h10v7z"/><path fill="#467fe5" opacity=".7" d="M98 34h2v2h-2z"/><path fill="#142e71" d="M108 39v-13h10v13z"/><path fill="#467fe5" opacity=".7" d="M110 28h2v2h-2z"/><path fill="#142e71" d="M120 39v-5h10v5z"/><path fill="#467fe5" opacity=".7" d="M122 36h2v2h-2z"/><path fill="#142e71" d="M132 39v-11h10v11z"/><path fill="#467fe5" opacity=".7" d="M134 30h2v2h-2z"/><path fill="#142e71" d="M144 39v-3h10v3z"/><path fill="#467fe5" opacity=".7" d="M146 38h2v2h-2z"/><path fill="#142e71" d="M156 39v-9h10v9z"/><path fill="#467fe5" opacity=".7" d="M158 32h2v2h-2z"/><path fill="#142e71" d="M168 39v-15h10v15z"/><path fill="#467fe5" opacity=".7" d="M170 26h2v2h-2z"/><path fill="#142e71" d="M180 39v-7h10v7z"/><path fill="#467fe5" opacity=".7" d="M182 34h2v2h-2z"/><path fill="#142e71" d="M192 39v-13h10v13z"/><path fill="#467fe5" opacity=".7" d="M194 28h2v2h-2z"/><path fill="#142e71" d="M204 39v-5h10v5z"/><path fill="#467fe5" opacity=".7" d="M206 36h2v2h-2z"/><path fill="#142e71" d="M216 39v-11h10v11z"/><path fill="#467fe5" opacity=".7" d="M218 30h2v2h-2z"/><path fill="#142e71" d="M228 39v-3h10v3z"/><path fill="#467fe5" opacity=".7" d="M230 38h2v2h-2z"/><path fill="#142e71" d="M240 39v-9h10v9z"/><path fill="#467fe5" opacity=".7" d="M242 32h2v2h-2z"/><path fill="#142e71" d="M252 39v-15h10v15z"/><path fill="#467fe5" opacity=".7" d="M254 26h2v2h-2z"/><path fill="#142e71" d="M264 39v-7h10v7z"/><path fill="#467fe5" opacity=".7" d="M266 34h2v2h-2z"/><path fill="#142e71" d="M276 39v-13h10v13z"/><path fill="#467fe5" opacity=".7" d="M278 28h2v2h-2z"/><path fill="#142e71" d="M288 39v-5h10v5z"/><path fill="#467fe5" opacity=".7" d="M290 36h2v2h-2z"/><path fill="#142e71" d="M300 39v-11h10v11z"/><path fill="#467fe5" opacity=".7" d="M302 30h2v2h-2z"/><path fill="#142e71" d="M312 39v-3h10v3z"/><path fill="#467fe5" opacity=".7" d="M314 38h2v2h-2z"/><path fill="#142e71" d="M324 39v-9h10v9z"/><path fill="#467fe5" opacity=".7" d="M326 32h2v2h-2z"/><path fill="#142e71" d="M336 39v-15h10v15z"/><path fill="#467fe5" opacity=".7" d="M338 26h2v2h-2z"/><path fill="#142e71" d="M348 39v-7h10v7z"/><path fill="#467fe5" opacity=".7" d="M350 34h2v2h-2z"/>
+  <path fill="#95d5ff" d="M8 16h2v2H8zM53 7h2v2h-2zM118 12h2v2h-2zM167 6h2v2h-2zM212 8h2v2h-2zM224 16h2v2h-2zM285 10h2v2h-2zM349 11h2v2h-2z"/>
+  <path fill="url(#floor)" d="M0 39h360v10H0z"/><path fill="#6797f2" d="M0 38h360v2H0z"/>
+  </g></defs>
+  <g transform="translate(0 0)">
+    <rect x="1" y="1" width="398" height="254" rx="18" stroke="#3965c2" stroke-width="1.5" fill="url(#panel)"/>
+    <text x="20" y="33" text-anchor="start" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="20" font-weight="600" fill="#ffcb62">Before the fix</text>
+    <text x="380" y="33" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#92c3ff">2 px / frame</text>
+    <path d="M20 49H380" stroke="#2b4a91"/>
+    <g transform="translate(20 76)">
+      <text x="0" y="0" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#f6faff">30 FPS</text>
+      <text x="360" y="0" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="17" font-weight="600" fill="#ffcb62">180 px</text>
+      <g transform="translate(0 10)"><use href="#city"/>
+      <path d="M16 5V38M84.333 5V38" stroke="#ffcb62" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M16 38H84.333" stroke="#ffcb62" stroke-width="2.5"/>
+      <g transform="translate(84.333 38)"><g class="bug0"><g shape-rendering="crispEdges">
+  <path fill="#030b23" d="M-12 -20h3v-4h5v3h12v3h4v14H8v4H-9v-4h-3z"/>
+  <path fill="#ffcb62" d="M-10 -18h3v-4h2v4H7v2h3v10H7v2H-7v-2h-3zM-7 -4h4v3h-5v-2h1zM3 -4h4v1h2v2H3z"/>
+  <path fill="white" d="M-7 -18H6v2H-7zM-10 -16h2v3h-2z"/>
+  <path fill="#0c1a47" d="M-4 -14H9v7H-4z"/>
+  <path fill="#fff" d="M0 -13h2v4H0zM5 -13h2v4H5z"/>
+  <path fill="#2144a6" d="M-8 -10h2v2h-2z"/>
+  </g></g></g></g></g><g transform="translate(20 170)">
+      <text x="0" y="0" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#f6faff">144 FPS</text>
+      <text x="360" y="0" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="17" font-weight="600" fill="#ffcb62">864 px</text>
+      <g transform="translate(0 10)"><use href="#city"/>
+      <path d="M16 5V38M344 5V38" stroke="#ffcb62" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M16 38H344" stroke="#ffcb62" stroke-width="2.5"/>
+      <g transform="translate(344 38)"><g class="bug1"><g shape-rendering="crispEdges">
+  <path fill="#030b23" d="M-12 -20h3v-4h5v3h12v3h4v14H8v4H-9v-4h-3z"/>
+  <path fill="#ffcb62" d="M-10 -18h3v-4h2v4H7v2h3v10H7v2H-7v-2h-3zM-7 -4h4v3h-5v-2h1zM3 -4h4v1h2v2H3z"/>
+  <path fill="white" d="M-7 -18H6v2H-7zM-10 -16h2v3h-2z"/>
+  <path fill="#0c1a47" d="M-4 -14H9v7H-4z"/>
+  <path fill="#fff" d="M0 -13h2v4H0zM5 -13h2v4H5z"/>
+  <path fill="#2144a6" d="M-8 -10h2v2h-2z"/>
+  </g></g></g></g></g></g><g transform="translate(416 0)">
+    <rect x="1" y="1" width="398" height="254" rx="18" stroke="#3965c2" stroke-width="1.5" fill="url(#panel)"/>
+    <text x="20" y="33" text-anchor="start" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="20" font-weight="600" fill="#62f0d7">After the fix</text>
+    <text x="380" y="33" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#92c3ff">120 px / second</text>
+    <path d="M20 49H380" stroke="#2b4a91"/>
+    <g transform="translate(20 76)">
+      <text x="0" y="0" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#f6faff">30 FPS</text>
+      <text x="360" y="0" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="17" font-weight="600" fill="#62f0d7">≈ 360 px</text>
+      <g transform="translate(0 10)"><use href="#city"/>
+      <path d="M16 5V38M152.287 5V38" stroke="#62f0d7" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M16 38H152.287" stroke="#62f0d7" stroke-width="2.5"/>
+      <g transform="translate(152.287 38)"><g class="fixed0"><g shape-rendering="crispEdges">
+  <path fill="#030b23" d="M-12 -20h3v-4h5v3h12v3h4v14H8v4H-9v-4h-3z"/>
+  <path fill="#62f0d7" d="M-10 -18h3v-4h2v4H7v2h3v10H7v2H-7v-2h-3zM-7 -4h4v3h-5v-2h1zM3 -4h4v1h2v2H3z"/>
+  <path fill="white" d="M-7 -18H6v2H-7zM-10 -16h2v3h-2z"/>
+  <path fill="#0c1a47" d="M-4 -14H9v7H-4z"/>
+  <path fill="#fff" d="M0 -13h2v4H0zM5 -13h2v4H5z"/>
+  <path fill="#2144a6" d="M-8 -10h2v2h-2z"/>
+  </g></g></g></g></g><g transform="translate(20 170)">
+      <text x="0" y="0" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="16" font-weight="600" fill="#f6faff">144 FPS</text>
+      <text x="360" y="0" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="17" font-weight="600" fill="#62f0d7">≈ 360 px</text>
+      <g transform="translate(0 10)"><use href="#city"/>
+      <path d="M16 5V38M152.984 5V38" stroke="#62f0d7" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M16 38H152.984" stroke="#62f0d7" stroke-width="2.5"/>
+      <g transform="translate(152.984 38)"><g class="fixed1"><g shape-rendering="crispEdges">
+  <path fill="#030b23" d="M-12 -20h3v-4h5v3h12v3h4v14H8v4H-9v-4h-3z"/>
+  <path fill="#62f0d7" d="M-10 -18h3v-4h2v4H7v2h3v10H7v2H-7v-2h-3zM-7 -4h4v3h-5v-2h1zM3 -4h4v1h2v2H3z"/>
+  <path fill="white" d="M-7 -18H6v2H-7zM-10 -16h2v3h-2z"/>
+  <path fill="#0c1a47" d="M-4 -14H9v7H-4z"/>
+  <path fill="#fff" d="M0 -13h2v4H0zM5 -13h2v4H5z"/>
+  <path fill="#2144a6" d="M-8 -10h2v2h-2z"/>
+  </g></g></g></g></g></g></svg>

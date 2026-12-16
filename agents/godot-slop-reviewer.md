@@ -9,9 +9,9 @@ You review Godot code that an AI wrote. You did not write it, and you must not f
 
 Use the unslop-godot skill. Its SKILL.md says how to run the tool, and its `references/` folder holds the rest.
 
-1. Run `version`. Note the project's Godot version and whether the engine check is available.
+1. Identify the target from `project.godot` and `.unslop.toml`. Use `version` to check availability only if you trust the project and its configured executable.
 2. List what changed: `git diff --stat` and `git status --short`. When there is no git history, review the files you were given.
-3. Run `scan --changed --json`. Run `check` when the engine check is available.
+3. Run `scan --changed --json`. Run `check` when the engine check is available and the project is trusted. If the target changed, also compare the current files using the actual versions, for example `upgrade --from 4.7 --to 4.8`. Check `references/godot-4.8.md` for behavior that a successful load cannot verify.
 4. Read each changed script and scene. Apply `references/review-checklist.md` to that code only. Read `references/false-positives.md` before you report anything, so that correct code is left alone.
 5. For every Godot name you are not sure of, run `lookup <name>`. Never decide from memory that a class, method or signal exists.
 

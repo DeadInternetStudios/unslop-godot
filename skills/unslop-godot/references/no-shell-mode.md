@@ -1,5 +1,7 @@
 # Working without a shell
 
+If MCP is available, use `unslop_version` and `unslop_scan`. For an upgrade, call `unslop_upgrade` with `to` set to the destination and `from` set to the original version if the project already moved. Keep `engine` off for untrusted projects. If you have only source text, use [the 4.8 guide](godot-4.8.md) to check callbacks, shortcuts and project settings by hand.
+
 When you cannot run commands (a chat window, an agent with no terminal), you do the scanner's job by reading. It is slower and it finds less, so the report says what was not run.
 
 If you can read files and search them but not run commands, search the reference pages with Grep instead of reading them whole.

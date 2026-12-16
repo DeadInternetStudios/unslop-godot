@@ -44,6 +44,7 @@ const MATCHERS = {
   T009: /redefined \(original in native class|already exists in parent class/,
   T019: /overrides a method from native class/,
   T027: /hides a (?:native class|built-in type|global script class|autoload singleton)/,
+  V017: /Could not find base class/,
 };
 
 const args = process.argv.slice(2);

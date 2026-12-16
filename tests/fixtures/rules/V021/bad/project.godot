@@ -1,0 +1,14 @@
+config_version=5
+
+[application]
+config/features=PackedStringArray("4.7")
+
+[rendering]
+textures/streaming/enabled=true ;~ V021
+textures/streaming/memory_budget_mb.mobile=256 ;~ V021
+
+[display]
+window/size/enable_toggle_fullscreen_shortcut=false ;~ V021
+
+[audio]
+buses/gui_theme_bus="UI" ;~ V021

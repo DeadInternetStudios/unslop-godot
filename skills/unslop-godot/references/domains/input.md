@@ -46,7 +46,7 @@ jump={
 }
 ```
 
-For a second key, put `, Object(InputEventKey,"physical_keycode":65)` on its own line before the closing `]`. Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1 read this form (`tools/probes/input-action-entry.gd`).
+For a second key, put `, Object(InputEventKey,"physical_keycode":65)` on its own line before the closing `]`. Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8 read this form (`tools/probes/input-action-entry.gd`).
 
 | Key | Code |
 |---|---|

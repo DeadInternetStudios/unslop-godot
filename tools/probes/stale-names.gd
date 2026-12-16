@@ -10,13 +10,13 @@
 #
 #   node tools/run-probe.mjs tools/probes/stale-names.gd --godot 4.2
 #
-# Measured on 4.2.2, 4.7.2 and 4.8-rc1, same answers: change_scene, find_node and set_network_peer
+# Measured on 4.2.2, 4.7.2 and 4.8, same answers: change_scene, find_node and set_network_peer
 # do not exist; Array.remove fails and Array.remove_at does not; deg2rad, Engine.editor_hint,
 # `extends RigidDynamicBody3D` and get_gravity() in an XROrigin3D script do not load; the
 # KinematicCollision2D.collider read, the AcceptDialog.window_title write and the
 # PathFollow3D.unit_offset write each stop with "Invalid ... index" (4.2.2) or "Invalid access to
 # / assignment of property or key" (4.7.2 and later). get_gravity() in a CharacterBody3D script
-# loads on 4.7.2 and 4.8-rc1; on 4.2.2 it does not, the method came in 4.3.
+# loads on 4.7.2 and 4.8; on 4.2.2 it does not, the method came in 4.3.
 extends SceneTree
 
 

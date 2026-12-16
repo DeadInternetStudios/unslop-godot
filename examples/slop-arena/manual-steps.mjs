@@ -5,7 +5,7 @@
 // Run it on a copy of the demo after `fix --tier review`. Each edit must match exactly once,
 // so a folder that is not that copy stops the run instead of being half edited.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,7 +32,7 @@ export function applyManualEdits(root, edits = manualEdits()) {
   return edits.length;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   const root = process.argv[2];
   if (!root) {
     console.error('Usage: node examples/slop-arena/manual-steps.mjs <copy of the demo>');

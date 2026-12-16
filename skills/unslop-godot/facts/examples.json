@@ -10,7 +10,7 @@
         "\ttimer.begin(2.0)",
         "\tvar cam: Camera2D = $Camera2D"
       ],
-      "message": "`Timer.begin` is not in the Godot API (checked 4.0 to 4.7.2).",
+      "message": "`Timer.begin` is not in the Godot API (checked 4.0 to 4.8).",
       "docs": [
         "https://docs.godotengine.org/en/4.3/classes/class_timer.html"
       ],
@@ -481,6 +481,25 @@
         "note": "Project > Project Settings > Application > Run > Main Scene: pick a scene that exists."
       }
     },
+    "P004": {
+      "file": "project.godot",
+      "line": 8,
+      "code": [
+        "renderer/rendering_method=\"gl_compatibility\"",
+        "textures/streaming/enabled=true"
+      ],
+      "message": "The settings for Windows, macOS, Linux and BSD enable texture streaming with `gl_compatibility`, which ignores it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/rendering/texture_streaming.html",
+        "https://docs.godotengine.org/en/4.8/tutorials/export/feature_tags.html#overriding-project-settings"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Disable streaming for Compatibility builds with a feature override. For builds that need streaming, check that the device supports Forward+ or Mobile and import the 3D textures with the Texture2D Streamed importer."
+      }
+    },
     "P005": {
       "file": "project.godot",
       "line": 3,
@@ -897,6 +916,28 @@
         ]
       }
     },
+    "U011": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _ready() -> void:",
+        "\tformat = \"%d%\"",
+        "\tself.format = \"{value} ms\""
+      ],
+      "message": "This SpinBox format ends with a single percent sign. Godot displays `<Invalid>` instead of the number.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/classes/class_spinbox.html#class-spinbox-property-format"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tformat = \"%d%\""
+        ],
+        "after": [
+          "\tformat = \"%d%%\""
+        ]
+      }
+    },
     "V001": {
       "file": "bad.gd",
       "line": 2,
@@ -1125,6 +1166,82 @@
         "note": "Open files with `FileAccess.open(path, FileAccess.READ)` (or `FileAccess.WRITE`). It returns a `FileAccess`, or null when the file cannot be opened, and `FileAccess.get_open_error()` says why. The reading and writing methods keep their names: `get_as_text`, `get_line`, `store_string`."
       }
     },
+    "V014": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "extends Node3D",
+        "func _enter_world() -> void:",
+        "\tprint(\"register with world\")"
+      ],
+      "message": "Godot 4.8 stopped calling `_enter_world()` on `Node3D` nodes. This function needs an explicit caller.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes",
+        "https://docs.godotengine.org/en/4.8/classes/class_node3d.html#class-node3d-constant-notification-enter-world"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "In this class's `func _notification(what: int) -> void:`, call `_enter_world()` when `what == NOTIFICATION_ENTER_WORLD`. Keep any existing notification handlers. If this code also runs on 4.7, rename the old callback and its overrides to avoid running twice."
+      }
+    },
+    "V015": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _input(event: InputEvent) -> void:",
+        "\tif event is InputEventKey and event.pressed and event.alt_pressed and event.keycode == KEY_ENTER:",
+        "\t\ttoggle_screen()"
+      ],
+      "message": "Alt+Enter already toggles fullscreen. This branch also changes window mode.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#input"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Keep one toggle. Bind the desired keys to `ui_toggle_fullscreen` in Input Map (Show Built-in Actions), or keep the script and disable `display/window/size/enable_toggle_fullscreen_shortcut`."
+      }
+    },
+    "V016": {
+      "file": "bad.gd",
+      "line": 9,
+      "code": [
+        "func can_create() -> bool:",
+        "\treturn ClassDB.can_instantiate(\"InventoryItem\")"
+      ],
+      "message": "`bad.gd` declares `class_name InventoryItem`. Since Godot 4.8, `ClassDB.can_instantiate()` returns false for that name.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes",
+        "https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-method-get-global-class-list",
+        "https://docs.godotengine.org/en/4.8/classes/class_script.html#class-script-method-can-instantiate"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "For registration, look for `entry[\"class\"] == &\"InventoryItem\"` in `ProjectSettings.get_global_class_list()`. To test the script itself, use `var script_type: Script = InventoryItem` then `script_type.can_instantiate()`."
+      }
+    },
+    "V017": {
+      "file": "bad.gd",
+      "line": 2,
+      "code": [
+        "extends LocalBase"
+      ],
+      "message": "Godot 4.8 cannot resolve `extends LocalBase` here. `LocalBase` is declared inside the class that extends it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Move `LocalBase` into a separate script and extend it by path."
+      }
+    },
     "V020": {
       "file": "bad.gd",
       "line": 5,
@@ -1144,6 +1261,138 @@
         "after": [
           "var scores: Dictionary = {}"
         ]
+      }
+    },
+    "V021": {
+      "file": "project.godot",
+      "line": 7,
+      "code": [
+        "[rendering]",
+        "textures/streaming/enabled=true",
+        "textures/streaming/memory_budget_mb.mobile=256"
+      ],
+      "message": "`rendering/textures/streaming/enabled` first appears in the Godot 4.8 settings. This project targets 4.7.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-property-rendering-textures-streaming-enabled"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Check what reads this key. If the project must run on 4.7, provide a fallback for that version. Keep keys used by scripts or newer builds."
+      }
+    },
+    "W006": {
+      "file": "bad-editor-api.gd",
+      "line": 4,
+      "code": [
+        "func show_selection() -> void:",
+        "\tvar selection := EditorInterface.get_selection()",
+        "\tfor node in selection.get_selected_nodes():"
+      ],
+      "message": "`EditorInterface` exists only in the editor. This is not a `@tool` script, so in an exported build it fails to load and the scene that uses it does not start.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_engine.html#class-engine-method-is-editor-hint",
+        "https://docs.godotengine.org/en/4.3/tutorials/plugins/running_code_in_the_editor.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Move the editor work into a `@tool` script, or wrap the calls in `if Engine.is_editor_hint():` so the shipped build never reaches them. What the game needs at runtime belongs in a normal script."
+      }
+    },
+    "X011": {
+      "file": "export_presets.cfg",
+      "line": 10,
+      "code": [
+        "binary_format/embed_pck=true",
+        "encrypt_pck=false"
+      ],
+      "message": "The `Windows Desktop` preset embeds the game data in the executable. Ship a plain .pck beside the executable: a store patches what you ship, and a packed or encrypted build makes every update a full download.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/export/exporting_projects.html",
+        "https://docs.godotengine.org/en/4.3/tutorials/export/exporting_pcks.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "In Project > Export, open `Windows Desktop` and turn off \"Embed PCK\" under Resources, then export again. That option is `binary_format/embed_pck` in export_presets.cfg, which the fixer does not rewrite."
+      }
+    },
+    "X012": {
+      "file": "bad-closed-without-handler.gd",
+      "line": 4,
+      "code": [
+        "func _ready() -> void:",
+        "\tget_tree().auto_accept_quit = false",
+        "\tprocess_mode = Node.PROCESS_MODE_ALWAYS"
+      ],
+      "message": "This turns off the window's close button, and no script in the project handles `NOTIFICATION_WM_CLOSE_REQUEST`, so the player cannot quit by closing the window. Handle the notification where you save, or leave `auto_accept_quit` alone.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_scenetree.html#class-scenetree-property-auto-accept-quit",
+        "https://docs.godotengine.org/en/4.3/classes/class_node.html#class-node-constant-notification-wm-close-request"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Add `func _notification(what):` with `if what == NOTIFICATION_WM_CLOSE_REQUEST:` to the script that owns quitting, save there, then call `get_tree().quit()`. If you do not need the confirmation, delete this line."
+      }
+    },
+    "X013": {
+      "file": "bad-absolute.gd",
+      "line": 3,
+      "code": [
+        "const SETTINGS = \"/home/player/.config/game/settings.json\""
+      ],
+      "message": "This writes to `/home/player/.config/game/settings.json`, which an installed game cannot count on. Save under `user://` instead: that is the folder a store's cloud service can sync.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/tutorials/io/data_paths.html"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Replace the path with one under `user://`, for example `user://save.json`, or `user://saves/` plus the slot name. Keep the rest of the call as it is."
+      }
+    },
+    "X014": {
+      "file": "bad-shop-link.gd",
+      "line": 4,
+      "code": [
+        "func _on_buy_pressed() -> void:",
+        "\tOS.shell_open(\"https://example.itch.io/my-game\")"
+      ],
+      "message": "This opens `example.itch.io` from inside the game. A build a store sells keeps purchases in that store's wallet, and the review guide names links to other stores and payment methods as a reason to reject it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_os.html#class-os-method-shell-open"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Take the link out of the build and put it on the store page or the press kit. A donation page or a shop for something else counts too: the build must not send players to a payment page."
+      }
+    },
+    "X015": {
+      "file": "bad-debug-only.gd",
+      "line": 4,
+      "code": [
+        "func apply_starting_bonus() -> void:",
+        "\tif OS.is_debug_build():",
+        "\t\tgold += 100"
+      ],
+      "message": "This branch runs only in a debug build. A release build takes the other path, so if this guards how the game plays, the player never gets it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.3/classes/class_os.html#class-os-method-is-debug-build"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Keep the check for logging and messages. For behaviour, remove the guard or test what you mean, such as `OS.has_feature(\"editor\")` for editor-only work."
       }
     },
     "Y001": {

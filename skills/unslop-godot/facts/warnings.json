@@ -9,7 +9,8 @@
   "4.4",
   "4.5",
   "4.6",
-  "4.7"
+  "4.7",
+  "4.8"
  ],
  "tags": {
   "4.0": {
@@ -43,6 +44,10 @@
   "4.7": {
    "tag": "4.7.2-stable",
    "commit": "ed1daf0bf001b61586d9930840f2f1394092c079"
+  },
+  "4.8": {
+   "tag": "4.8-stable",
+   "commit": "6b1d9928daae3867beddb1110a99468b4b09cf34"
   }
  },
  "levels": {
@@ -422,6 +427,58 @@
    "NATIVE_METHOD_OVERRIDE": "error",
    "GET_NODE_DEFAULT_WITHOUT_ONREADY": "error",
    "ONREADY_WITH_EXPORT": "error",
+   "PROPERTY_USED_AS_FUNCTION": "warn",
+   "CONSTANT_USED_AS_FUNCTION": "warn",
+   "FUNCTION_USED_AS_PROPERTY": "warn"
+  },
+  "4.8": {
+   "UNASSIGNED_VARIABLE": "warn",
+   "UNASSIGNED_VARIABLE_OP_ASSIGN": "warn",
+   "UNUSED_VARIABLE": "warn",
+   "UNUSED_LOCAL_CONSTANT": "warn",
+   "UNUSED_PRIVATE_CLASS_VARIABLE": "warn",
+   "UNUSED_PARAMETER": "warn",
+   "UNUSED_SIGNAL": "warn",
+   "SHADOWED_VARIABLE": "warn",
+   "SHADOWED_VARIABLE_BASE_CLASS": "warn",
+   "SHADOWED_GLOBAL_IDENTIFIER": "warn",
+   "UNREACHABLE_CODE": "warn",
+   "UNREACHABLE_PATTERN": "warn",
+   "STANDALONE_EXPRESSION": "warn",
+   "STANDALONE_TERNARY": "warn",
+   "INCOMPATIBLE_TERNARY": "warn",
+   "UNTYPED_DECLARATION": "ignore",
+   "INFERRED_DECLARATION": "ignore",
+   "UNSAFE_PROPERTY_ACCESS": "ignore",
+   "UNSAFE_METHOD_ACCESS": "ignore",
+   "UNSAFE_CAST": "ignore",
+   "UNSAFE_CALL_ARGUMENT": "ignore",
+   "UNSAFE_VOID_RETURN": "warn",
+   "RETURN_VALUE_DISCARDED": "ignore",
+   "STATIC_CALLED_ON_INSTANCE": "warn",
+   "MISSING_TOOL": "warn",
+   "REDUNDANT_STATIC_UNLOAD": "warn",
+   "REDUNDANT_AWAIT": "warn",
+   "MISSING_AWAIT": "ignore",
+   "ASSERT_ALWAYS_TRUE": "warn",
+   "ASSERT_ALWAYS_FALSE": "warn",
+   "INTEGER_DIVISION": "warn",
+   "NARROWING_CONVERSION": "warn",
+   "INT_AS_ENUM_WITHOUT_CAST": "warn",
+   "INT_AS_ENUM_WITHOUT_MATCH": "warn",
+   "ENUM_VARIABLE_WITHOUT_DEFAULT": "warn",
+   "EMPTY_FILE": "warn",
+   "DEPRECATED_KEYWORD": "warn",
+   "CONFUSABLE_IDENTIFIER": "warn",
+   "CONFUSABLE_LOCAL_DECLARATION": "warn",
+   "CONFUSABLE_LOCAL_USAGE": "warn",
+   "CONFUSABLE_CAPTURE_REASSIGNMENT": "warn",
+   "CONFUSABLE_TEMPORARY_MODIFICATION": "warn",
+   "INFERENCE_ON_VARIANT": "error",
+   "NATIVE_METHOD_OVERRIDE": "error",
+   "GET_NODE_DEFAULT_WITHOUT_ONREADY": "error",
+   "ONREADY_WITH_EXPORT": "error",
+   "ONREADY_WITH_CAST": "warn",
    "PROPERTY_USED_AS_FUNCTION": "warn",
    "CONSTANT_USED_AS_FUNCTION": "warn",
    "FUNCTION_USED_AS_PROPERTY": "warn"

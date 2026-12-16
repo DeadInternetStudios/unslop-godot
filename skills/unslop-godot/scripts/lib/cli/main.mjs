@@ -16,6 +16,7 @@ import { probe } from './commands/probe.mjs';
 import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
 import { scan } from './commands/scan.mjs';
+import { upgrade } from './commands/upgrade.mjs';
 import { version } from './commands/version.mjs';
 import { invocation, noProjectNote, packageVersion } from './context.mjs';
 import { helpFor, printedHelp, shortHelp } from './help.mjs';
@@ -24,7 +25,7 @@ import { io } from './io.mjs';
 export { invocation, packageVersion } from './context.mjs';
 
 const COMMANDS = Object.assign(Object.create(null), {
-  scan, check, probe, fix, report, backup, restore, rules, lookup, explain, facts: factsCommand, version, init, doctor, mcp, hook,
+  scan, upgrade, check, probe, fix, report, backup, restore, rules, lookup, explain, facts: factsCommand, version, init, doctor, mcp, hook,
 });
 
 const HELP_WORDS = new Set(['help', '--help', '-h']);

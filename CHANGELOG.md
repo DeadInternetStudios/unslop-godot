@@ -2,6 +2,54 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Version 0.3.0 adds two-release comparisons for Godot 4. Existing installations can update from this checkout with `node skills/unslop-godot/scripts/unslop.mjs init /path/to/game --copy --update`.
+
+### Added
+
+- `upgrade --to 4.8` and the `unslop_upgrade` MCP tool compare two Godot 4 releases without editing the project or replacing its repair history. Add `--engine` to compare loads on separate copies with both matching stable engines.
+- Seven checks cover 3D world callbacks (V014), overlapping fullscreen shortcuts (V015), script classes in `ClassDB.can_instantiate` (V016), inheritance from an inner class (V017), newer project settings (V021), texture streaming on the Compatibility renderer (P004) and invalid SpinBox formats (U011).
+- Version checks now cover stored scene and resource types, properties and theme items, the fullscreen input action and changes to method signatures. The [4.8 guide](skills/unslop-godot/references/godot-4.8.md) includes migration examples and ways to reproduce behavior changes.
+
+### Fixed
+
+- An explicit patch zero such as `4.7.0` selects the original stable tag. `4.7` continues to use the newest bundled patch.
+- The version guide preserves manual blend-space triangles. A 4.8 save and reload retained them even though the property disappeared from the class reference.
+- Internal symbolic links in temporary copies now resolve inside the copy, including a linked `override.cfg`. Engine checks refuse links with missing or external targets before loading project code.
+- `check` and `probe` skip raw asset packs under `.gdignore` (8.8 GB in the original report) while keeping dependencies referenced by literal paths. Files reached only through dynamic paths can still be absent from a copy.
+- Their cleanup no longer fails with `ENOTEMPTY` when the project has a read-only folder, which is common in unpacked asset packs. The copy keeps each folder's mode, so the temp tree is made writable and removed on a second try. `tests/sandbox.test.mjs` covers both.
+
+## 0.2.0 - 2026-12-14
+
+Facts through Godot 4.8 stable, six new store-facing rules (X011-X015, W006), and a scan that fails when a script does not read cleanly instead of passing silently. Entries below that mention 4.8-rc1 are the record as it stood then; the newest facts end at 4.8 stable.
+
+Published on 2026-12-08, after reading the Steamworks [Store Page and Build Review Process](https://partner.steamgames.com/doc/store/review_process). A store tests the build, and every test it runs has a cause in the project, so six of those causes are now rules. The ones that only the store page decides, such as screenshots, capsule art, pricing and review text, stay out.
+
+### Godot 4.8
+
+Godot 4.8 shipped stable, so the facts now end there: 27 stable tags, 4.0 to 4.8. At 4.8 the class reference has 1,112 classes and 24,949 names, against 1,078 and 24,402 at 4.7.2. Everything that reads the facts moved with them: `unslop facts`, `lookup`, the V010, V011 and V012 rules, and the advice a project newer than the facts gets.
+
+- The version cheat sheet lists the 4.8 names a project written against newer docs will reach for: `Trail3D`, `TabBar.tab_sizing`, `Label.resize_font_to_fit`, `FuzzySearch`, `VisualShaderGroup`, `TextureStreaming`, `SpinBox.format` and `Control.add_theme_sound_override`.
+- It also lists what 4.8 deprecated but still accepts: `SpinBox.prefix` and `SpinBox.suffix` (use `format`), `EditorPlugin._has_main_screen` and `EditorInterface.get_editor_main_screen` (main screens are docks now), `XRInterface.get_projection_for_view` and `AESContext.get_iv_state`. V012 reports any of them as an advisory, as before.
+- 4.8 brings no GDScript syntax change, so `SYNTAX_SINCE` and the T-family rules stay as they were; the upgrade guide's breaking changes are editor and LSP stubs.
+- `godot3-renames.md` and `godot3-to-4.md` were regenerated against the 4.8 class reference. `ResourceFormatLoader.get_resource_type()` left the rename table because Godot 4.8 has a real `get_resource_type()`.
+- `docs/phase0.md` now uses 4.9 as its example of a project newer than the facts.
+- The cheat sheet also has an "Upgrading to Godot 4.8" section for the breaking and behaviour changes a name lookup cannot see, each checked against the facts: `AnimationNodeBlendSpace2D.triangles` is no longer saved or read (rebuild with `add_triangle()`), the `Image.compress()` and `Image.compress_from_channels()` argument formerly called `astc_format` is now `profile` (positional calls are unchanged), `DisplayServer.orientation_changed` now carries a sensor orientation instead of an int, `ScriptEditor` now extends `EditorDock` instead of `PanelContainer`, `ClassDB.can_instantiate()` no longer counts global class scripts, `Node3D._enter_world()`/`_exit_world()` are gone in favour of the `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD` notifications, and the `ui_toggle_fullscreen` shortcut now toggles fullscreen by default.
+- Measured on a real 4.8 engine: `facts/runtime.json` was re-probed on all five builds, the class lists agree except for `VisionOSXRInterface` (the visionOS build alone registers it) and `ShaderGraph` (an internal class the reference does not document), and the engine tests pass (89 of 89).
+
+### Scan
+
+- 67 rules in 17 families. The new `X` family is about what a store checks before it sells the build, and `W006` joins it from the editor side.
+- `X011` reports an export preset with Embed PCK or Encrypt on, which packs the game into one executable and hides the data from the store's own patching. Reads `export_presets.cfg` and points at the option's line.
+- `X012` reports `auto_accept_quit` set to false when no script in the project handles `NOTIFICATION_WM_CLOSE_REQUEST`, which leaves the close button doing nothing.
+- `X013` reports a save written outside `user://`: an absolute path, or one built from `OS.get_executable_path()`. A store's cloud service uploads the `user://` folder, and on macOS, Linux and Windows the install folder is not writable anyway.
+- `X014` reports `OS.shell_open` to another store or payment page: itch.io, Patreon, PayPal, Gumroad and the rest. Steam requires its own wallet for purchases and forbids links to other stores.
+- `X015` reports a branch under `OS.is_debug_build()` or `OS.has_feature("debug")` that does real work, because the release build takes the other path. A branch that only prints stays quiet.
+- `W006` reports an editor class (`EditorInterface`, `EditorPlugin`, `EditorSettings` and the rest) named in a script that ships. It stays quiet in a `@tool` script and under an `Engine.is_editor_hint()` guard.
+- `references/domains/export-platforms.md` has a table from each store question to the rule that answers it, plus the checks nothing scans for: a preset per platform the store page lists, and a signed 64-bit macOS build.
+- The review checklist has a tenth question for a game headed to a store.
+
 ## 0.1.0 - 2026-12-03
 
 The first version. There is no npm package and no plugin listing; get it from this repository or from the GitHub release, which also carries the packaged skill.

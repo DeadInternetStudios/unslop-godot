@@ -3,9 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ROOT } from './helpers.mjs';
 
-const { ansiToHtml, cutMiddle, renderPage } = await import(`${ROOT}/tools/lib/demo-page.mjs`);
+const { ansiToHtml, cutMiddle, renderPage } = await import('../tools/lib/demo-page.mjs');
 
 const ESC = '\u001b';
 

@@ -9,6 +9,7 @@
 
 import { createHash } from 'node:crypto';
 import { fixKind } from './fix/plan.mjs';
+import { unexplained } from './unreadable.mjs';
 
 export const SCHEMA_VERSION = 1;
 
@@ -81,8 +82,8 @@ export function engineFindingJson(e) {
   };
 }
 
-export function countsOf(findings) {
-  const counts = { error: 0, warning: 0, advisory: 0 };
+export function countsOf(findings, extra = {}) {
+  const counts = { error: 0, warning: 0, advisory: 0, ...extra };
   for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
   return counts;
 }
@@ -139,7 +140,7 @@ export function documentJson({ tool, project, scan, check = null, binary = null,
     binary: binary ? { path: binary.path, version: binary.version, status: binary.channel === 'stable' ? 'stable' : binary.channel, relation: binary.relation ?? null } : null,
     verification,
     findings: all,
-    counts: countsOf(all),
+    counts: countsOf(all, { unreadable: unexplained(scan).length }),
     suppressed: [...(scan.suppressed ?? []).map((s) => ({ rule: s.id ?? null, file: res(s.file), line: s.line ?? null, reason: s.reason ?? 'suppressed in the code' })), ...(check?.suppressed ?? []).map((s) => ({ rule: null, file: res(s.file), line: s.line ?? null, reason: s.reason }))],
     timing_ms: timingMs ?? scan.stats?.ms ?? null,
     stats: scan.stats ? snakeKeys(scan.stats) : scan.stats,

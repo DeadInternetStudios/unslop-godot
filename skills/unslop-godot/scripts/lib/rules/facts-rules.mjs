@@ -16,6 +16,7 @@ import { reportMissing } from './beyond.mjs';
 import { adviceFor } from './godot3-advice.mjs';
 import { hintFor } from './hints.mjs';
 import { godot3Classes, isKnownRename } from './renames-data.mjs';
+import { checkSceneVersion } from './scene-version.mjs';
 import { classDocsUrl } from './util.mjs';
 import { editDistance } from '../util/distance.mjs';
 
@@ -319,8 +320,10 @@ defineRule({
   severity: 'error',
   confidence: 'high',
   tier: 'review',
-  summary: 'The script uses a class, method, property, constant or signal that was added after the project\'s Godot version.',
-  why: 'The project says it runs on an older Godot than the one that added this. It parses in a newer editor and fails in the project\'s own.',
+  languages: ['gdscript', 'scene'],
+  summary: 'A script, scene or resource uses an API added after the project\'s Godot version.',
+  why: 'The project targets an older Godot than the one that added this API. A script can fail to parse, a node can become a placeholder and a saved property can lose its value.',
+  checkScene: checkSceneVersion,
   check(ctx, rule) {
     for (const ref of collectRefs(ctx)) {
       if (ref.status !== 'tooNew') continue;
@@ -350,8 +353,10 @@ defineRule({
   severity: 'error',
   confidence: 'high',
   tier: 'review',
-  summary: 'The script uses a class, method, property, constant or signal that exists in older Godot versions but is gone in the project\'s.',
-  why: 'Code written against an older API fails once the project runs a version that removed it.',
+  languages: ['gdscript', 'scene'],
+  summary: 'A script, scene or resource uses an API removed before the project\'s Godot version.',
+  why: 'A script that uses a removed API can fail to load or run. A scene or resource that sets an old property can lose its value when loaded.',
+  checkScene: checkSceneVersion,
   check(ctx, rule) {
     for (const ref of collectRefs(ctx)) {
       if (ref.status !== 'removed') continue;

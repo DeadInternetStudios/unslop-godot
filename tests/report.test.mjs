@@ -156,7 +156,7 @@ test('what is gone from the first scan is fixed, whoever fixed it', async () => 
   assert.ok(r.out.includes(` fix ${root}\` makes it on its own.`), 'and the command to make it names the folder the report was about');
   assert.ok(!r.out.includes('Needs you'), 'nothing is left for a person to decide');
   assert.ok(!r.out.includes('Worth knowing'));
-  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified: the tool read the code; no Godot ran it\. Scan \(Godot facts 4\.0 to 4\.7\.2, \d+ rules\)\.$/m);
+  assert.match(r.out, /\*\*How this was checked:\*\* statically-verified: the tool read the code; no Godot ran it\. Scan \(Godot facts 4\.0 to 4\.8, \d+ rules\)\.$/m);
 });
 
 test('a fixed line reads as a result, not as an instruction, unless the tool made the change', async () => {

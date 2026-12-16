@@ -2,10 +2,11 @@
 // it cannot read, and a second run must change nothing.
 
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { git } from '../tools/lib/engine-source.mjs';
 import { projectGodot } from './harness.mjs';
 import { SKILL, fakeGodot, lib, runCli } from './helpers.mjs';
@@ -33,13 +34,27 @@ const tree = (root) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.isSymbolicLink()) out[p.slice(root.length)] = `-> ${readlinkSync(p)}`;
-      else out[p.slice(root.length)] = readFileSync(p, 'utf8');
+      else out[p.slice(root.length).split(sep).join('/')] = e.isSymbolicLink() ? `-> ${readlinkSync(p)}` : readFileSync(p, 'utf8');
     }
   };
   walk(root);
   return out;
 };
+
+function checkClaudeSkill(root, actions) {
+  const link = join(root, '.claude', 'skills', 'unslop-godot');
+  const copy = join(root, '.agents', 'skills', 'unslop-godot');
+  if (process.platform === 'win32' && !lstatSync(link).isSymbolicLink()) {
+    // Accept a copy only when the OS really denies directory symlinks.
+    assert.throws(() => symlinkSync(copy, join(root, 'test-link'), 'dir'), { code: 'EPERM' });
+    assert.equal(actions.find((a) => a.path === '.claude/skills/unslop-godot').note, 'a copy (links are not allowed here)');
+    assert.deepEqual(tree(link), tree(copy));
+  } else {
+    assert.equal(lstatSync(link).isSymbolicLink(), true);
+    assert.equal(readlinkSync(link), join('..', '..', '.agents', 'skills', 'unslop-godot'), 'a relative link, so the project can move');
+  }
+  assert.equal(existsSync(join(link, 'SKILL.md')), true);
+}
 
 const summary = (actions) => Object.fromEntries(actions.map((a) => [a.path, a.action]));
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -226,10 +241,7 @@ test('--copy puts the skill in the project, links it for Claude Code and points 
     assert.ok(existsSync(join(copy, 'SKILL.md')));
     assert.ok(existsSync(join(copy, 'scripts', 'unslop.mjs')));
     assert.ok(existsSync(join(copy, 'facts', 'manifest.json')), 'the facts go with it');
-    const link = join(t.root, '.claude', 'skills', 'unslop-godot');
-    assert.equal(lstatSync(link).isSymbolicLink(), true);
-    assert.equal(readlinkSync(link), join('..', '..', '.agents', 'skills', 'unslop-godot'), 'a relative link, so the project can move');
-    assert.equal(existsSync(join(link, 'SKILL.md')), true);
+    checkClaudeSkill(t.root, actions);
 
     const claude = json(join(t.root, '.claude', 'settings.json'));
     assert.equal(claude.hooks.PostToolUse[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/.agents/skills/unslop-godot/scripts/unslop.mjs" hook post-edit --host claude');
@@ -251,8 +263,8 @@ test('the copy runs by itself: it imports nothing from outside its own folder', 
   try {
     initProject({ root: t.root }, { copy: true });
     const copy = join(t.root, '.agents', 'skills', 'unslop-godot');
-    const { main } = await import(join(copy, 'scripts', 'lib', 'cli', 'main.mjs'));
-    const { io } = await import(join(copy, 'scripts', 'lib', 'cli', 'io.mjs'));
+    const { main } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'main.mjs')).href);
+    const { io } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'io.mjs')).href);
     const out = [];
     const saved = io.out;
     io.out = (chunk) => { out.push(String(chunk)); return true; };
@@ -420,7 +432,7 @@ test('--copy for Claude Code makes the .claude folder when only the flag asks fo
   try {
     const actions = initProject({ root: t.root }, { copy: true, claude: true });
     assert.equal(summary(actions)['.claude/skills/unslop-godot'], 'created');
-    assert.equal(lstatSync(join(t.root, '.claude', 'skills', 'unslop-godot')).isSymbolicLink(), true);
+    checkClaudeSkill(t.root, actions);
     assert.equal(existsSync(join(t.root, '.claude', 'settings.json')), true);
   } finally {
     t.cleanup();

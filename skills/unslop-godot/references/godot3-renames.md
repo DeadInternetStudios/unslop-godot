@@ -1,6 +1,6 @@
 # Godot 3 names that Godot 4 renamed
 
-The engine's own conversion table, kept where its row is certain and the Godot 4 name exists in the Godot 4.7.2 class reference. `unslop fix` applies the safe ones. This page is long: search it for the Godot 3 name (for example `add_color_override`) and do not read it whole. Syntax, changed calls and the names with no replacement are on [godot3-to-4.md](godot3-to-4.md).
+The engine's own conversion table, kept where its row is certain and the Godot 4 name exists in the Godot 4.8 class reference. `unslop fix` applies the safe ones. This page is long: search it for the Godot 3 name (for example `add_color_override`) and do not read it whole. Syntax, changed calls and the names with no replacement are on [godot3-to-4.md](godot3-to-4.md).
 
 ## Classes and types
 
@@ -362,7 +362,6 @@ The engine's own conversion table, kept where its row is certain and the Godot 4
 | `get_plugin_name()` | `_get_plugin_name()` | `EditorPlugin` |
 | `get_preset_count()` | `_get_preset_count()` | `EditorImportPlugin` |
 | `get_render_targetsize()` | `get_render_target_size()` | `XRInterface` |
-| `get_resource_type()` | `_get_resource_type()` | `ResourceFormatLoader` |
 | `get_result()` | `get_data()` | `JSON` |
 | `get_reverb_bus()` | `set_reverb_bus_name()` | `Area3D` |
 | `get_rotation_quat()` | `get_rotation_quaternion()` | `Basis` |
@@ -626,6 +625,8 @@ The engine's own conversion table, kept where its row is certain and the Godot 4
 | `margin_left` | `offset_left` | `Control -- Breaks NinePatchRect`, `StyleBox.` |
 | `margin_right` | `offset_right` | `Control -- Breaks NinePatchRect`, `StyleBox.` |
 | `margin_top` | `offset_top` | `Control -- Breaks NinePatchRect`, `StyleBox.` |
+| `navmesh` | `navigation_mesh` | `NavigationRegion3D` |
+| `navpoly` | `navigation_polygon` | `NavigationRegion2D` |
 | `neighbor_dist` | `neighbor_distance` | `NavigationAgent2D`, `NavigationAgent3D` |
 | `octaves` | `fractal_octaves` | `OpenSimplexNoise -> FastNoiseLite` |
 | `offset_h` | `drag_horizontal_offset` | `Camera2D` |
@@ -658,6 +659,7 @@ The engine's own conversion table, kept where its row is certain and the Godot 4
 | `ss_reflections_max_steps` | `ssr_max_steps` | `Environment` |
 | `syntax_highlighting` | `syntax_highlighter` | `TextEdit` |
 | `tangent` | `orthogonal` | `Vector2` |
+| `target_location` | `target_position` | `NavigationAgent2D`, `NavigationAgent3D` |
 | `toplevel` | `top_level` | `Node` |
 | `translation` | `position` | `Node3D` |
 | `unit_db` | `volume_db` | `AudioStreamPlayer3D` |
@@ -778,4 +780,4 @@ The engine's own conversion table, kept where its row is certain and the Godot 4
 
 Godot 3 color names were lower case words. Godot 4 writes them in upper case with underscores: `Color.aliceblue` is `Color.ALICE_BLUE`, `Color.antiquewhite` is `Color.ANTIQUE_WHITE`, `Color.blanchedalmond` is `Color.BLANCHED_ALMOND`. 146 names follow that rule. `unslop lookup Color.<name>` gives the Godot 4 one.
 
-The engine's table has 89 more rows that are left out. For each, either the Godot 4 name does not exist in Godot 4.7.2, or the Godot 3 name still means something in Godot 4.
+The engine's table has 87 more rows that are left out. For each, either the Godot 4 name does not exist in Godot 4.8, or the Godot 3 name still means something in Godot 4.

@@ -1,31 +1,37 @@
 {
  "schema": 2,
- "engine": "4.7.2.stable.official.ed1daf0bf",
- "version": "4.7.2",
+ "engine": "4.8.stable.official.6b1d9928d",
+ "version": "4.8",
  "measured": [
   {
    "engine": "4.2.2.stable.official.15073afe3",
    "version": "4.2.2",
    "hidden": 29,
-   "compat": 26
+   "compat": 8
   },
   {
    "engine": "4.4.1.stable.official.49a5bc7b6",
    "version": "4.4.1",
    "hidden": 113,
-   "compat": 33
+   "compat": 15
   },
   {
    "engine": "4.6.3.stable.official.7d41c59c4",
    "version": "4.6.3",
    "hidden": 115,
-   "compat": 26
+   "compat": 14
   },
   {
    "engine": "4.7.2.stable.official.ed1daf0bf",
    "version": "4.7.2",
    "hidden": 115,
-   "compat": 26
+   "compat": 14
+  },
+  {
+   "engine": "4.8.stable.official.6b1d9928d",
+   "version": "4.8",
+   "hidden": 114,
+   "compat": 8
   }
  ],
  "hidden": {
@@ -264,53 +270,20 @@
    "on_skeleton_update",
    "physics_interpolation_mode"
   ],
-  "BoxShape3D": [
-   "extents"
+  "ConvertTransformModifier3D": [
+   "is_global",
+   "set_global"
   ],
-  "Decal": [
-   "extents"
+  "CopyTransformModifier3D": [
+   "is_global",
+   "set_global"
   ],
-  "FogVolume": [
-   "extents"
-  ],
-  "GPUParticlesAttractorBox3D": [
-   "extents"
-  ],
-  "GPUParticlesAttractorVectorField3D": [
-   "extents"
-  ],
-  "GPUParticlesCollisionBox3D": [
-   "extents"
-  ],
-  "GPUParticlesCollisionHeightField3D": [
-   "extents"
-  ],
-  "GPUParticlesCollisionSDF3D": [
-   "extents"
-  ],
-  "NavigationAgent2D": [
-   "target_location",
-   "time_horizon"
-  ],
-  "NavigationAgent3D": [
-   "agent_height_offset",
-   "target_location",
-   "time_horizon"
-  ],
-  "NavigationRegion2D": [
-   "navpoly"
-  ],
-  "NavigationRegion3D": [
-   "navmesh"
+  "IterateIK3D": [
+   "is_joint_using_rest_for_limitation",
+   "set_joint_use_rest_for_limitation"
   ],
   "Polygon2D": [
    "bones"
-  ],
-  "RectangleShape2D": [
-   "extents"
-  ],
-  "ReflectionProbe": [
-   "extents"
   ],
   "SkeletonProfile": [
    "is_required",
@@ -328,9 +301,6 @@
   ],
   "TileMap": [
    "cell_quadrant_size"
-  ],
-  "VoxelGI": [
-   "extents"
   ]
  },
  "skipped": [
@@ -341,6 +311,7 @@
   "DisplayServer",
   "ENetPacketPeer",
   "EditorCommandPalette",
+  "EditorContextMenuPlugin",
   "EditorDebuggerPlugin",
   "EditorDebuggerSession",
   "EditorDock",
@@ -381,6 +352,7 @@
   "FileAccess",
   "FileSystemDock",
   "GDExtensionManager",
+  "GDScriptTextDocument",
   "Geometry2D",
   "Geometry3D",
   "Input",
@@ -406,6 +378,7 @@
   "OpenXRInteractionProfileEditorBase",
   "OpenXRInteractionProfileMetadata",
   "OpenXRInterface",
+  "OpenXRPlaneTracker",
   "OpenXRSpatialAnchorCapability",
   "OpenXRSpatialCapabilityConfigurationBaseHeader",
   "OpenXRSpatialComponentBounded2DList",
@@ -416,12 +389,15 @@
   "OpenXRSpatialEntityTracker",
   "OpenXRSpatialMarkerTrackingCapability",
   "OpenXRSpatialPlaneTrackingCapability",
+  "OpenXRStructureBase",
   "PackedDataContainerRef",
   "Performance",
   "PhysicsDirectBodyState2D",
   "PhysicsDirectBodyState2DExtension",
   "PhysicsDirectBodyState3D",
   "PhysicsDirectBodyState3DExtension",
+  "PhysicsDirectSpaceState2D",
+  "PhysicsDirectSpaceState3D",
   "PhysicsServer2D",
   "PhysicsServer3D",
   "PhysicsServer3DExtension",
@@ -448,6 +424,7 @@
   "ScriptEditorBase",
   "ScriptLanguageExtension",
   "TLSOptions",
+  "ThemeDB",
   "TileData",
   "TranslationServer",
   "TreeItem",

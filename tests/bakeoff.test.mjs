@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ROOT } from './helpers.mjs';
 
-const lib = await import(join(ROOT, 'tools', 'lib', 'bakeoff.mjs'));
+const lib = await import('../tools/lib/bakeoff.mjs');
 const { ARMS, TASKS_DIR, SKILL_DIR, baseline, changeSize, clean, controlsBroken, defectPresent, defectsLeft, engineFor, filesOf, instruments, lineDifference, loadTasks, materialize, stage, taskText, tables, verdict } = lib;
 
 const dirs = [];
@@ -22,8 +22,11 @@ const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
 // ---------------------------------------------------------------------------
 // the tasks
 
-test('there are four tasks, each with a project, a reference, a brief, defects and controls', () => {
-  assert.deepEqual(tasks.map((t) => t.id), ['orbs', 'runner', 'turret', 'shelf']);
+test('every task has a project, a reference, a brief, defects and controls', () => {
+  // The first study ran these four. `harbour` came later, with its own section of the protocol, and
+  // is a task like the others: the checks below are what a task has to be, not how many there are.
+  for (const id of ['orbs', 'runner', 'turret', 'shelf', 'harbour']) assert.ok(byId[id], `${id} is a task`);
+  assert.equal(new Set(tasks.map((t) => t.id)).size, tasks.length, 'task ids are unique');
   for (const t of tasks) {
     assert.match(t.godot, /^4\.\d+$/);
     assert.ok(existsSync(join(TASKS_DIR, t.id, 'project', 'project.godot')), `${t.id} has a project`);
@@ -148,11 +151,11 @@ test('what a run changed is the files that differ and their lines, without the e
 test('each task is staged twice, once for each arm, in a folder whose name does not say which', () => {
   const dest = temp();
   const manifest = stage(dest, { tasks, seed: 7 });
-  assert.equal(manifest.runs.length, 8);
+  assert.equal(manifest.runs.length, tasks.length * 2);
   assert.deepEqual([...new Set(manifest.runs.map((r) => r.arm))].sort(), [...ARMS].sort());
   for (const t of tasks) assert.equal(manifest.runs.filter((r) => r.task === t.id).length, 2);
   for (const run of manifest.runs) {
-    assert.match(run.id, /^r\d$/);
+    assert.match(run.id, /^r\d+$/);
     const dir = join(dest, 'runs', run.id);
     assert.deepEqual(filesOf(join(dir, 'project')), filesOf(join(TASKS_DIR, run.task, 'project')));
     assert.ok(existsSync(join(dir, 'TASK.md')));

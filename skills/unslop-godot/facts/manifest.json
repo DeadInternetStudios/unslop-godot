@@ -2,7 +2,7 @@
   "schema": 1,
   "source": "https://github.com/godotengine/godot",
   "generator": "tools/build-facts.mjs",
-  "generatorHash": "d927596956fb",
+  "generatorHash": "797edc8bf820",
   "versions": [
     {
       "id": "4.0",
@@ -133,6 +133,11 @@
       "id": "4.7.2",
       "tag": "4.7.2-stable",
       "minor": "4.7"
+    },
+    {
+      "id": "4.8",
+      "tag": "4.8-stable",
+      "minor": "4.8"
     }
   ],
   "sourceCommits": {
@@ -161,7 +166,8 @@
     "4.6.3-stable": "35e80b3a8822a9df9be390814b62f44c0a9c69e8",
     "4.7-stable": "5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88",
     "4.7.1-stable": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
-    "4.7.2-stable": "ed1daf0bf001b61586d9930840f2f1394092c079"
+    "4.7.2-stable": "ed1daf0bf001b61586d9930840f2f1394092c079",
+    "4.8-stable": "6b1d9928daae3867beddb1110a99468b4b09cf34"
   },
   "counts": [
     {
@@ -319,13 +325,19 @@
       "classes": 1078,
       "symbols": 24402,
       "deprecated": 480
+    },
+    {
+      "version": "4.8",
+      "classes": 1112,
+      "symbols": 24949,
+      "deprecated": 521
     }
   ],
   "symbols": {
     "file": "symbols.json.gz",
-    "bytesJson": 1963531,
-    "bytesGzip": 291293,
-    "sha256": "de4c67a66456c3b76de5bb724c83d57f08ac4f51c1aab8d6a019c41269e700c5",
-    "classes": 1081
+    "bytesJson": 2012769,
+    "bytesGzip": 299445,
+    "sha256": "9da33cbf43bc27d2e89b4fffca0d5df08451002bfb9ba24b669d4c5bb144a92f",
+    "classes": 1115
   }
 }

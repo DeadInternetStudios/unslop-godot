@@ -25,7 +25,7 @@ const FAILS_ON = {
   error: 'The job fails on errors.',
   warning: 'The job fails on warnings and errors.',
   advisory: 'The job fails on any finding.',
-  never: 'The job does not fail on findings.',
+  never: 'The job does not fail on findings. A script the scan could not read still fails it.',
 };
 /** GitHub shows at most this many annotations of one kind per step. */
 export const ANNOTATION_CAP = 10;
@@ -65,6 +65,7 @@ export function countLine(counts) {
   if (counts.error) parts.push(plural(counts.error, 'error'));
   if (counts.warning) parts.push(plural(counts.warning, 'warning'));
   if (counts.advisory) parts.push(plural(counts.advisory, 'advisory', 'advisories'));
+  if (counts.unreadable) parts.push(plural(counts.unreadable, 'script unreadable', 'scripts unreadable'));
   return parts.length ? parts.join(', ') : 'no findings';
 }
 

@@ -5,13 +5,16 @@
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { buildPlugin, outOfDate, PLUGIN_SCRIPT } from '../tools/build-plugin.mjs';
 import { projectGodot } from './harness.mjs';
 import { CLI, FIXTURES, ROOT, SKILL, lib, runCli } from './helpers.mjs';
 
 const { io } = await lib('cli/io.mjs');
+// Node 20 can start registered tests during a top-level await. Finish capturing
+// help before the hook tests use the same CLI output streams.
+const HELP = (await runCli(['--help'])).out;
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const json = (rel) => JSON.parse(read(rel));
@@ -89,7 +92,7 @@ test('each hook runs this repository\'s script, with the event and host its file
       assert.equal(found.length, 1, `${host} ${event}: one command`);
       const [node, script, ...rest] = words(found[0].command);
       assert.equal(node, 'node');
-      assert.equal(script, CLI, `${host} ${event}: the script path resolves to the one in the skill`);
+      assert.equal(resolve(script), CLI, `${host} ${event}: the script path resolves to the one in the skill`);
       assert.ok(existsSync(script));
       assert.deepEqual(rest, ['hook', name, '--host', host]);
       assert.ok(found[0].command.includes(PLUGIN_SCRIPT), 'the path is quoted, because folders have spaces');
@@ -109,7 +112,7 @@ test('the hooks fire for the tools that write files, and for nothing else', () =
 /** Run the hook command from a plugin file on a documented payload, the way the host would. */
 async function hookAnswer(file, event, fixture, project, state) {
   const found = commandsOf({ [event]: file[event] })[0];
-  const body = readFileSync(join(FIXTURES, 'hooks', fixture), 'utf8').replaceAll('${PROJECT}', project);
+  const body = readFileSync(join(FIXTURES, 'hooks', fixture), 'utf8').replaceAll('${PROJECT}', () => JSON.stringify(project).slice(1, -1));
   const saved = io.in;
   const keep = { claude: process.env.CLAUDE_PLUGIN_DATA, cursor: process.env.CURSOR_PLUGIN_DATA };
   io.in = async () => body;
@@ -173,7 +176,6 @@ test('the payload fixtures say that they were documented, not recorded', () => {
 
 // ----- commands and the agent --------------------------------------------------------------------
 
-const HELP = (await runCli(['--help'])).out;
 const CLI_COMMANDS = new Set([...HELP.matchAll(/^ {2}([a-z]+)\b/gm)].map((m) => m[1]));
 const HELP_FLAGS = new Set([...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]));
 
@@ -184,8 +186,8 @@ function toolCalls(body) {
 
 const COMMAND_FILES = readdirSync(join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort();
 
-test('the slash commands are the six the plugin promises', () => {
-  assert.deepEqual(COMMAND_FILES, ['check.md', 'explain.md', 'facts.md', 'fix.md', 'probe.md', 'strict.md']);
+test('the plugin includes a command for each advertised workflow', () => {
+  assert.deepEqual(COMMAND_FILES, ['check.md', 'explain.md', 'facts.md', 'fix.md', 'probe.md', 'strict.md', 'upgrade.md']);
 });
 
 for (const file of COMMAND_FILES) {
@@ -205,7 +207,7 @@ for (const file of COMMAND_FILES) {
 }
 
 test('the read-only commands say so, and the fix command does not forbid editing', () => {
-  for (const f of ['check.md', 'strict.md', 'explain.md']) assert.match(parse(read(`commands/${f}`)).body, /Change nothing|Do not edit any file|Do not apply a fix/);
+  for (const f of ['check.md', 'strict.md', 'explain.md', 'upgrade.md']) assert.match(parse(read(`commands/${f}`)).body, /Change nothing|Do not edit any file|Do not apply a fix/);
   assert.doesNotMatch(parse(read('commands/fix.md')).body, /Change nothing|Do not edit/);
 });
 

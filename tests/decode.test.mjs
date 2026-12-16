@@ -1,6 +1,6 @@
 // What Godot's messages mean: the catalog, held to what five engines print.
 //
-// The record (tests/fixtures/runtime-said.json) is what Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8-rc1
+// The record (tests/fixtures/runtime-said.json) is what Godot 4.2.2, 4.4.1, 4.6.3, 4.7.2 and 4.8
 // said to the cases of tests/fixtures/runtime-messages.mjs. Without an engine these tests decode that
 // record and hold the kinds to what the fixture expects. docs/runtime-messages.md is the record as
 // tables. tests/runtime-messages.test.mjs runs the cases again on an engine you name.
@@ -224,11 +224,16 @@ test('a bare file name finds the one script of that name, and two of the same na
 });
 
 test('a path that leaves the project reads nothing, and neither does a link out of it', () => {
-  const outside = join(scratch, 'secret.gd');
+  const dir = join(scratch, 'outside');
+  mkdirSync(dir);
+  const outside = join(dir, 'secret.gd');
   writeFileSync(outside, 'extends Node\nvar secret = 1\n');
   const root = project({});
-  symlinkSync(outside, join(root, 'link.gd'));
-  for (const path of ['res://../secret.gd', 'res://link.gd', outside]) {
+  // A junction reaches an external file without requiring the Windows symlink privilege.
+  const windows = process.platform === 'win32';
+  if (windows) symlinkSync(dir, join(root, 'link'), 'junction');
+  else symlinkSync(outside, join(root, 'link.gd'));
+  for (const path of ['res://../outside/secret.gd', windows ? 'res://link/secret.gd' : 'res://link.gd', outside]) {
     const r = decodeText(`SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'.\n          at: f (${path}:2)\n`, { root });
     assert.equal(r.messages[0].code, null, path);
   }
@@ -385,7 +390,7 @@ test('explain reads a log from a file, with the line of code, and exits 0', asyn
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^Godot 4\.3 \(from project\.godot\)/);
   assert.match(r.out, /1\. A node path does not lead to a node\n/);
-  assert.match(r.out, /\n {10}label = \$Label\n/);
+  assert.match(r.out, /\n {10}current line: label = \$Label\n/);
   assert.match(r.out, /2\. A variable that should hold something is empty \(null\)  \(2 times\)\n/);
   assert.match(r.out, /This follows from message 1\./);
   assert.match(r.out, /Not recognised:\n {2}- something custom happened/);
@@ -397,7 +402,7 @@ test('--godot names the version and --project still names the project, so the li
   const r = await runCli(['explain', "SCRIPT ERROR: Invalid call. Nonexistent function 'instance' in base 'PackedScene'.\n          at: spawn (res://spawner.gd:5)", '--godot', '4.2', '--project', root]);
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^Godot 4\.2 \(from --godot\)/);
-  assert.match(r.out, /\n {10}return s\.instance\(\)\n/);
+  assert.match(r.out, /\n {10}current line: return s\.instance\(\)\n/);
 });
 
 test('the commands an explanation names are written as they are typed here, in text and in JSON', async () => {
@@ -414,7 +419,7 @@ test('the commands an explanation names are written as they are typed here, in t
   assert.ok(text.out.includes(`${typed} scan\n`) || text.out.includes(`${typed} scan --only V003`), 'and so does the scan it points to');
   assert.doesNotMatch(text.out, /unslop-godot (lookup|scan|fix)\b/, 'no command in the old spelling is left');
   const json = JSON.parse((await runCli(['explain', message, '--json'])).out);
-  assert.ok(JSON.stringify(json).includes(`${typed} lookup PackedScene.instance`), 'a program gets the same command');
+  assert.ok(json.messages[0].fix.some((step) => step.includes(`${typed} lookup PackedScene.instance`)), 'a program gets the same command');
 });
 
 test('explain - reads standard input, and nothing on it is an error that says how to pipe a log in', async () => {
