@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { buildPlugin, outOfDate, PLUGIN_SCRIPT } from '../tools/build-plugin.mjs';
 import { projectGodot } from './harness.mjs';
@@ -92,7 +92,7 @@ test('each hook runs this repository\'s script, with the event and host its file
       assert.equal(found.length, 1, `${host} ${event}: one command`);
       const [node, script, ...rest] = words(found[0].command);
       assert.equal(node, 'node');
-      assert.equal(script, CLI, `${host} ${event}: the script path resolves to the one in the skill`);
+      assert.equal(resolve(script), CLI, `${host} ${event}: the script path resolves to the one in the skill`);
       assert.ok(existsSync(script));
       assert.deepEqual(rest, ['hook', name, '--host', host]);
       assert.ok(found[0].command.includes(PLUGIN_SCRIPT), 'the path is quoted, because folders have spaces');
@@ -112,7 +112,7 @@ test('the hooks fire for the tools that write files, and for nothing else', () =
 /** Run the hook command from a plugin file on a documented payload, the way the host would. */
 async function hookAnswer(file, event, fixture, project, state) {
   const found = commandsOf({ [event]: file[event] })[0];
-  const body = readFileSync(join(FIXTURES, 'hooks', fixture), 'utf8').replaceAll('${PROJECT}', project);
+  const body = readFileSync(join(FIXTURES, 'hooks', fixture), 'utf8').replaceAll('${PROJECT}', () => JSON.stringify(project).slice(1, -1));
   const saved = io.in;
   const keep = { claude: process.env.CLAUDE_PLUGIN_DATA, cursor: process.env.CURSOR_PLUGIN_DATA };
   io.in = async () => body;

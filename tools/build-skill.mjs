@@ -8,7 +8,7 @@
 // sorted, every time stamp is 1980-01-01, and nothing random goes in.
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
@@ -31,8 +31,10 @@ export function skillEntries({ skill = SKILL_DIR, license = join(ROOT, 'LICENSE'
       const full = join(dir, item.name);
       if (item.isDirectory()) walk(full);
       else if (item.isFile()) {
-        const mode = statSync(full).mode & 0o111 ? 0o100755 : 0o100644;
-        entries.push({ name: `${SKILL_NAME}/${relative(skill, full).split(sep).join('/')}`, data: readFileSync(full), mode });
+        const path = relative(skill, full).split(sep).join('/');
+        // Windows checkouts have no Unix execute bits. The CLI must run wherever the zip was built.
+        const mode = path === 'scripts/unslop.mjs' ? 0o100755 : 0o100644;
+        entries.push({ name: `${SKILL_NAME}/${path}`, data: readFileSync(full), mode });
       }
     }
   };
@@ -123,7 +125,8 @@ export function cli(argv, { say = (t) => process.stdout.write(t), complain = (t)
     }
   }
   const built = buildSkill({ out });
-  say(`${relative(cwd, built.out) || built.out}: ${built.files} files, ${(built.bytes / 1024).toFixed(0)} KB, sha256 ${built.sha256.slice(0, 16)}\n`);
+  const path = (relative(cwd, built.out) || built.out).split(sep).join('/');
+  say(`${path}: ${built.files} files, ${(built.bytes / 1024).toFixed(0)} KB, sha256 ${built.sha256.slice(0, 16)}\n`);
   return 0;
 }
 

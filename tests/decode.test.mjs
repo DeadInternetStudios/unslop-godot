@@ -224,11 +224,16 @@ test('a bare file name finds the one script of that name, and two of the same na
 });
 
 test('a path that leaves the project reads nothing, and neither does a link out of it', () => {
-  const outside = join(scratch, 'secret.gd');
+  const dir = join(scratch, 'outside');
+  mkdirSync(dir);
+  const outside = join(dir, 'secret.gd');
   writeFileSync(outside, 'extends Node\nvar secret = 1\n');
   const root = project({});
-  symlinkSync(outside, join(root, 'link.gd'));
-  for (const path of ['res://../secret.gd', 'res://link.gd', outside]) {
+  // A junction reaches an external file without requiring the Windows symlink privilege.
+  const windows = process.platform === 'win32';
+  if (windows) symlinkSync(dir, join(root, 'link'), 'junction');
+  else symlinkSync(outside, join(root, 'link.gd'));
+  for (const path of ['res://../outside/secret.gd', windows ? 'res://link/secret.gd' : 'res://link.gd', outside]) {
     const r = decodeText(`SCRIPT ERROR: Invalid call. Nonexistent function 'foo' in base 'Nil'.\n          at: f (${path}:2)\n`, { root });
     assert.equal(r.messages[0].code, null, path);
   }
@@ -414,7 +419,7 @@ test('the commands an explanation names are written as they are typed here, in t
   assert.ok(text.out.includes(`${typed} scan\n`) || text.out.includes(`${typed} scan --only V003`), 'and so does the scan it points to');
   assert.doesNotMatch(text.out, /unslop-godot (lookup|scan|fix)\b/, 'no command in the old spelling is left');
   const json = JSON.parse((await runCli(['explain', message, '--json'])).out);
-  assert.ok(JSON.stringify(json).includes(`${typed} lookup PackedScene.instance`), 'a program gets the same command');
+  assert.ok(json.messages[0].fix.some((step) => step.includes(`${typed} lookup PackedScene.instance`)), 'a program gets the same command');
 });
 
 test('explain - reads standard input, and nothing on it is an error that says how to pipe a log in', async () => {

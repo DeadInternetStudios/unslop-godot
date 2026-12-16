@@ -13,7 +13,7 @@ import { lib, runCli } from './helpers.mjs';
 const { openProject } = await lib('project/project.mjs');
 const { scanProject } = await lib('engine/scan.mjs');
 const { formatText, terminalWidth } = await lib('cli/format.mjs');
-const { invocation, nextCommand } = await lib('cli/context.mjs');
+const { invocation, nextCommand, typedPath } = await lib('cli/context.mjs');
 const { parseArgs } = await lib('cli/args.mjs');
 const { SPECS } = await lib('cli/specs.mjs');
 const { nearest } = await lib('util/distance.mjs');
@@ -86,6 +86,20 @@ test('the commands it prints name the folder and the narrowing it was given, so 
 
   const here = await runCli(['fix', '--backup'], { cwd: root });
   assert.match(here.out, /Undo: `[^`]* restore \d{4}-[\w-]+`\./, 'run in the folder, the line is bare');
+});
+
+test('pasted commands preserve native directory separators, including inside a quoted path', () => {
+  const root = join('Users', 'RUNNER~1', 'Games');
+  const game = join(root, 'My Game');
+  assert.equal(typedPath(root), root);
+  assert.equal(typedPath(game), `"${game}"`);
+  assert.equal(nextCommand({ _: [game], opts: {} }, 'fix --backup'), `${invocation()} fix --backup "${game}"`);
+  if (process.platform === 'win32') {
+    assert.equal(typedPath('C:\\Games\\$demo'), '"C:\\Games\\`$demo"');
+    assert.equal(typedPath('\\\\server\\My Game'), '"\\\\server\\My Game"');
+  } else {
+    assert.equal(typedPath('a\\b'), '"a\\\\b"');
+  }
 });
 
 test('every command it writes parses under the options of that command, quotes a path with a space, and leaves out what the next command does not take', () => {

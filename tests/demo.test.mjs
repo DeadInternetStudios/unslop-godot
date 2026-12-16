@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
 import { ROOT, lib, runCli, withState } from './helpers.mjs';
@@ -41,7 +41,7 @@ function snapshot(dir) {
       if (entry.name === '.unslop') continue;
       const path = join(at, entry.name);
       if (entry.isDirectory()) walk(path);
-      else out.set(relative(dir, path), createHash('sha1').update(readFileSync(path)).digest('hex'));
+      else out.set(relative(dir, path).split(sep).join('/'), createHash('sha1').update(readFileSync(path)).digest('hex'));
     }
   };
   walk(dir);

@@ -3,7 +3,8 @@
 // reader only to Godot names that exist.
 
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test } from 'node:test';
@@ -75,8 +76,10 @@ test('a copy of the skill folder on its own, in a folder with a space and a lett
   const home = mkdtempSync(join(tmpdir(), 'unslop alone æ-'));
   try {
     const copy = join(home, 'unslop-godot');
-    cpSync(SKILL, copy, { recursive: true });
-    const { packageVersion } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'context.mjs')).href);
+    await cp(SKILL, copy, { recursive: true });
+    const context = join(copy, 'scripts', 'lib', 'cli', 'context.mjs');
+    assert.ok(existsSync(context), `missing from copied skill: ${context}`);
+    const { packageVersion } = await import(pathToFileURL(realpathSync.native(context)).href);
     assert.equal(existsSync(join(copy, 'package.json')), false, 'the skill folder has no package.json: the version has to come from SKILL.md');
     assert.equal(packageVersion(), pkg.version);
   } finally {
