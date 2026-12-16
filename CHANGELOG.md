@@ -2,7 +2,7 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.3.0 - 2026-12-16
 
 Version 0.3.0 adds two-release comparisons for Godot 4. Existing installations can update from this checkout with `node skills/unslop-godot/scripts/unslop.mjs init /path/to/game --copy --update`.
 
