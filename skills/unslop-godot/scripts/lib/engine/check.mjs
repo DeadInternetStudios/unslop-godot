@@ -130,8 +130,16 @@ export async function checkProject(project, options) {
       result.suppressed.push({ file: e.file, line: e.line ?? null, message: e.message, reason: `${name} exists in Godot ${target} but not in the older binary (${binary.version})` });
       return;
     }
-    const explainedBy = e.line ? linked(e.file, e.line, { early: mayNameLineEarly(e.message), rule }) : linkedWithoutLine(e.file, e.message);
-    result.findings.push({ source: 'engine', level, file: e.file, line: e.line ?? null, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
+    let line = e.line ?? null;
+    // Godot 4.3 points at the previous statement, or line zero before the first.
+    // The message alone can also mean an unrelated top-level expression.
+    if (line !== null && /^4\.3(?:\.|$)/.test(binary.version) && e.message === 'Unexpected "Identifier" in class body.') {
+      const next = nextCode(e.file, line);
+      const script = project.scripts.get(`res://${e.file}`);
+      if (script && /^\s*(?:export|onready|tool)\b/.test(script.lineText(next)) && linked(e.file, next).includes('V002')) line = next;
+    }
+    const explainedBy = line ? linked(e.file, line, { early: mayNameLineEarly(e.message), rule }) : linkedWithoutLine(e.file, e.message);
+    result.findings.push({ source: 'engine', level, file: e.file, line, message: e.message, rule: explainedBy[0] ?? rule, explainedBy, name });
   };
   for (const e of asked.errors ?? []) keep('error', e);
   for (const e of asked.warnings ?? []) keep('warning', e);
