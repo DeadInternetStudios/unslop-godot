@@ -12,6 +12,9 @@ import { projectGodot } from './harness.mjs';
 import { CLI, FIXTURES, ROOT, SKILL, lib, runCli } from './helpers.mjs';
 
 const { io } = await lib('cli/io.mjs');
+// Node 20 can start registered tests during a top-level await. Finish capturing
+// help before the hook tests use the same CLI output streams.
+const HELP = (await runCli(['--help'])).out;
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const json = (rel) => JSON.parse(read(rel));
@@ -173,7 +176,6 @@ test('the payload fixtures say that they were documented, not recorded', () => {
 
 // ----- commands and the agent --------------------------------------------------------------------
 
-const HELP = (await runCli(['--help'])).out;
 const CLI_COMMANDS = new Set([...HELP.matchAll(/^ {2}([a-z]+)\b/gm)].map((m) => m[1]));
 const HELP_FLAGS = new Set([...HELP.matchAll(/--[a-z-]+/g)].map((m) => m[0]));
 

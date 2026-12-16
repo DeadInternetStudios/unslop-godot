@@ -6,6 +6,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { git } from '../tools/lib/engine-source.mjs';
 import { projectGodot } from './harness.mjs';
 import { SKILL, fakeGodot, lib, runCli } from './helpers.mjs';
@@ -251,8 +252,8 @@ test('the copy runs by itself: it imports nothing from outside its own folder', 
   try {
     initProject({ root: t.root }, { copy: true });
     const copy = join(t.root, '.agents', 'skills', 'unslop-godot');
-    const { main } = await import(join(copy, 'scripts', 'lib', 'cli', 'main.mjs'));
-    const { io } = await import(join(copy, 'scripts', 'lib', 'cli', 'io.mjs'));
+    const { main } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'main.mjs')).href);
+    const { io } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'io.mjs')).href);
     const out = [];
     const saved = io.out;
     io.out = (chunk) => { out.push(String(chunk)); return true; };

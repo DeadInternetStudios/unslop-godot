@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Keep fixtures, generated files and workflow text identical on all platforms.
+* text=auto eol=lf

@@ -13,7 +13,7 @@ import { ROOT, SKILL, lib, runCli } from './helpers.mjs';
 
 const { Facts } = await lib('facts.mjs');
 const { allRules } = await lib('rules/registry.mjs');
-const { unknownGodot4Names } = await import(`${ROOT}/tools/lib/godot4-names.mjs`);
+const { unknownGodot4Names } = await import('../tools/lib/godot4-names.mjs');
 
 const SKILL_MD = join(SKILL, 'SKILL.md');
 const DOMAINS = join(SKILL, 'references', 'domains');

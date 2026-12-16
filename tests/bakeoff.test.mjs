@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ROOT } from './helpers.mjs';
 
-const lib = await import(join(ROOT, 'tools', 'lib', 'bakeoff.mjs'));
+const lib = await import('../tools/lib/bakeoff.mjs');
 const { ARMS, TASKS_DIR, SKILL_DIR, baseline, changeSize, clean, controlsBroken, defectPresent, defectsLeft, engineFor, filesOf, instruments, lineDifference, loadTasks, materialize, stage, taskText, tables, verdict } = lib;
 
 const dirs = [];

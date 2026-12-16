@@ -2,7 +2,7 @@
 
 import { chmodSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SKILL = join(ROOT, 'skills', 'unslop-godot');
@@ -10,7 +10,7 @@ export const LIB = join(SKILL, 'scripts', 'lib');
 export const CLI = join(SKILL, 'scripts', 'unslop.mjs');
 export const FIXTURES = join(ROOT, 'tests', 'fixtures');
 
-export const lib = (rel) => import(join(LIB, rel));
+export const lib = (rel) => import(pathToFileURL(join(LIB, rel)).href);
 
 // A scan writes `.unslop/state.json` into the project it scans. A test that scans a folder of this
 // repository must not leave that behind, so the tests run without it. The tests of the session file

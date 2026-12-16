@@ -19,12 +19,14 @@
 // What it cannot do: facts/runtime.json comes from running the engine. A new minor version needs
 // `node tools/build-runtime.mjs` with that binary, and the pull request text says so.
 
+import { createHash } from 'node:crypto';
 import {
   appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { Facts } from '../skills/unslop-godot/scripts/lib/facts.mjs';
 import { writeCompat } from './build-compat.mjs';
 import { writeFacts } from './build-facts.mjs';
@@ -236,9 +238,32 @@ export async function update({
 
 // ---- simulate ---------------------------------------------------------------------------------
 
+// Node builds can ship different zlib encoders. Verify each archive against its
+// own manifest before comparing the JSON bytes and every other manifest field.
+function checkedSymbols(dir) {
+  const archive = join(dir, 'symbols.json.gz');
+  const file = join(dir, 'manifest.json');
+  if (!existsSync(archive) || !existsSync(file)) return null;
+  const gzip = readFileSync(archive);
+  const raw = readFileSync(file, 'utf8');
+  let json, manifest;
+  try {
+    json = gunzipSync(gzip);
+    manifest = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const symbols = manifest?.symbols;
+  if (symbols?.file !== 'symbols.json.gz' || symbols.bytesJson !== json.length || symbols.bytesGzip !== gzip.length ||
+      symbols.sha256 !== createHash('sha256').update(gzip).digest('hex') || raw !== `${JSON.stringify(manifest, null, 2)}\n`) return null;
+  symbols.sha256 = null;
+  symbols.bytesGzip = null;
+  return { json, metadata: JSON.stringify(manifest) };
+}
+
 /**
  * Pretend `tag` has just appeared and run the update on a copy that never had it. Every file the
- * update writes is then compared with the committed one. `equal` is true when none differs.
+ * update writes must match the committed bytes, allowing only a verified change in gzip encoding.
  */
 export async function simulate({
   tag, tagsFile = TAGS_FILE, factsDir = FACTS_DIR, sheetFile = SHEET_PATH, enginesFile = ENGINES_FILE,
@@ -271,6 +296,16 @@ export async function simulate({
       const b = existsSync(committed) ? readFileSync(committed) : null;
       return { file: committed, bytes: a?.length ?? 0, equal: a !== null && b !== null && a.equals(b) };
     });
+    const archive = compared.find((c) => c.file === join(factsDir, 'symbols.json.gz'));
+    const manifest = compared.find((c) => c.file === join(factsDir, 'manifest.json'));
+    if (!archive.equal && !manifest.equal) {
+      const made = checkedSymbols(copy.facts);
+      const committed = checkedSymbols(factsDir);
+      if (made && committed && made.json.equals(committed.json) && made.metadata === committed.metadata) {
+        archive.equal = manifest.equal = true;
+        archive.reencoded = manifest.reencoded = true;
+      }
+    }
     return { tag, equal: compared.every((c) => c.equal), compared, body: result.body, kept: keep ? work : null };
   } finally {
     if (!keep) rmSync(work, { recursive: true, force: true });
@@ -347,9 +382,14 @@ export async function main(argv, { out = (s) => process.stdout.write(`${s}\n`), 
       return 2;
     }
     const r = await simulate({ ...paths, tag, deps, keep: o.flags.has('--keep'), log: (m) => out(m) });
-    for (const c of r.compared) out(`  ${c.equal ? 'equal    ' : 'DIFFERENT'}  ${c.file.replace(`${ROOT}/`, '')}  (${c.bytes} bytes rebuilt)`);
+    for (const c of r.compared) {
+      const status = c.reencoded ? 'reencoded' : c.equal ? 'equal    ' : 'DIFFERENT';
+      out(`  ${status}  ${c.file.replace(`${ROOT}/`, '')}  (${c.bytes} bytes rebuilt)`);
+    }
     if (r.kept) out(`kept: ${r.kept}`);
-    out(r.equal ? `${tag}: every rebuilt file is byte for byte the committed one` : `${tag}: the rebuilt files differ from the committed ones`);
+    if (!r.equal) out(`${tag}: the rebuilt files differ from the committed ones`);
+    else if (r.compared.some((c) => c.reencoded)) out(`${tag}: all facts match, only the gzip encoding differs`);
+    else out(`${tag}: every rebuilt file is byte for byte the committed one`);
     if (o.flags.has('--show-body')) out(`\n${r.body}`);
     return r.equal ? 0 : 1;
   }

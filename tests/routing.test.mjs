@@ -6,9 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ROOT } from './helpers.mjs';
 
-const routing = await import(join(ROOT, 'tools', 'lib', 'routing.mjs'));
+const routing = await import('../tools/lib/routing.mjs');
 const { NONE, descriptionHash, frontmatter, installedSkills, loadTriggers, recordLook, retiredReason, scoreRouting, selectPrompts, skillList, skillsIn, stage } = routing;
 
 const dirs = [];

@@ -175,7 +175,10 @@ test('a rule ID that matches no rule fails the step with the reason, not with a 
 test('a path with no project in it gives exit 2 and one error that says why', async () => {
   const r = await step({ path: 'no/such/folder' });
   assert.equal(r.code, 2);
-  assert.match(r.lines.join('\n'), /^::error title=unslop-godot::the scan of no\/such\/folder did not give a report \(exit code 2\): .*no\/such\/folder is not a file or folder\.$/m, 'the error carries the reason the command gave');
+  const missing = join(ROOT, 'no', 'such', 'folder');
+  assert.deepEqual(commands(r.lines, 'error'), [
+    `::error title=unslop-godot::the scan of no/such/folder did not give a report (exit code 2): ${missing} is not a file or folder.`,
+  ], 'the error carries the reason the command gave');
   assert.deepEqual(r.outputs, { 'exit-code': '2' });
 });
 

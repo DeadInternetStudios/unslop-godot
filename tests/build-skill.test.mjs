@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { buildSkill, cli, skillEntries, zip } from '../tools/build-skill.mjs';
 import { projectGodot } from './harness.mjs';
@@ -173,8 +174,8 @@ test('unpacked into an empty folder, the skill runs: it imports nothing from out
     writeFileSync(join(t.root, 'project.godot'), projectGodot('4.2'));
     writeFileSync(join(t.root, 'player.gd'), 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 2\n');
     const skill = join(into, 'unslop-godot');
-    const { main } = await import(join(skill, 'scripts', 'lib', 'cli', 'main.mjs'));
-    const { io } = await import(join(skill, 'scripts', 'lib', 'cli', 'io.mjs'));
+    const { main } = await import(pathToFileURL(join(skill, 'scripts', 'lib', 'cli', 'main.mjs')).href);
+    const { io } = await import(pathToFileURL(join(skill, 'scripts', 'lib', 'cli', 'io.mjs')).href);
     const out = [];
     const saved = io.out;
     io.out = (chunk) => { out.push(String(chunk)); return true; };

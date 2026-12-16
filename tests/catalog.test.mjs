@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ROOT, lib, runCli } from './helpers.mjs';
+import { lib, runCli } from './helpers.mjs';
 
-const { render, CATALOG_PATH, EXAMPLES_PATH } = await import(`${ROOT}/tools/build-catalog.mjs`);
-const { buildSheet, SHEET_PATH } = await import(`${ROOT}/tools/build-versions.mjs`);
+const { render, CATALOG_PATH, EXAMPLES_PATH } = await import('../tools/build-catalog.mjs');
+const { buildSheet, SHEET_PATH } = await import('../tools/build-versions.mjs');
 const { allRules } = await lib('rules/registry.mjs');
 await lib('rules/index.mjs');
 
