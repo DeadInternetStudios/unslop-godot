@@ -26,6 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { gunzipSync } from 'node:zlib';
 import { Facts } from '../skills/unslop-godot/scripts/lib/facts.mjs';
 import { writeCompat } from './build-compat.mjs';
@@ -51,10 +52,25 @@ const label = (tag) => tag.replace(/-stable$/, '');
 
 export const defaultDeps = {
   listRemote: () => listRemoteTags(),
-  fetchText: async (url) => {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    return res.text();
+  fetchText: async (url, wait = delay) => {
+    // A missing download used to look like a changed engine row in CI.
+    // Retry transport errors and temporary server failures, never bad checksums.
+    for (let attempt = 0; ; attempt++) {
+      let response;
+      try {
+        response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+        if (response.ok) return await response.text();
+      } catch (error) {
+        if (attempt === 2) throw new Error(`${url}: ${error.message}`, { cause: error });
+      }
+      if (response && !response.ok) {
+        await response.body?.cancel();
+        if (attempt === 2 || ![408, 500, 502, 503, 504].includes(response.status)) {
+          throw new Error(`${url}: ${response.status}`);
+        }
+      }
+      await wait(1000 * (attempt + 1));
+    }
   },
   writeFacts,
   writeWarnings,
@@ -284,6 +300,7 @@ export async function simulate({
     const result = await update({
       tagsFile: copy.tags, factsDir: copy.facts, sheetFile: copy.sheet, enginesFile: copy.engines, remoteNames: all, deps, log,
     });
+    for (const problem of result.problems) log(`Could not rebuild the engine row for ${problem}`);
 
     const pairs = [
       [copy.tags, tagsFile],

@@ -203,6 +203,30 @@ test('the default checksum fetch returns the text, and fails with the address an
   }
 });
 
+test('checksum downloads retry only temporary failures and stop after three attempts', async (t) => {
+  const url = 'https://example.test/SHA512-SUMS.txt';
+  const saved = globalThis.fetch;
+  t.after(() => { globalThis.fetch = saved; });
+  const waits = [];
+  const get = () => defaultDeps.fetchText(url, async (ms) => waits.push(ms));
+  let attempts = 0;
+  globalThis.fetch = async (_, { signal }) => {
+    assert.ok(signal instanceof AbortSignal);
+    if (++attempts === 1) throw new Error('timeout');
+    return attempts === 2 ? new Response('', { status: 503 }) : new Response('sums');
+  };
+  assert.equal(await get(), 'sums');
+  assert.deepEqual(waits, [1000, 2000]);
+  attempts = 0;
+  globalThis.fetch = async () => { attempts++; throw new Error('offline'); };
+  await assert.rejects(get(), /SHA512-SUMS.txt: offline/);
+  assert.equal(attempts, 3);
+  attempts = 0;
+  globalThis.fetch = async () => { attempts++; return new Response('', { status: 404 }); };
+  await assert.rejects(get(), /404/);
+  assert.equal(attempts, 1);
+});
+
 test('when the checksums cannot be read, the rows stay and the reason is kept', async () => {
   const broken = await updateEngines(rows(), ['4.7.3-stable'], async () => { throw new Error('offline'); }, '4.2');
   assert.deepEqual(broken.rows, rows());
@@ -400,6 +424,15 @@ test('pretending a tag is new rebuilds the committed files byte for byte', async
     assert.match(r.body, new RegExp(`new stable tags: ${tag.replace(/\./g, '\\.')}`), 'the pull request text is made too');
     assert.deepEqual(snapshot(state.root), before, `${tag}: the committed files are untouched`);
   }
+});
+
+test('a failed checksum download explains the engine difference and still fails the rebuild', async () => {
+  const { paths } = await committed(LIST);
+  const output = [];
+  const deps = { ...fakeDeps(), fetchText: async () => { throw new Error('offline'); } };
+  const result = await simulate({ tag: '4.5.2-stable', ...paths, deps, log: line => output.push(line) });
+  assert.equal(result.equal, false);
+  assert.match(output.join('\n'), /engine row for 4\.5\.2-stable: offline/);
 });
 
 test('a different gzip encoding is accepted only with identical JSON and two accurate manifests', async () => {
