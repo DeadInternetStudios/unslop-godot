@@ -1,2 +1,6 @@
 # Keep fixtures, generated files and workflow text identical on all platforms.
 * text=auto eol=lf
+
+# Source archives carry the coverage counts. Keep the research corpus private.
+/steam/docs export-ignore
+/steam/index.json export-ignore
