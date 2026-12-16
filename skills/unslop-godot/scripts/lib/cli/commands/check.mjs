@@ -73,15 +73,15 @@ function renderText(check, scan, c, { limit = 12 } = {}) {
   return out.join('\n');
 }
 
-export async function check(argv) {
+export async function check(argv, { findBinaries = findGodotBinaries, ask, out = io.out } = {}) {
   const args = parseArgs(argv, SPECS.check);
   const { project, ctx } = openFromArgs(args);
   const files = args.opts.files?.length ? checkedFiles(project, args.opts.files) : null;
-  const say = (text) => io.out(`${text}\n`);
+  const say = (text) => out(`${text}\n`);
   const fail = (text) => io.err(`${text}\n`);
   const named = args.opts.binary ?? project.userConfig?.godotPath;
   const skipped = [];
-  const found = resolveVersions({ project, binaries: findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) }) });
+  const found = resolveVersions({ project, binaries: findBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) }) });
 
   if (found.project.godot3) {
     fail(`This is a Godot 3 project. unslop-godot checks Godot 4 projects with a Godot 4 engine, so there is nothing to run. ${ctx.cmd('scan')} still works on it.`);
@@ -102,6 +102,7 @@ export async function check(argv) {
   const first = noStateYet(project);
   const kept = recordScan(project, scan);
   const result = await checkProject(project, {
+    ask,
     binary: found.chosen,
     relation: found.relation,
     scan,

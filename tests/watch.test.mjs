@@ -3,10 +3,12 @@
 // small fakes here, so nothing reads the network or the engine's source.
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { ENGINES_FILE, GENERATED, defaultDeps, engineRow, main, prBody, readEngines, simulate, update, updateEngines } from '../tools/watch.mjs';
 import {
   compareTags, compareWithRemote, lastOfEachMinor, newestTag, parseBuildArgs, parseLsRemote, parseTag, readStableTags, sortTags, writeStableTags,
@@ -83,7 +85,7 @@ test('what the remote has that the list lacks: new stable 4.x tags, with other m
 test('the shared generator arguments: --tags, bare tags, --out, and a clear error for the rest', () => {
   assert.deepEqual(parseBuildArgs([]), { tags: null, out: null });
   assert.deepEqual(parseBuildArgs(['4.2-stable', '--tags', '4.3-stable, 4.4-stable']).tags, ['4.2-stable', '4.3-stable', '4.4-stable']);
-  assert.ok(parseBuildArgs(['--out', 'x']).out.endsWith('/x'));
+  assert.equal(parseBuildArgs(['--out', 'x']).out, join(process.cwd(), 'x'));
   assert.throws(() => parseBuildArgs(['--out']), /--out needs a folder/);
   assert.throws(() => parseBuildArgs(['--bogus']), /unknown option --bogus/);
 });
@@ -199,6 +201,30 @@ test('the default checksum fetch returns the text, and fails with the address an
   } finally {
     globalThis.fetch = saved;
   }
+});
+
+test('checksum downloads retry only temporary failures and stop after three attempts', async (t) => {
+  const url = 'https://example.test/SHA512-SUMS.txt';
+  const saved = globalThis.fetch;
+  t.after(() => { globalThis.fetch = saved; });
+  const waits = [];
+  const get = () => defaultDeps.fetchText(url, async (ms) => waits.push(ms));
+  let attempts = 0;
+  globalThis.fetch = async (_, { signal }) => {
+    assert.ok(signal instanceof AbortSignal);
+    if (++attempts === 1) throw new Error('timeout');
+    return attempts === 2 ? new Response('', { status: 503 }) : new Response('sums');
+  };
+  assert.equal(await get(), 'sums');
+  assert.deepEqual(waits, [1000, 2000]);
+  attempts = 0;
+  globalThis.fetch = async () => { attempts++; throw new Error('offline'); };
+  await assert.rejects(get(), /SHA512-SUMS.txt: offline/);
+  assert.equal(attempts, 3);
+  attempts = 0;
+  globalThis.fetch = async () => { attempts++; return new Response('', { status: 404 }); };
+  await assert.rejects(get(), /404/);
+  assert.equal(attempts, 1);
 });
 
 test('when the checksums cannot be read, the rows stay and the reason is kept', async () => {
@@ -397,6 +423,59 @@ test('pretending a tag is new rebuilds the committed files byte for byte', async
     assert.equal(r.compared.length, 2 + GENERATED.length + 1, 'the tag list, the five generated facts, the sheet and the engine rows are compared');
     assert.match(r.body, new RegExp(`new stable tags: ${tag.replace(/\./g, '\\.')}`), 'the pull request text is made too');
     assert.deepEqual(snapshot(state.root), before, `${tag}: the committed files are untouched`);
+  }
+});
+
+test('a failed checksum download explains the engine difference and still fails the rebuild', async () => {
+  const { paths } = await committed(LIST);
+  const output = [];
+  const deps = { ...fakeDeps(), fetchText: async () => { throw new Error('offline'); } };
+  const result = await simulate({ tag: '4.5.2-stable', ...paths, deps, log: line => output.push(line) });
+  assert.equal(result.equal, false);
+  assert.match(output.join('\n'), /engine row for 4\.5\.2-stable: offline/);
+});
+
+test('a different gzip encoding is accepted only with identical JSON and two accurate manifests', async () => {
+  const { paths } = await committed(LIST);
+  const deps = fakeDeps();
+  const { writeFacts, buildSheet } = deps;
+  const sheet = buildSheet({ dir: paths.factsDir });
+  deps.buildSheet = () => sheet;
+  function writeArchive(opts, level, { json = '{"value":1}', edit = () => {} } = {}) {
+    writeFacts(opts);
+    const file = join(opts.out, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+    const gzip = gzipSync(json, { level });
+    manifest.symbols = {
+      file: 'symbols.json.gz', bytesJson: Buffer.byteLength(json), bytesGzip: gzip.length,
+      sha256: createHash('sha256').update(gzip).digest('hex'),
+    };
+    edit(manifest, gzip);
+    writeFileSync(join(opts.out, 'symbols.json.gz'), gzip);
+    writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
+  const tag = '4.5.2-stable';
+  const compare = async (before, after) => {
+    writeArchive({ tags: LIST, out: paths.factsDir }, 0, before);
+    deps.writeFacts = (opts) => writeArchive(opts, 9, after);
+    return simulate({ tag, ...paths, deps });
+  };
+  const result = await compare();
+  assert.equal(result.equal, true);
+  assert.equal(result.compared.filter((c) => c.reencoded).length, 2);
+  const lines = [];
+  assert.equal(await main(['simulate', tag], { paths, deps, out: (s) => lines.push(s) }), 0);
+  assert.match(lines.at(-1), /only the gzip encoding differs/);
+  for (const change of [
+    { json: '{"value":2}' },
+    { edit: (m) => { m.counts[0].classes++; } },
+    { edit: (m) => { m.symbols.sha256 = 'wrong'; } },
+    { edit: (m) => { m.symbols.bytesGzip++; } },
+    { edit: (m) => { m.symbols.bytesJson++; } },
+    { edit: (_, gzip) => { gzip[0] = 0; } },
+  ]) {
+    assert.equal((await compare(change)).equal, false);
+    assert.equal((await compare(undefined, change)).equal, false);
   }
 });
 

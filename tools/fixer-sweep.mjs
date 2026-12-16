@@ -16,7 +16,7 @@
 
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { ROOT, lib } from '../tests/helpers.mjs';
@@ -35,7 +35,7 @@ export function snapshot(dir) {
       if (e.name === '.unslop' || e.name === '.godot') continue;
       const path = join(at, e.name);
       if (e.isDirectory()) walk(path);
-      else out.set(relative(dir, path), createHash('sha1').update(readFileSync(path)).digest('hex'));
+      else out.set(relative(dir, path).split(sep).join('/'), createHash('sha1').update(readFileSync(path)).digest('hex'));
     }
   };
   walk(dir);

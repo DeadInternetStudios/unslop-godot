@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { projectGodot, scanFiles } from './harness.mjs';
-import { ROOT, lib } from './helpers.mjs';
+import { lib } from './helpers.mjs';
 
-const { SYNTAX, CALLS } = await import(`${ROOT}/tools/data/godot3-syntax.mjs`);
-const { buildSheets, SHEET_PATH, RENAMES_PATH } = await import(`${ROOT}/tools/build-godot3-sheet.mjs`);
-const { unknownGodot4Names } = await import(`${ROOT}/tools/lib/godot4-names.mjs`);
+const { SYNTAX, CALLS } = await import('../tools/data/godot3-syntax.mjs');
+const { buildSheets, SHEET_PATH, RENAMES_PATH } = await import('../tools/build-godot3-sheet.mjs');
+const { unknownGodot4Names } = await import('../tools/lib/godot4-names.mjs');
 const { Facts } = await lib('facts.mjs');
 const { ADVICE_ROWS } = await lib('rules/godot3-advice.mjs');
 

@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { projectGodot, scanFiles } from './harness.mjs';
-import { lib, ROOT } from './helpers.mjs';
+import { lib } from './helpers.mjs';
 
-const { unknownGodot4Names } = await import(`${ROOT}/tools/lib/godot4-names.mjs`);
+const { unknownGodot4Names } = await import('../tools/lib/godot4-names.mjs');
 
 const { Facts } = await lib('facts.mjs');
 const { lookup } = await lib('lookup.mjs');

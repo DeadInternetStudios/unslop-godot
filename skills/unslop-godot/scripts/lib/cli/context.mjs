@@ -24,10 +24,15 @@ export function invocation() {
 
 /** A path as it is typed after a command: plain when it can be, in quotes when it has a space or another character the shell reads. */
 export function typedPath(path) {
+  // Windows treats directory separators literally, even inside quotes. A
+  // POSIX escape here would turn each separator into two in a pasted command.
+  if (process.platform === 'win32' && path.includes('\\')) {
+    return /^[\w@%+=:,./~\\-]+$/.test(path) ? path : `"${path.replace(/(["$`])/g, '`$1')}"`;
+  }
   return /^[\w@%+=:,./~-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, '\\$1')}"`;
 }
 
-const COMMAND_WORDS = 'scan|check|probe|fix|report|backup|restore|rules|explain|lookup|facts|version|init|doctor|mcp|hook';
+const COMMAND_WORDS = 'scan|upgrade|check|probe|fix|report|backup|restore|rules|explain|lookup|facts|version|init|doctor|mcp|hook';
 
 /**
  * Text that names a command by the tool's name (`unslop-godot lookup X`), with the command as it is typed on this

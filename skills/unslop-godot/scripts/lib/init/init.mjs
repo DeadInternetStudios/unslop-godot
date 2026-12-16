@@ -22,7 +22,7 @@ import { agentsBlock, cursorRule, mcpEntry, mergeBlock, mergeCodexToml, mergeMcp
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL_DIR = resolve(HERE, '..', '..', '..');
 export const SKILL_NAME = 'unslop-godot';
-const COPY_DIR = join('.agents', 'skills', SKILL_NAME);
+const COPY_DIR = `.agents/skills/${SKILL_NAME}`;
 
 export const TOML_TEMPLATE = `# unslop-godot settings for this project. Every line is optional.
 # The Godot version comes from project.godot; set \`target\` only to override it.
@@ -130,7 +130,7 @@ export function initProject(project, options = {}) {
   const { workspace = project.root, copy = false, update = false, dryRun = false, mcp = false, script = join(SKILL_DIR, 'scripts', 'unslop.mjs'), symlink = symlinkSync } = options;
   const root = project.root;
   const actions = [];
-  const log = (path, action, note = '') => actions.push({ path: relative(workspace, path) || path, action, note });
+  const log = (path, action, note = '') => actions.push({ path: (relative(workspace, path) || path).split(sep).join('/'), action, note });
   const done = (verb) => (dryRun ? `would ${verb}` : `${verb}d`);
 
   // 1. .unslop.toml
@@ -236,7 +236,7 @@ export function initProject(project, options = {}) {
 
   // 4. what the agent is told, and when
   const command = copy ? `node ${scriptWord}` : `node "${scriptWord}"`;
-  const told = { skillPath: copy ? `${COPY_DIR.split(sep).join('/')}/SKILL.md` : null };
+  const told = { skillPath: copy ? `${COPY_DIR}/SKILL.md` : null };
   if (hasCursor) {
     const file = join(workspace, '.cursor', 'rules', `${SKILL_NAME}.mdc`);
     if (existsSync(file)) log(file, 'unchanged', 'already there; it was left alone');

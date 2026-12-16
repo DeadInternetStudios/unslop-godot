@@ -1,0 +1,7 @@
+# made by 100x verify mutate
+# command: node verify/upgrade.check.mjs
+# defect: skills/unslop-godot/scripts/lib/engine/upgrade.mjs:27 edit: Count each repeated issue only once.
+# exit: 1
+# digest: dcdd5762473f0d4c
+FAIL  upgrade-occurrences. a planted defect made the check fail at skills/unslop-godot/scripts/lib/engine/upgrade.mjs:27: edit: Count each repeated issue only once. (exit 1)
+FAIL upgrade-occurrences before=aa after=empty no_longer_reported expected=aa got=a

@@ -1,0 +1,8 @@
+config_version=5
+
+[application]
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+textures/streaming/enabled=true ;~ P004

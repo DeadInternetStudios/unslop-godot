@@ -2,6 +2,24 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Version 0.3.0 adds two-release comparisons for Godot 4. Existing installations can update from this checkout with `node skills/unslop-godot/scripts/unslop.mjs init /path/to/game --copy --update`.
+
+### Added
+
+- `upgrade --to 4.8` and the `unslop_upgrade` MCP tool compare two Godot 4 releases without editing the project or replacing its repair history. Add `--engine` to compare loads on separate copies with both matching stable engines.
+- Seven checks cover 3D world callbacks (V014), overlapping fullscreen shortcuts (V015), script classes in `ClassDB.can_instantiate` (V016), inheritance from an inner class (V017), newer project settings (V021), texture streaming on the Compatibility renderer (P004) and invalid SpinBox formats (U011).
+- Version checks now cover stored scene and resource types, properties and theme items, the fullscreen input action and changes to method signatures. The [4.8 guide](skills/unslop-godot/references/godot-4.8.md) includes migration examples and ways to reproduce behavior changes.
+
+### Fixed
+
+- An explicit patch zero such as `4.7.0` selects the original stable tag. `4.7` continues to use the newest bundled patch.
+- The version guide preserves manual blend-space triangles. A 4.8 save and reload retained them even though the property disappeared from the class reference.
+- Internal symbolic links in temporary copies now resolve inside the copy, including a linked `override.cfg`. Engine checks refuse links with missing or external targets before loading project code.
+- `check` and `probe` skip raw asset packs under `.gdignore` (8.8 GB in the original report) while keeping dependencies referenced by literal paths. Files reached only through dynamic paths can still be absent from a copy.
+- Their cleanup no longer fails with `ENOTEMPTY` when the project has a read-only folder, which is common in unpacked asset packs. The copy keeps each folder's mode, so the temp tree is made writable and removed on a second try. `tests/sandbox.test.mjs` covers both.
+
 ## 0.2.0 - 2026-12-14
 
 Facts through Godot 4.8 stable, six new store-facing rules (X011-X015, W006), and a scan that fails when a script does not read cleanly instead of passing silently. Entries below that mention 4.8-rc1 are the record as it stood then; the newest facts end at 4.8 stable.

@@ -185,6 +185,73 @@ The scan and the engine report in the same shape. A finding the scan made has `s
 | `scripts` | number | Scripts. |
 | `scenes` | number | Scenes and resources. |
 
+## upgrade
+
+The comparison reads one project twice. The files on disk stay at their current revision. Exit 1 means an introduced finding reached `--fail-on` (default `error`) or a script could not be fully parsed. Existing findings do not affect that threshold. Missing facts, changed inputs, a mismatched engine or an incomplete check stop the comparison with exit 2.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tool` | string | Always `unslop-godot`. |
+| `version` | string | The version of this tool. |
+| `schema` | number | The version of this format. |
+| `project` | string | Absolute project folder. |
+| `from` | object | Baseline endpoint. |
+| `to` | object | Destination endpoint. |
+| `static` | object | Changes in scan findings. |
+| `engine` | object or null | Changes in engine messages, or `null` without `--engine`. |
+| `stats` | object | Destination scan [stats](#stats), including any incomplete reads. |
+
+### upgrade endpoint
+
+| Field | Type | Meaning |
+|---|---|---|
+| `godot` | string | Requested version, for example `4.7`. |
+| `source` | string | `flag`, `unslop.toml` or `project.godot`. |
+| `inferred` | boolean | Always false. A comparison requires an explicit or configured version. |
+| `known` | boolean | Always true. Both endpoints require bundled facts. |
+| `facts` | string | Selected stable release. For example, `4.7` selects `4.7.2`, while `4.7.0` selects the original `4.7`. |
+
+### upgrade changes
+
+Each entry is [a finding](#a-finding). Both comparisons match file, line, severity and occurrence count. Static findings also match the rule and exact source span. Engine messages match the diagnostic wording, so a reworded message can move between lists.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `introduced` | array | Only on the destination. |
+| `existing` | array | On both releases, shown as reported on the destination. |
+| `no_longer_reported` | array | Only on the baseline. This alone does not establish a fix. |
+
+### upgrade engine
+
+| Field | Type | Meaning |
+|---|---|---|
+| `from` | object | Baseline engine run. |
+| `to` | object | Destination engine run. Both runs must check the same file list. |
+| `ignored_dirs` | array | Project-relative folders skipped because they contain `.gdignore`. Literal file references can still bring individual files into the copy. |
+| `introduced` | array | Engine messages only on the destination. |
+| `existing` | array | Engine messages on both releases. |
+| `no_longer_reported` | array | Engine messages only on the baseline. |
+
+### upgrade run
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | string | The executable used for this copy. |
+| `version` | string | Exact Godot version. |
+| `channel` | string | Always `stable`. |
+| `checked` | number | How many loads the checker attempted. |
+| `unloaded` | array | Project-relative paths the engine failed to load, including files with only suppressed messages. |
+| `suppressed` | array | Diagnostics attributable to the check environment. These stay outside the comparison. |
+
+### upgrade suppressed
+
+| Field | Type | Meaning |
+|---|---|---|
+| `file` | string | Project-relative path. |
+| `line` | number or null | Line of the diagnostic if known. |
+| `message` | string | What the engine reported. |
+| `reason` | string | Why it was set aside, such as a missing autoload in script mode. |
+
 ## probe: probe
 
 | Field | Type | Meaning |

@@ -135,7 +135,7 @@ Looks removed when a class is compared across versions, and still works on the o
 
 Breaking and behaviour changes from 4.7 to 4.8 that a name lookup cannot see. Official detail: https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html
 
-- `AnimationNodeBlendSpace2D.triangles`: the blend-space triangulation. Rebuild the triangles with `add_triangle()`; the property is no longer saved or read.
+- `AnimationNodeBlendSpace2D.triangles`: the blend-space triangulation. Keep saved triangles. Godot 4.8 preserved a manual triangle with `auto_triangles` off. Check `get_triangle_count()` before calling `add_triangle()`.
 - `Image.compress`: compress an image. The third argument is now called profile, not astc_format. Positional calls are unchanged.
 - `Image.compress_from_channels`: compress an image from separate channels. The third argument is now called profile, not astc_format. Positional calls are unchanged.
 - `DisplayServer.orientation_changed`: a signal that the display orientation changed. The argument is now a DisplayServer sensor orientation (for example `DisplayServer.SENSOR_ORIENTATION_PORTRAIT`), not an int.

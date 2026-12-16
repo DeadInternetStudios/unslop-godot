@@ -8,6 +8,7 @@
 
 export const SPECS = {
   scan: { flags: ['json', 'verbose', 'short', 'preview', 'all', 'changed'], multi: ['only', 'rules', 'skip', 'files'], known: ['godot', 'project', 'min_confidence', 'fail_on', 'width'], max: 1, takes: 'one path' },
+  upgrade: { flags: ['json', 'engine'], known: ['from', 'to', 'project', 'fail_on'], max: 1, takes: 'one path' },
   fix: { flags: ['dry_run', 'allow_dirty', 'backup', 'json'], multi: ['only', 'rules', 'skip', 'tier', 'files'], known: ['godot', 'project'], max: 1, takes: 'one path' },
   check: { flags: ['json', 'strict', 'deep'], multi: ['files'], known: ['binary', 'timeout', 'godot', 'project'], max: 1, takes: 'one path' },
   probe: { flags: ['json'], multi: ['fps', 'ticks', 'track'], known: ['scene', 'seconds', 'actions', 'fail_on', 'raw', 'binary', 'timeout', 'godot', 'project'], max: 1, takes: 'one path' },

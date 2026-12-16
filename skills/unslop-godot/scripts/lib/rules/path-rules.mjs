@@ -293,7 +293,21 @@ defineRule({
         const arg = call.args[i];
         if (!isString(arg) || arg.kind === 'nodepath') continue;
         const name = arg.value;
-        if (!name || actions.names.has(name) || name.startsWith('ui_')) continue;
+        if (!name || actions.names.has(name)) continue;
+        // Most ui_* actions predate the project. This one appeared in 4.8, so a
+        // project targeting an older engine must still supply its own binding.
+        if (name.startsWith('ui_')) {
+          if (name !== 'ui_toggle_fullscreen' || ctx.facts.resolve('ProjectSettings', `input/${name}`)) continue;
+          if (ctx.nodes('Call').some((n) => n._fn === call._fn && n.s < call.s && n.callee.obj?.name === 'InputMap'
+            && n.callee.name === 'has_action' && n.args[0]?.value === name)) continue;
+          ctx.report(rule, {
+            node: arg,
+            message: `Godot ${ctx.target.label} has no built-in \`${name}\` action. It arrived in 4.8 and this project does not define it.`,
+            fix: { tier: 'manual', note: 'Use the existing fullscreen action or add one in Project Settings > Input Map. On this version the script must also change the window mode.' },
+            facts: { action: name, addedIn: '4.8' },
+          });
+          continue;
+        }
         const defined = [...actions.names];
         const near = strongMatch(name, defined);
         const edit = near ? replaceContent(ctx, arg, near) : null;

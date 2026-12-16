@@ -2,6 +2,11 @@
 
 import './v-renames.mjs';
 import './v-syntax.mjs';
+import './v48-behavior.mjs';
+import './v48-fullscreen.mjs';
+import './v48-inheritance.mjs';
+import './v-settings.mjs';
+import './p-renderer.mjs';
 import './facts-rules.mjs';
 import './a-bleed.mjs';
 import './a-casing.mjs';
@@ -32,6 +37,7 @@ import './n-navigation.mjs';
 import './y-physics.mjs';
 import './y-scale.mjs';
 import './u-ui.mjs';
+import './u-spinbox.mjs';
 import './scene-rules.mjs';
 import './path-rules.mjs';
 import './x-export.mjs';

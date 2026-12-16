@@ -10,6 +10,7 @@ import { lookup } from '../cli/commands/lookup.mjs';
 import { probe } from '../cli/commands/probe.mjs';
 import { report } from '../cli/commands/report.mjs';
 import { scan } from '../cli/commands/scan.mjs';
+import { upgrade } from '../cli/commands/upgrade.mjs';
 import { version } from '../cli/commands/version.mjs';
 import { invocation } from '../cli/context.mjs';
 import { io } from '../cli/io.mjs';
@@ -147,9 +148,9 @@ export function buildTools() {
     tool({
       name: 'unslop_version',
       title: 'Godot version of the project',
-      description: 'The Godot version a project targets (from project.godot, not from any binary on the machine), the Godot binaries found, and whether they match. Call it first: every other answer depends on the target version.',
+      description: 'Read the project target and compare installed Godot versions. Only use on trusted projects. Discovery runs executables with --version, including godot_path from .unslop.toml. For static inspection use unslop_scan.',
       inputSchema: { type: 'object', properties: { project: PROJECT, godot: GODOT, format: FORMAT }, additionalProperties: false },
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, readOnlyHint: false },
     }, (a) => [...(str(a.project) ? ['--project', str(a.project)] : []), ...option('godot', str(a.godot))], version),
 
     tool({
@@ -178,6 +179,32 @@ export function buildTools() {
       ...flag('changed', a.changed), ...flag('verbose', a.verbose), ...flag('short', a.short), ...option('min-confidence', str(a.min_confidence)), ...option('godot', str(a.godot)),
       '--fail-on', 'never',
     ], scan, { budget: LONG_SHEET }),
+
+    tool({
+      name: 'unslop_upgrade',
+      title: 'Compare two Godot releases on the same project',
+      description: 'Before upgrading, or to diagnose a regression after an upgrade, compare the code as it stands against two releases. Lists new findings separately from existing problems and findings that disappear. Leaves project files and report history alone. Static by default. Only enable engine for trusted projects because it loads a copy in each matching Godot binary.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: PROJECT,
+          to: { type: 'string', description: 'Destination Godot release, for example "4.8".' },
+          from: { type: 'string', description: 'Original release, for example "4.7". Defaults to the project target.' },
+          engine: { type: 'boolean', description: 'Also compare engine loads on separate copies. Requires both stable engines.' },
+          format: FORMAT,
+        },
+        required: ['to'],
+        additionalProperties: false,
+      },
+      exitOne: 'new errors or incomplete script parsing',
+      annotations: { ...READ_ONLY, readOnlyHint: false },
+    }, (a) => {
+      if (!str(a.to)) return { error: 'Give to as a Godot release, for example "4.8".' };
+      if (a.from !== undefined && !str(a.from)) return { error: 'Give from as a Godot release, for example "4.7".' };
+      if (a.project !== undefined && !str(a.project)) return { error: 'Give project as a nonempty path or omit it to use the current folder.' };
+      if (a.engine !== undefined && typeof a.engine !== 'boolean') return { error: 'engine takes true or false.' };
+      return [`--to=${str(a.to)}`, ...(a.from ? [`--from=${str(a.from)}`] : []), ...(a.project ? [`--project=${a.project}`] : []), ...flag('engine', a.engine)];
+    }, upgrade),
 
     tool({
       name: 'unslop_fix',

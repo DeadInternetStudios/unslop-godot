@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[node name="Gain" type="SpinBox"]
+format = "%0.2f%" ;~ U011
+
+[node name="Time" type="SpinBox" parent="."]
+format = "{value} ms" ;~ U011
+
+[node name="Valid" type="SpinBox" parent="."]
+format = "%d%%"
+
+[node name="Translated" type="SpinBox" parent="."]
+format = "TIME_IN_MS"
+format_auto_translate_mode = 1
+
+[node name="Other" type="Control" parent="."]
+format = "%d%"

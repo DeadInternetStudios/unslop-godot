@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { forbiddenWrites, changedPaths, snapshot, sweepOne, unitsUnder, projectsUnder } from '../tools/fixer-sweep.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -62,10 +62,21 @@ test('a folder of rule folders is found, and a rule folder is not mistaken for a
   assert.ok(parent.length > units.length * 10, `expected every rule's fixtures, got ${parent.length}`);
 });
 
-test('the sweep never enters addons', () => {
-  const found = [...projectsUnder(join(process.cwd(), 'examples'))].map((p) => p.replace(`${process.cwd()}/`, ''));
+test('the sweep never enters addons', (t) => {
+  const found = [...projectsUnder(join(process.cwd(), 'examples'))].map((p) => relative(process.cwd(), p).split(sep).join('/'));
   assert.ok(found.includes('examples/slop-arena'), found.join(', '));
   assert.ok(found.every((p) => !p.includes('/addons/')), found.join(', '));
+
+  const dir = mkdtempSync(join(tmpdir(), 'sweep-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const folder of ['game', 'addons/plugin']) {
+    mkdirSync(join(dir, folder), { recursive: true });
+    writeFileSync(join(dir, folder, 'project.godot'), 'config_version=5\n');
+  }
+  assert.deepEqual([...projectsUnder(dir)], [join(dir, 'game')]);
+  const before = snapshot(dir);
+  writeFileSync(join(dir, 'addons', 'plugin', 'plugin.gd'), 'extends Node\n');
+  assert.deepEqual(forbiddenWrites(changedPaths(before, snapshot(dir))), ['addons/plugin/plugin.gd']);
 });
 
 test('the numbers in docs/proofs.md section 9 are the numbers the sweep gives', { skip: !process.env.UNSLOP_CORPUS }, async () => {

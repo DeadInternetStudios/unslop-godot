@@ -6,8 +6,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { buildSkill, cli, skillEntries, zip } from '../tools/build-skill.mjs';
+import { git } from '../tools/lib/engine-source.mjs';
 import { projectGodot } from './harness.mjs';
 import { ROOT, SKILL } from './helpers.mjs';
 
@@ -82,7 +84,11 @@ test('names are sorted, the time is fixed and a script keeps the right to run', 
   const files = unzip(zip(skillEntries()));
   assert.equal(files.get('unslop-godot/scripts/unslop.mjs').mode, 0o100755, 'the command line can be run as a program');
   assert.equal(files.get('unslop-godot/SKILL.md').mode, 0o100644);
-  assert.equal(statSync(join(SKILL, 'scripts', 'unslop.mjs')).mode & 0o111, 0o111, 'and it is marked that way in the repository too');
+  if (process.platform === 'win32') {
+    assert.match(git(ROOT, ['ls-files', '--stage', '--', 'skills/unslop-godot/scripts/unslop.mjs']), /^100755 /, 'Git tracks the CLI as executable');
+  } else {
+    assert.equal(statSync(join(SKILL, 'scripts', 'unslop.mjs')).mode & 0o111, 0o111, 'and it is marked that way in the repository too');
+  }
 });
 
 test('the same files give the same bytes, and a change in one file changes the package', () => {
@@ -98,12 +104,13 @@ test('what a machine leaves in a folder is not packed, and a skill without a lic
   const t = scratch();
   try {
     const skill = join(t.root, 'skill');
-    for (const [rel, body] of Object.entries({ 'SKILL.md': 'a', 'scripts/x.mjs': 'b', '.DS_Store': 'junk', 'scripts/.DS_Store': 'junk', 'node_modules/y/index.js': 'c', 'scripts/run.log': 'd', 'notes.md~': 'e', '.git/config': 'f' })) {
+    for (const [rel, body] of Object.entries({ 'SKILL.md': 'a', 'scripts/unslop.mjs': 'b', '.DS_Store': 'junk', 'scripts/.DS_Store': 'junk', 'node_modules/y/index.js': 'c', 'scripts/run.log': 'd', 'notes.md~': 'e', '.git/config': 'f' })) {
       mkdirSync(join(skill, rel, '..'), { recursive: true });
       writeFileSync(join(skill, rel), body);
     }
     const entries = skillEntries({ skill, license: join(t.root, 'no-such-licence') });
-    assert.deepEqual(entries.map((e) => e.name), ['unslop-godot/SKILL.md', 'unslop-godot/scripts/x.mjs']);
+    assert.deepEqual(entries.map((e) => e.name), ['unslop-godot/SKILL.md', 'unslop-godot/scripts/unslop.mjs']);
+    assert.equal(entries[1].mode, 0o100755, 'a checkout without execute bits still packages an executable CLI');
   } finally {
     t.cleanup();
   }
@@ -173,8 +180,8 @@ test('unpacked into an empty folder, the skill runs: it imports nothing from out
     writeFileSync(join(t.root, 'project.godot'), projectGodot('4.2'));
     writeFileSync(join(t.root, 'player.gd'), 'extends Node2D\n\nfunc _process(delta):\n\tposition.x += 2\n');
     const skill = join(into, 'unslop-godot');
-    const { main } = await import(join(skill, 'scripts', 'lib', 'cli', 'main.mjs'));
-    const { io } = await import(join(skill, 'scripts', 'lib', 'cli', 'io.mjs'));
+    const { main } = await import(pathToFileURL(join(skill, 'scripts', 'lib', 'cli', 'main.mjs')).href);
+    const { io } = await import(pathToFileURL(join(skill, 'scripts', 'lib', 'cli', 'io.mjs')).href);
     const out = [];
     const saved = io.out;
     io.out = (chunk) => { out.push(String(chunk)); return true; };

@@ -481,6 +481,25 @@
         "note": "Project > Project Settings > Application > Run > Main Scene: pick a scene that exists."
       }
     },
+    "P004": {
+      "file": "project.godot",
+      "line": 8,
+      "code": [
+        "renderer/rendering_method=\"gl_compatibility\"",
+        "textures/streaming/enabled=true"
+      ],
+      "message": "The settings for Windows, macOS, Linux and BSD enable texture streaming with `gl_compatibility`, which ignores it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/rendering/texture_streaming.html",
+        "https://docs.godotengine.org/en/4.8/tutorials/export/feature_tags.html#overriding-project-settings"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Disable streaming for Compatibility builds with a feature override. For builds that need streaming, check that the device supports Forward+ or Mobile and import the 3D textures with the Texture2D Streamed importer."
+      }
+    },
     "P005": {
       "file": "project.godot",
       "line": 3,
@@ -897,6 +916,28 @@
         ]
       }
     },
+    "U011": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _ready() -> void:",
+        "\tformat = \"%d%\"",
+        "\tself.format = \"{value} ms\""
+      ],
+      "message": "This SpinBox format ends with a single percent sign. Godot displays `<Invalid>` instead of the number.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/classes/class_spinbox.html#class-spinbox-property-format"
+      ],
+      "fix": {
+        "tier": "review",
+        "before": [
+          "\tformat = \"%d%\""
+        ],
+        "after": [
+          "\tformat = \"%d%%\""
+        ]
+      }
+    },
     "V001": {
       "file": "bad.gd",
       "line": 2,
@@ -1125,6 +1166,82 @@
         "note": "Open files with `FileAccess.open(path, FileAccess.READ)` (or `FileAccess.WRITE`). It returns a `FileAccess`, or null when the file cannot be opened, and `FileAccess.get_open_error()` says why. The reading and writing methods keep their names: `get_as_text`, `get_line`, `store_string`."
       }
     },
+    "V014": {
+      "file": "bad.gd",
+      "line": 4,
+      "code": [
+        "extends Node3D",
+        "func _enter_world() -> void:",
+        "\tprint(\"register with world\")"
+      ],
+      "message": "Godot 4.8 stopped calling `_enter_world()` on `Node3D` nodes. This function needs an explicit caller.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes",
+        "https://docs.godotengine.org/en/4.8/classes/class_node3d.html#class-node3d-constant-notification-enter-world"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "In this class's `func _notification(what: int) -> void:`, call `_enter_world()` when `what == NOTIFICATION_ENTER_WORLD`. Keep any existing notification handlers. If this code also runs on 4.7, rename the old callback and its overrides to avoid running twice."
+      }
+    },
+    "V015": {
+      "file": "bad.gd",
+      "line": 5,
+      "code": [
+        "func _input(event: InputEvent) -> void:",
+        "\tif event is InputEventKey and event.pressed and event.alt_pressed and event.keycode == KEY_ENTER:",
+        "\t\ttoggle_screen()"
+      ],
+      "message": "Alt+Enter already toggles fullscreen. This branch also changes window mode.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#input"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Keep one toggle. Bind the desired keys to `ui_toggle_fullscreen` in Input Map (Show Built-in Actions), or keep the script and disable `display/window/size/enable_toggle_fullscreen_shortcut`."
+      }
+    },
+    "V016": {
+      "file": "bad.gd",
+      "line": 9,
+      "code": [
+        "func can_create() -> bool:",
+        "\treturn ClassDB.can_instantiate(\"InventoryItem\")"
+      ],
+      "message": "`bad.gd` declares `class_name InventoryItem`. Since Godot 4.8, `ClassDB.can_instantiate()` returns false for that name.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes",
+        "https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-method-get-global-class-list",
+        "https://docs.godotengine.org/en/4.8/classes/class_script.html#class-script-method-can-instantiate"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "For registration, look for `entry[\"class\"] == &\"InventoryItem\"` in `ProjectSettings.get_global_class_list()`. To test the script itself, use `var script_type: Script = InventoryItem` then `script_type.can_instantiate()`."
+      }
+    },
+    "V017": {
+      "file": "bad.gd",
+      "line": 2,
+      "code": [
+        "extends LocalBase"
+      ],
+      "message": "Godot 4.8 cannot resolve `extends LocalBase` here. `LocalBase` is declared inside the class that extends it.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#behavior-changes"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Move `LocalBase` into a separate script and extend it by path."
+      }
+    },
     "V020": {
       "file": "bad.gd",
       "line": 5,
@@ -1144,6 +1261,25 @@
         "after": [
           "var scores: Dictionary = {}"
         ]
+      }
+    },
+    "V021": {
+      "file": "project.godot",
+      "line": 7,
+      "code": [
+        "[rendering]",
+        "textures/streaming/enabled=true",
+        "textures/streaming/memory_budget_mb.mobile=256"
+      ],
+      "message": "`rendering/textures/streaming/enabled` first appears in the Godot 4.8 settings. This project targets 4.7.",
+      "docs": [
+        "https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-property-rendering-textures-streaming-enabled"
+      ],
+      "fix": {
+        "tier": "manual",
+        "before": [],
+        "after": [],
+        "note": "Check what reads this key. If the project must run on 4.7, provide a fallback for that version. Keep keys used by scripts or newer builds."
       }
     },
     "W006": {

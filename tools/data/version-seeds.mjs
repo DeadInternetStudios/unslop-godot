@@ -69,7 +69,8 @@ export const ADDED = [
  * generated cheat sheet.
  */
 export const MIGRATION_48 = [
-  { symbol: 'AnimationNodeBlendSpace2D.triangles', what: 'the blend-space triangulation', use: 'Rebuild the triangles with `add_triangle()`; the property is no longer saved or read.' },
+  // tools/probes/scene-version.gd saves a manual triangle and reloads it without the resource cache.
+  { symbol: 'AnimationNodeBlendSpace2D.triangles', what: 'the blend-space triangulation', use: 'Keep saved triangles. Godot 4.8 preserved a manual triangle with `auto_triangles` off. Check `get_triangle_count()` before calling `add_triangle()`.' },
   { symbol: 'Image.compress', what: 'compress an image', use: 'The third argument is now called profile, not astc_format. Positional calls are unchanged.' },
   { symbol: 'Image.compress_from_channels', what: 'compress an image from separate channels', use: 'The third argument is now called profile, not astc_format. Positional calls are unchanged.' },
   { symbol: 'DisplayServer.orientation_changed', what: 'a signal that the display orientation changed', use: 'The argument is now a DisplayServer sensor orientation (for example `DisplayServer.SENSOR_ORIENTATION_PORTRAIT`), not an int.' },

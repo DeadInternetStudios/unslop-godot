@@ -3,7 +3,8 @@
 // reader only to Godot names that exist.
 
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test } from 'node:test';
@@ -13,7 +14,7 @@ import { ROOT, SKILL, lib, runCli } from './helpers.mjs';
 
 const { Facts } = await lib('facts.mjs');
 const { allRules } = await lib('rules/registry.mjs');
-const { unknownGodot4Names } = await import(`${ROOT}/tools/lib/godot4-names.mjs`);
+const { unknownGodot4Names } = await import('../tools/lib/godot4-names.mjs');
 
 const SKILL_MD = join(SKILL, 'SKILL.md');
 const DOMAINS = join(SKILL, 'references', 'domains');
@@ -58,8 +59,9 @@ test('the description leads with the use, fits the limit and says what it will n
   assert.match(front.description, /^Find and fix the mistakes AI assistants make in Godot code/);
   assert.match(front.description, /Use it (after|when)/);
   assert.match(front.description, /does not write new features/);
-  assert.ok(front.compatibility.length <= 500);
-  assert.match(front.compatibility, /Godot 4/);
+  const compatibility = front.metadata.match(/compatibility: (.+)/)?.[1];
+  assert.ok(compatibility && compatibility.length <= 500);
+  assert.match(compatibility, /Godot 4/);
 });
 
 test('the version in the front matter is the package version, and the facts range is the shipped one', () => {
@@ -74,8 +76,10 @@ test('a copy of the skill folder on its own, in a folder with a space and a lett
   const home = mkdtempSync(join(tmpdir(), 'unslop alone æ-'));
   try {
     const copy = join(home, 'unslop-godot');
-    cpSync(SKILL, copy, { recursive: true });
-    const { packageVersion } = await import(pathToFileURL(join(copy, 'scripts', 'lib', 'cli', 'context.mjs')).href);
+    await cp(SKILL, copy, { recursive: true });
+    const context = join(copy, 'scripts', 'lib', 'cli', 'context.mjs');
+    assert.ok(existsSync(context), `missing from copied skill: ${context}`);
+    const { packageVersion } = await import(pathToFileURL(realpathSync.native(context)).href);
     assert.equal(existsSync(join(copy, 'package.json')), false, 'the skill folder has no package.json: the version has to come from SKILL.md');
     assert.equal(packageVersion(), pkg.version);
   } finally {
@@ -147,8 +151,8 @@ test('the commands the skill shows run against a project', async () => {
       assert.doesNotMatch(err, /unknown (option|command)/, line);
       ran.push(argv[0]);
     }
-    for (const needed of ['version', 'scan', 'fix', 'lookup', 'restore', 'report', 'init', 'doctor', 'facts']) assert.ok(ran.includes(needed), `${needed} was not run`);
-    const explained = await runCli(['explain', 'V013'], { cwd: root });
+    for (const needed of ['version', 'scan', 'upgrade', 'fix', 'lookup', 'restore', 'report', 'init', 'doctor', 'facts']) assert.ok(ran.includes(needed), `${needed} was not run`);
+    const explained = await runCli(['explain', 'V014'], { cwd: root });
     assert.equal(explained.code, 0, 'the rule that SKILL.md uses as its example exists');
   } finally {
     rmSync(root, { recursive: true, force: true });

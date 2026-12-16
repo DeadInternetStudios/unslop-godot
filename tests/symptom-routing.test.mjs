@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT, SKILL } from './helpers.mjs';
 
-const routing = await import(`${ROOT}/tools/symptom-routing.mjs`);
+const routing = await import('../tools/symptom-routing.mjs');
 const { SENTENCES, judge, namedInSkill, readLabels, readPrompts, renderMarkdown, tally } = routing;
 
 const NAMED = namedInSkill();

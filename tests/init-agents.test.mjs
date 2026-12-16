@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { test } from 'node:test';
 import { projectGodot } from './harness.mjs';
 import { lib, runCli } from './helpers.mjs';
@@ -33,7 +33,7 @@ const tree = (root) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (!e.isSymbolicLink()) out[p.slice(root.length)] = readFileSync(p, 'utf8');
+      else if (!e.isSymbolicLink()) out[p.slice(root.length).split(sep).join('/')] = readFileSync(p, 'utf8');
     }
   };
   walk(root);

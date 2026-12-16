@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from './helpers.mjs';
 
-const { drift, renderTable } = await import(`${ROOT}/tools/version-drift.mjs`);
+const { drift, renderTable } = await import('../tools/version-drift.mjs');
 
 const PROJECT = `config_version=5
 

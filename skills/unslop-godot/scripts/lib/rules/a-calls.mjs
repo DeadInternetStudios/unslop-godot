@@ -48,9 +48,13 @@ function signatureOf(ctx, call) {
     };
   }
   if (hit.kind !== 'method' || !Array.isArray(hit.params)) return null;
+  return nativeSignature(callee.name, hit);
+}
+
+function nativeSignature(name, hit) {
   const vararg = String(hit.flags ?? '').includes('vararg');
   return {
-    name: callee.name, native: true, owner: hit.owner,
+    name, native: true, owner: hit.owner,
     min: hit.params.filter((p) => p.default === undefined || p.default === null || p.default === '').length,
     max: vararg ? Infinity : hit.params.length,
     params: hit.params.map((p) => ({ name: p.name, type: p.type, optional: p.default !== undefined && p.default !== null && p.default !== '', default: p.default })),
@@ -59,6 +63,31 @@ function signatureOf(ctx, call) {
 
 function describeParams(params) {
   return params.map((p) => (p.optional ? `${p.name} = ${p.default ?? '…'}` : p.name));
+}
+
+// A method may exist for years before it accepts the arguments in a newer example. Check
+// the count only. A matching signature says nothing about the values passed to it.
+function matchingSignature(ctx, sig, got) {
+  const { facts } = ctx;
+  if (!sig.native || !sig.owner || !facts.target.known) return null;
+  return ctx.scan.memo(`arity:${sig.owner}.${sig.name}:${got}`, () => {
+    // First release that supports the new count, or the last that accepted an older form.
+    for (const step of [1, -1]) {
+      for (let idx = facts.index + step; idx >= 0 && idx < facts.versions.length; idx += step) {
+        const hit = facts.resolve(sig.owner, sig.name, { idx, kinds: ['method'] });
+        if (!hit || hit.hidden || hit.compat || hit.via) continue;
+        const other = nativeSignature(sig.name, hit);
+        if (got < other.min || got > other.max) continue;
+        const params = describeParams(other.params);
+        if (other.max === Infinity) params.push('...');
+        return {
+          godot: facts.versions[idx].id, min: other.min, max: Number.isFinite(other.max) ? other.max : null,
+          signature: `${sig.name}(${params.join(', ')})`,
+        };
+      }
+    }
+    return null;
+  });
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -111,7 +140,7 @@ defineRule({
   confidence: 'high',
   tier: 'review',
   summary: '`lerp(a, b)` without the weight, `tween_property(obj, "p", v)` without the duration, `add_child(a, b, c, d)`: a call that passes fewer or more arguments than the function takes.',
-  why: 'Godot checks the argument count of every call it can resolve, and a mismatch is a parse error that stops the whole script from loading. Models mix up the signatures of similar functions or write the Godot 3 form.',
+  why: 'Godot checks the argument count of every call it can resolve, and a mismatch is a parse error that stops the whole script from loading. A method can keep its name while the arguments it accepts change between releases.',
   supersedes: [],
   check(ctx, rule) {
     for (const call of ctx.nodes('Call')) {
@@ -123,16 +152,22 @@ defineRule({
       const where = sig.owner && !sig.owner.startsWith('@') ? ` on ${tick(sig.owner)}` : '';
       const target = classDocsUrl(ctx.target, sig.owner ?? 'GDScript');
       const extra = got - (Number.isFinite(sig.max) ? sig.max : got);
-      const hint = missing
-        ? `Add ${plural(sig.min - got, 'missing argument')}: ${tick(`${sig.name}(${describeParams(sig.params).join(', ')})`)}.`
-        : `Drop the last ${extra === 1 ? 'argument' : `${extra} arguments`}. If the call is from Godot 3, the signature changed: check the class reference for ${tick(`${sig.name}()`)}.`;
+      const match = missing ? null : matchingSignature(ctx, sig, got);
+      let hint;
+      if (match) {
+        hint = `Godot ${match.godot} lists ${tick(match.signature)}. For Godot ${ctx.target.label}, check which behavior depends on the extra ${extra === 1 ? 'argument' : 'arguments'} and preserve it in the rewrite.`;
+      } else if (missing) {
+        hint = `Add ${plural(sig.min - got, 'missing argument')}: ${tick(`${sig.name}(${describeParams(sig.params).join(', ')})`)}.`;
+      } else {
+        hint = `Drop the last ${extra === 1 ? 'argument' : `${extra} arguments`}. If the call is from Godot 3, the signature changed: check the class reference for ${tick(`${sig.name}()`)}.`;
+      }
       ctx.report(rule, {
         s: call.callee.type === 'Attr' ? call.callee.nameTok.s : call.callee.s,
         e: call.e,
-        message: `${tick(`${sig.name}()`)}${where} ${expectation(sig)}, but this call passes ${got}.`,
+        message: `${tick(`${sig.name}()`)}${where} ${expectation(sig)}, but this call passes ${got}.${match ? ` Godot ${match.godot} accepts this argument count.` : ''}`,
         fix: { tier: 'review', note: hint },
-        facts: { call: sig.name, owner: sig.owner, expected: { min: sig.min, max: Number.isFinite(sig.max) ? sig.max : null }, got },
-        docs: sig.native ? [target] : [],
+        facts: { call: sig.name, owner: sig.owner, expected: { min: sig.min, max: Number.isFinite(sig.max) ? sig.max : null }, got, ...(match ? { matchingSignature: match } : {}) },
+        docs: match ? [target, classDocsUrl(match.godot, sig.owner)] : sig.native ? [target] : [],
       });
     }
   },

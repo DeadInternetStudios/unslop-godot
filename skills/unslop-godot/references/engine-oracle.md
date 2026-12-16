@@ -6,6 +6,8 @@ What `unslop check` does, what it can tell you and what it cannot. Read this bef
 
 `unslop version` lists the Godot binaries it found. It looks at `--binary`, the variables `UNSLOP_GODOT`, `GODOT_BIN`, `GODOT` and `GODOT4`, `godot` on the path and the usual install folders. `check` takes the binary with the project's minor version if there is one, and otherwise the nearest newer one.
 
+For a version comparison, `unslop upgrade --from 4.7 --to 4.8 --engine` requires both exact stable builds selected by the bundled facts. It checks each on a separate copy and stops if either load is incomplete. Use `--from 4.7.0` for the first 4.7 release. Omit `--engine` for untrusted projects. A temporary copy protects against editor writes to the original, but importing can still execute project code.
+
 Every engine run:
 
 - works on a copy of the project in a temporary folder. The engine writes `.godot/` and `.uid` files when it imports, so it never opens the user's folder.
