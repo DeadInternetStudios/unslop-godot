@@ -25,9 +25,10 @@ jobs:
         os: [ubuntu-latest]
         node: ['20', '22', '24']
         include:
-          - os: macos-latest
+          # Use the Intel pool while hosted Apple silicon runners are at capacity.
+          - os: macos-26-intel
             node: '22'
-          # Windows has not been tried yet. This row says what happens; it does not block a merge.
+          # Keep the experimental Windows result visible without blocking a merge.
           - os: windows-latest
             node: '22'
             experimental: true
