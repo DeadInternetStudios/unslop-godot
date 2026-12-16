@@ -52,7 +52,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
           sparse-checkout: tools/data
+      - name: Check that the Steamworks download stayed out of Git history
+        run: |
+          found=$(git rev-list --full-history -1 HEAD -- steam/docs steam/index.json)
+          if [ -n "$found" ]; then
+            echo "::error::The branch history contains a Steamworks download. Review $found and remove the download from history before merging"
+            exit 1
+          fi
       - id: engines
         run: |
           echo "matrix=$(jq -c '{include: .engines}' tools/data/engines.json)" >> "$GITHUB_OUTPUT"
