@@ -34,8 +34,12 @@ test('the README ships its artwork, two rows of project badges and the studio li
   const pins = prose.split('\n<br>\n').map((row) =>
     [...row.matchAll(/src="readme\/pins\/([a-z]+)\.sm\.svg"/g)].map((match) => match[1])
   ).filter((row) => row.length);
-  assert.deepEqual(pins, [['version', 'node', 'license'], ['rules', 'engines', 'deps']]);
+  assert.deepEqual(pins, [['version', 'node', 'license'], ['rules', 'engines', 'godot']]);
   assert.ok(prose.includes(`alt="Version ${JSON.parse(read('package.json')).version}"`));
+  const latest = JSON.parse(read('skills/unslop-godot/facts/manifest.json')).versions.at(-1).id;
+  assert.ok(prose.includes(`alt="Godot ${latest}"`));
+  assert.match(prose, /<a id="top"><\/a>/);
+  assert.match(prose, /<a href="#top">\s*<img src="readme\/art\/star\.svg"/);
   for (const [, file] of prose.matchAll(/(?:src|srcset)="([^"]+)"/g)) {
     assert.ok(existsSync(join(ROOT, file)), file);
     if (!file.endsWith('.svg')) continue;
@@ -191,4 +195,25 @@ test('the number of planted mistakes the README gives is the demo\'s', async () 
   assert.ok(claimed > 0, 'the README says how many mistakes the demo has');
   const found = JSON.parse((await runCli(['scan', 'examples/slop-arena', '--json'], { cwd: ROOT })).out);
   assert.equal((found.findings ?? found).length, claimed);
+});
+
+test('the opening examples match the fixes shown by the two dry runs', async () => {
+  const opening = readme.split('## Quick start')[0];
+  const examples = [
+    ['checkpoint', 'store-review', 'K007', 'scripts/player.gd', 4, 'res://saves', 'user://saves', 'const SAVE_DIR := "user://saves"'],
+    ['pause', 'slop-arena', 'L010', 'scripts/pause_menu.gd', 13, 'Inherit', 'When Paused', 'process_mode = Node.PROCESS_MODE_WHEN_PAUSED'],
+  ];
+  for (const [card, demo, rule, file, line, before, after, change] of examples) {
+    const path = `examples/${demo}`;
+    const image = `readme/art/${card}.svg`;
+    assert.ok(opening.includes(`href="${path}/${file}#L${line}"><img src="${image}"`));
+    const drawing = readFileSync(join(ROOT, image), 'utf8');
+    for (const label of [before, after]) assert.ok(drawing.includes(`>${label}</text>`));
+    const args = ['fix', path, '--only', rule, '--tier', 'review', '--dry-run'];
+    assert.ok(opening.includes([BARE, ...args].join(' ')));
+    const result = await runCli([...args, '--no-color'], { cwd: ROOT });
+    assert.equal(result.code, 0);
+    assert.ok(result.out.includes(`${file}: ${rule} line ${line}`));
+    assert.ok(result.out.split('\n').some(row => row.startsWith('+') && row.slice(1).trim() === change));
+  }
 });

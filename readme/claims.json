@@ -20,7 +20,11 @@
       "tests/init.test.mjs",
       "tests/init-agents.test.mjs",
       "skills/unslop-godot/scripts/lib/cli/help.mjs",
-      "readme/github.json"
+      "readme/github.json",
+      "examples/store-review/README.md",
+      "examples/store-review/scripts/player.gd",
+      "examples/slop-arena/scripts/pause_menu.gd",
+      "examples/slop-arena/scripts/main.gd"
     ]
   },
   "allow": []
