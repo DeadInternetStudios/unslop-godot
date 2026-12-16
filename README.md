@@ -1,27 +1,67 @@
-# unslop-godot
+<!-- Built with github-readmes. The pictures are generated files, edit the spec and build again. -->
 
-**Give your coding agent a way to test the Godot code it writes.**
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (min-width: 760px)" srcset="readme/art/godot.lg.still.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="readme/art/godot.sm.still.svg">
+    <source media="(min-width: 760px)" srcset="readme/art/godot.lg.svg">
+    <img src="readme/art/godot.sm.svg" alt="Unslop Godot · Catch Godot bugs before players do">
+  </picture>
+</p>
 
-An enemy moves **180 pixels at 30 FPS** and **864 pixels at 144 FPS**. Same scene. Same three seconds. Perfectly valid GDScript.
+<div align="center">
 
-```gdscript
-func _process(_delta: float) -> void:
-    position.x += 2
+# UNSLOP-GODOT
+
+<p align="center">
+<a href="package.json" title="Version 0.3.0"><picture><source media="(min-width: 760px)" srcset="readme/pins/version.lg.svg"><img src="readme/pins/version.sm.svg" alt="Version 0.3.0"></picture></a>
+<a href="#quick-start" title="Node ≥ 20"><picture><source media="(min-width: 760px)" srcset="readme/pins/node.lg.svg"><img src="readme/pins/node.sm.svg" alt="Node ≥ 20"></picture></a>
+<a href="LICENSE" title="License MIT"><picture><source media="(min-width: 760px)" srcset="readme/pins/license.lg.svg"><img src="readme/pins/license.sm.svg" alt="License MIT"></picture></a>
+<br>
+<a href="skills/unslop-godot/references/slop-catalog.md" title="Rules 74"><picture><source media="(min-width: 760px)" srcset="readme/pins/rules.lg.svg"><img src="readme/pins/rules.sm.svg" alt="Rules 74"></picture></a>
+<a href="#how-we-test-it" title="Stable Godot releases 27"><picture><source media="(min-width: 760px)" srcset="readme/pins/engines.lg.svg"><img src="readme/pins/engines.sm.svg" alt="Stable Godot releases 27"></picture></a>
+<a href="#quick-start" title="Runtime dependencies 0"><picture><source media="(min-width: 760px)" srcset="readme/pins/deps.lg.svg"><img src="readme/pins/deps.sm.svg" alt="Runtime dependencies 0"></picture></a>
+</p>
+
+</div>
+
+**Why do the enemies move faster on your friend’s PC?**
+
+Unslop Godot helps Codex, Claude Code and Cursor find bugs in your GDScript and scenes. Your agent can run a copy of your game to check that the fix works.
+
+**[Install](#quick-start)** · [Demo](#try-the-demo) · [Upgrade](#moving-to-godot-48) · [CLI](#commands)
+
+### Three seconds of play
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (min-width: 760px)" srcset="readme/art/race.lg.still.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="readme/art/race.sm.still.svg">
+    <source media="(min-width: 760px)" srcset="readme/art/race.lg.svg">
+    <img src="readme/art/race.sm.svg" alt="In three seconds the enemy moves 180 pixels at 30 FPS and 864 pixels at 144 FPS. With the fix, both runs cover about 360 pixels">
+  </picture>
+</p>
+
+We ran [the same scene](tests/fixtures/probe/lab/main.tscn) at two frame rates in Godot 4.8. The enemy moved **180 pixels at 30 FPS** and **864 pixels at 144 FPS**. Both tracks show [the measured distances](readme/probe.json) at the same scale.
+
+[This line](tests/fixtures/probe/lab/enemy_bad.gd#L4) moves the enemy two pixels per frame. More frames mean a faster enemy. Here’s how to keep the speed you get at 60 FPS.
+
+```diff
+-func _process(_delta: float) -> void:
+-    position.x += 2
++func _process(delta: float) -> void:
++    position.x += 120.0 * delta
 ```
 
-That's two pixels *per frame*. We ran [this scene](tests/fixtures/probe/lab/main.tscn) in Godot 4.8. unslop-godot measured the difference and traced it to [line 4](tests/fixtures/probe/lab/enemy_bad.gd#L4). If it felt right at 60 FPS, the fix is `position.x += 120.0 * delta`, with the parameter renamed to `delta`.
-
-<!-- Visual note: Two copies of the same Godot sprite start on one vertical line. Run the same three-second clock above lanes labeled 30 FPS and 144 FPS. Stop at 180 px and 864 px. On replay, switch to speed * delta and let the sprites finish together. Keep the labels visible in a static frame. -->
-
-**unslop-godot** is an open-source skill for Codex, Claude Code, Cursor and other agents that read `SKILL.md`. It checks GDScript against your version of Godot, follows connections between scripts and scenes, and can run a copy of your game to test a fix. You can also use it from the terminal or over MCP.
-
-[Quick start](#quick-start) · [Try the demo](#try-the-demo) · [Godot 4.8](#moving-to-godot-48) · [Commands](#commands) · [Evidence](#how-we-test-it)
+`delta` is the time since the last frame. [The corrected script](tests/fixtures/probe/lab/good_delta.gd) moves about **360 pixels** in both runs. [Run this test yourself](#reproduce-the-frame-rate-bug)
 
 ## Quick start
 
-You'll need **Node.js 20+** and Git. The scanner works offline with no packages to install. For engine checks, install the Godot version your game uses.
+You need **Node.js 20+** and Git. The scanner checks scripts, scenes and project settings offline. Use your agent, the terminal or MCP. There are no packages to install. To run your game, install the Godot version it uses.
 
-Open a terminal in the folder containing your game's `project.godot`. These commands put the tool in a sibling folder and install the skill in your game for **Codex**.
+Only run Godot on projects you trust. For an unfamiliar game, read [what runs and what gets written](SECURITY.md) first.
+
+Open a terminal in the folder containing your game’s `project.godot`. These commands put the tool in a sibling folder and install the skill for **Codex** in your game.
 
 ```sh
 git clone --depth 1 https://github.com/DeadInternetStudios/unslop-godot.git ../unslop-godot
@@ -30,16 +70,16 @@ node ../unslop-godot/skills/unslop-godot/scripts/unslop.mjs init --copy --codex 
 
 For **Claude Code**, replace `--codex` with `--claude`. For **Cursor**, use `--cursor`. Add `--dry-run` to preview the files first, or `--mcp` to register the local tool server too.
 
-Start a new agent session in your game and give it a symptom.
+Start a new chat in your game folder and describe what went wrong.
 
-> Use unslop-godot. My player moves slower when I raise the physics tick rate. Reproduce it, show me the line, and check the same input again after the fix.
+> Use unslop-godot to find out why enemies move faster on a high refresh rate monitor. Show me the line, fix it, then run the same scene again at both frame rates.
 
-For a review, try this instead.
+Or ask for a review before changing any files.
 
-> Review the last change with unslop-godot. Leave the files alone. Tell me what could break, where, and what you actually tested.
+> Review my last change with unslop-godot. Leave the files alone. Tell me what could break, where, and what you tested.
 
 <details>
-<summary>What gets installed, how to update, and other agents</summary>
+<summary>Installed files and updates<br>&nbsp;</summary>
 
 `init` puts `.unslop.toml` beside `project.godot`. The quick start uses `--workspace .` to keep agent files there too, even if your game is in a subfolder of a larger repository. Codex gets an `AGENTS.md` block. Claude Code and Cursor get hooks that check edits.
 
@@ -64,37 +104,47 @@ Other agents can load [the skill folder](skills/unslop-godot/) directly. To buil
 
 ## Try the demo
 
-[Slop Arena](examples/slop-arena/README.md) is a small Godot game with 64 planted mistakes. Start in the **unslop-godot checkout**. The first command exits with code 1 because the project has errors. The second previews one repair.
+[Slop Arena](examples/slop-arena/README.md) is a small Godot game with 64 planted mistakes. Start in the **unslop-godot checkout**. From your game folder, run `cd ../unslop-godot`. The scan exits with code 1 because the demo has errors. The next command previews one repair.
 
 ```sh
 node skills/unslop-godot/scripts/unslop.mjs scan examples/slop-arena --short
 node skills/unslop-godot/scripts/unslop.mjs fix examples/slop-arena --only R005 --tier review --dry-run
 ```
 
-The **Try again** button is wired to a function that doesn't exist. The keyboard shortcut calls the right one. The agent can follow the button's signal from [the scene](examples/slop-arena/scenes/game_over.tscn#L69) to [the function](examples/slop-arena/scripts/game_over.gd#L17) and show you this diff.
+### Why the Try again button is broken
+
+The R key and the **Try again** button should both restart the game. The [shortcut](examples/slop-arena/scripts/game_over.gd#L17) calls the right function. The [button](examples/slop-arena/scenes/game_over.tscn#L69) points to a function that doesn’t exist.
+
+Unslop Godot can spot the mistake even while other errors stop the game from loading.
 
 ```diff
 -[connection signal="pressed" from="Panel/Buttons/RetryButton" to="." method="_on_retry_pressed"]
 +[connection signal="pressed" from="Panel/Buttons/RetryButton" to="." method="_on_retry_button_pressed"]
 ```
 
-That edit changes what happens when you click, so it waits for review. The default fixer handles mechanical changes. A missing input action needs a decision about which key the player should press.
+This edit changes what a click does, so you review it first. The default fixer handles mechanical changes. For a missing input action, you choose the key yourself.
 
-<!-- Visual note: Trace a signal wire from Try again to the missing handler. Use the one-line diff above as the transition, then reconnect the wire to the existing function. -->
+### What it took to get the demo running
 
-Here's how the [full repair](examples/slop-arena/README.md#fix-on-a-copy) went on a copy of the demo.
+We made the [full repair](examples/slop-arena/README.md#fix-on-a-copy) on a copy of the demo.
 
-| | As shipped in the demo | After automatic and review fixes | After 14 manual edits |
+| | Original | After automatic and review fixes | After 14 manual edits |
 |---|---|---|---|
 | findings | 64 (39 errors, 21 warnings, 4 advisories) | 29 (14 errors, 11 warnings, 4 advisories) | 15 (11 warnings, 4 advisories) |
 | Godot 4.2.2 load errors | 15 | 8 | 0 |
 
-The game loads. There are still 15 things to look at, including how it feels to play.
+The game now loads. Some of the remaining 15 findings depend on how you want the game to feel.
+
+<p align="center">
+  <img src="examples/slop-arena/fixed-game.png" width="640" alt="The player in the first wave of Slop Arena after the repairs">
+  <br>
+  <sub>Slop Arena after the fixes</sub>
+</p>
 
 <details>
-<summary>What a scan prints</summary>
+<summary>What a scan prints<br>&nbsp;</summary>
 
-One line from the short scan above.
+The short scan points to the exact line and column.
 
 ```
 scripts/spider.gd:1:9: error V001 `KinematicBody2D` is the Godot 3 name; Godot 4 calls it `CharacterBody2D` (extends).
@@ -125,29 +175,29 @@ With Godot 4.8 installed, run this from the tool checkout.
 node skills/unslop-godot/scripts/unslop.mjs probe tests/fixtures/probe/lab --godot 4.8
 ```
 
-Exit code 1 is expected for this deliberately broken scene. Look for `FAIL  Main/Enemy` and `AGREE` for `Good`. [Good scales movement by delta](tests/fixtures/probe/lab/good_delta.gd) and covers about 360 pixels at both frame rates. Add `--json` for the individual distances.
+The probe exits with code 1 because the scene has a deliberate bug. Look for `FAIL  Main/Enemy` and `AGREE` for `Good`. [Good scales movement by delta](tests/fixtures/probe/lab/good_delta.gd) and covers about 360 pixels at both frame rates. Add `--json` for the individual distances. Use `--godot` to set the target version and `--binary` to choose a specific executable.
 
 The probe plays the scene at 30 and 144 FPS, then at 30 and 120 physics ticks per second. It repeats a run to see whether the scene behaves consistently.
 
 ## Moving to Godot 4.8
 
-Godot 4.7.2 and 4.8 both loaded all 29 scripts and scenes in the [official 2D platformer](https://github.com/godotengine/godot-demo-projects/tree/281a99f02178db944bcddef39aa694e3bfbe354a/2d/platformer) without errors. The comparison still flagged one new warning.
+**One keypress can toggle fullscreen twice**
 
-**Alt+Enter can toggle fullscreen twice.** The game binds it to a custom action in [project.godot](https://github.com/godotengine/godot-demo-projects/blob/281a99f02178db944bcddef39aa694e3bfbe354a/2d/platformer/project.godot#L102-L106). [The script](https://github.com/godotengine/godot-demo-projects/blob/281a99f02178db944bcddef39aa694e3bfbe354a/2d/platformer/game.gd#L8-L16) switches window mode. [Godot 4.8 handles that shortcut too](https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html#input).
+We loaded the same 29 files from [Godot’s official platformer](https://github.com/godotengine/godot-demo-projects/tree/281a99f02178db944bcddef39aa694e3bfbe354a/2d/platformer) in Godot 4.7.2 and 4.8. Both engines loaded them without errors. Unslop Godot found one new warning.
 
-Disabling the built-in shortcut on a copy cleared the new warning and kept the game's F11 binding. The last check needs a standalone window. Press each key once and watch for one transition.
+The game already handles Alt+Enter. Godot 4.8 can handle that shortcut too. One press can switch the window to fullscreen and straight back.
 
-<!-- Visual note: One Alt+Enter keystroke. Two handlers light up in sequence and the window returns to its starting size. Repeat with one handler disabled. Label this as a diagram, not a recording. -->
-
-Before opening your own game in the new editor, run this from the game folder after the quick start.
+After [setup](#quick-start), run this in your game folder before you open it in the new editor.
 
 ```sh
 node ../unslop-godot/skills/unslop-godot/scripts/unslop.mjs upgrade --to 4.8
 ```
 
-Already changed the project's version? Add `--from 4.7` or the version you came from. Both passes read today's files. The comparison separates new findings, existing problems and findings that disappear. It leaves the game and your report history alone.
+Godot saves the target version in `project.godot`. If you already updated it, add `--from 4.7` or the version you came from. Both passes read today's files. The comparison separates new findings, existing problems and findings that disappear. It leaves the game and your report history alone.
 
-Add `--engine` to load separate copies with both matching stable engines. Use `--fail-on warning` in CI to catch new warnings without failing the build over old ones. See the [4.8 guide](skills/unslop-godot/references/godot-4.8.md) for missing 3D callbacks, silent buttons, broken factories, texture streaming and more.
+Add `--engine` to load separate copies with both matching stable engines. Use `--fail-on warning` in CI to catch new warnings without failing the build over old ones. See the [migration guide](skills/unslop-godot/references/godot-4.8.md) for missing 3D callbacks, silent buttons, broken factories and texture streaming.
+
+For the shortcut, pick one handler. If you keep your own, disable the built-in shortcut in a copy. Run the game in a standalone window and press Alt+Enter once. Check any alternate binding such as F11 too. [See the fullscreen checklist](skills/unslop-godot/references/godot-4.8.md#fullscreen-flashes-or-seems-stuck--v015-r002)
 
 ## Commands
 
@@ -165,24 +215,33 @@ alias unslop="node \"$PWD/skills/unslop-godot/scripts/unslop.mjs\""
 | Does Godot 4.8 have this API? | `unslop lookup Control.add_theme_sound_override --godot 4.8` |
 | What started this cascade of errors? | `unslop explain --log run.txt` |
 | Will my scripts and scenes load? | `unslop check` |
-| Does holding Right move the player the same distance at different frame rates? | `unslop probe --actions move_right:0-2` |
-| What changes between releases? | `unslop upgrade --from 4.7 --to 4.8` |
-| What did the agent fix and verify? | `unslop report` |
+| Does holding `move_right` move the player the same distance at different frame rates? | `unslop probe --actions move_right:0-2` |
+| Godot upgrade risks | `unslop upgrade --from 4.7 --to 4.8` |
+| What did the agent fix and verify? | `unslop report` ends the session. Add `--keep` to leave it open |
 | Which checks are available? | `unslop rules` |
 
 **Before applying fixes**, read the preview. Run `fix --backup` to save the affected files and print the undo command. The fixer skips `project.godot`, `addons/`, `.godot/`, import metadata and UID files. A scan keeps its baseline in `.unslop/state.json`. Set `UNSLOP_NO_STATE=1` for a scan that leaves no session.
 
-**For unfamiliar projects**, start with a trusted copy of the static scanner. Engine checks run project code. Even `version` can start the executable named in `.unslop.toml`. Read [what runs and what gets written](SECURITY.md) before enabling engine checks.
+**For unfamiliar projects**, start with a trusted copy of the static scanner. Engine checks run project code. Even `version` can start the executable named in `.unslop.toml`.
 
 ## How we test it
 
-- **74 rules** check scripts, scenes, resources, shaders and project settings. API names and signatures come from **27 stable Godot releases**, from 4.0 through 4.8. Browse the [rules and examples](skills/unslop-godot/references/slop-catalog.md).
-- **363 demo projects** went through the 11 new or extended checks. At their declared versions those checks produced no findings. Targeting 4.8 produced three warnings, all for the fullscreen shortcut in different versions of the same platformer.
-- **A head-to-head test** gave an agent four broken projects, with and without an earlier version of this skill. Both runs fixed three projects completely. The skill used more tokens. [Read the results and limitations](docs/evals/bakeoff-2026-12-02.md).
-- **A clean load has limits.** The scanner cannot analyze C# or GDExtension internals. A probe only measures what the scene does with the input you give it. A headless run can't tell you whether the UI looks right or the game feels good.
+- **74 rules** check scripts, scenes, resources, shaders and project settings. API names and signatures come from **27 stable Godot releases**, from 4.0 to 4.8. Browse the [rules and examples](skills/unslop-godot/references/slop-catalog.md).
+- **363 projects** passed [11 checks](readme/measurements.md#comparing-releases) at their own target versions. With Godot 4.8 as the target, the checks flagged the same fullscreen shortcut in three versions of one platformer.
+- An agent tried four broken projects with and without an earlier version of the skill. It couldn’t run Godot in either case. It fixed three projects completely each way and used more tokens with the skill. [Read the results and limitations](docs/evals/bakeoff-2026-12-02.md).
+- The scanner cannot analyze C# or GDExtension internals. A probe only measures what the scene does with the input you give it. A headless run can't tell you whether the UI looks right or the game feels good.
 
 Run `npm test` from the checkout. [Contributing](CONTRIBUTING.md) covers live engine tests, adding a rule and reporting a false positive.
 
 [GitHub Action](action.yml) · [JSON output](docs/json.md) · [Test evidence](docs/proofs.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-Made by [Dead Internet Studios](https://github.com/DeadInternetStudios), the team behind [100x](https://github.com/DeadInternetStudios/100x-engineer-skill).
+<p align="center">
+  <img src="readme/art/star.svg" width="400" alt="Star this repo to find it again">
+</p>
+
+<div align="center">
+
+[Dead Internet Studios](https://github.com/DeadInternetStudios) · [100x](https://github.com/DeadInternetStudios/100x-engineer-skill)<br>
+[Skills](https://github.com/DeadInternetStudios/dead-internet-skills) · [deadinternet.com](https://deadinternet.com/)
+
+</div>

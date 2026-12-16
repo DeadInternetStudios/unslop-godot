@@ -18,6 +18,33 @@ const BARE = 'node skills/unslop-godot/scripts/unslop.mjs';
 const blocks = [...readme.matchAll(/```(\w*)\n([\s\S]*?)```/g)].map((m) => ({ lang: m[1], text: m[2] }));
 const prose = readme.replace(/```[\s\S]*?```/g, '');
 
+test('the README ships its artwork, two rows of project badges and the studio links', () => {
+  const read = (file) => readFileSync(join(ROOT, file), 'utf8');
+  const listing = JSON.parse(read('readme/github.json'));
+  const topics = listing.tags.list.map(({ topic }) => topic);
+  assert.equal(topics.length, 20);
+  assert.equal(new Set(topics).size, topics.length);
+  for (const topic of topics) assert.match(topic, /^[a-z0-9][a-z0-9-]{0,49}$/);
+  for (const key of ['profile', 'engineer', 'skills', 'studio']) {
+    assert.ok(prose.includes(`](${listing.links[key]})`), key);
+  }
+  const cover = JSON.parse(read('readme.spec.json')).blocks[0].props;
+  assert.doesNotMatch(cover.tagline, /[.。．]\s*$/);
+  assert.ok(prose.includes(`alt="${cover.name} · ${cover.tagline}"`));
+  const pins = prose.split('\n<br>\n').map((row) =>
+    [...row.matchAll(/src="readme\/pins\/([a-z]+)\.sm\.svg"/g)].map((match) => match[1])
+  ).filter((row) => row.length);
+  assert.deepEqual(pins, [['version', 'node', 'license'], ['rules', 'engines', 'deps']]);
+  assert.ok(prose.includes(`alt="Version ${JSON.parse(read('package.json')).version}"`));
+  for (const [, file] of prose.matchAll(/(?:src|srcset)="([^"]+)"/g)) {
+    assert.ok(existsSync(join(ROOT, file)), file);
+    if (!file.endsWith('.svg')) continue;
+    for (const [, label] of read(file).matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)) {
+      assert.doesNotMatch(label, /[.。．]\s*$/, file);
+    }
+  }
+});
+
 /** The text after the command name: `scan examples/slop-arena --short`, or null for any other line. */
 function unslopCommand(text) {
   const t = text.trim();

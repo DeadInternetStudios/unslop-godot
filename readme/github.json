@@ -1,0 +1,95 @@
+{
+  "repo": "DeadInternetStudios/unslop-godot",
+  "tags": {
+    "list": [
+      {
+        "topic": "godot",
+        "why": "Checks projects built with the Godot engine"
+      },
+      {
+        "topic": "godot-engine",
+        "why": "Verifies scenes by loading copies in the installed engine"
+      },
+      {
+        "topic": "godot4",
+        "why": "Compares projects across stable Godot 4 releases"
+      },
+      {
+        "topic": "godot-4",
+        "why": "Checks project files against the target Godot 4 API"
+      },
+      {
+        "topic": "gdscript",
+        "why": "Finds broken GDScript names, calls and signal handlers"
+      },
+      {
+        "topic": "gamedev",
+        "why": "Tests movement at different frame rates in a game scene"
+      },
+      {
+        "topic": "gamedev-tools",
+        "why": "Runs checks from the terminal or an editor hook"
+      },
+      {
+        "topic": "game-testing",
+        "why": "Compares scene movement under different frame and physics rates"
+      },
+      {
+        "topic": "agent-skills",
+        "why": "Packages instructions and tools in the Agent Skills format"
+      },
+      {
+        "topic": "ai-agent-skills",
+        "why": "Gives coding agents a repeatable way to test a Godot scene"
+      },
+      {
+        "topic": "claude-code-skill",
+        "why": "Installs project hooks and a Claude Code skill"
+      },
+      {
+        "topic": "cursor-ai",
+        "why": "Includes Cursor hooks and rules for Godot files"
+      },
+      {
+        "topic": "codex-skill",
+        "why": "Installs the skill and project guidance for Codex"
+      },
+      {
+        "topic": "mcp-server",
+        "why": "Offers the scanner through a local MCP server"
+      },
+      {
+        "topic": "static-analysis",
+        "why": "Follows references across scripts and scenes without running the engine"
+      },
+      {
+        "topic": "linter",
+        "why": "Reports rule IDs and file locations for GDScript mistakes"
+      },
+      {
+        "topic": "debugging",
+        "why": "Connects runtime errors to the script that caused them"
+      },
+      {
+        "topic": "code-review",
+        "why": "Previews changes that require human review"
+      },
+      {
+        "topic": "ai-code-review",
+        "why": "Includes a reviewer agent for changes to GDScript and scenes"
+      },
+      {
+        "topic": "github-actions",
+        "why": "Provides an action for checking pull requests"
+      }
+    ]
+  },
+  "description": "Find broken GDScript and scene connections in Godot 4. Test fixes in a copy of your game with Codex, Claude Code or Cursor",
+  "homepage": "https://deadinternet.com/",
+  "links": {
+    "profile": "https://github.com/DeadInternetStudios",
+    "studio": "https://deadinternet.com/",
+    "engineer": "https://github.com/DeadInternetStudios/100x-engineer-skill",
+    "skills": "https://github.com/DeadInternetStudios/dead-internet-skills"
+  }
+}

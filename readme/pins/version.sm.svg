@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24" viewBox="0 0 86 26" role="img" aria-label="version: 0.3.0">
+<title>version: 0.3.0</title>
+<g shape-rendering="crispEdges">
+<path fill="#4269c9" d="M4 0H82V2H84V4H86V22H84V24H82V26H4V24H2V22H0V4H2V2H4Z"/>
+<path fill="#081943" d="M5 1H81V3H83V5H85V21H83V23H81V25H5V23H3V21H1V5H3V3H5Z"/>
+<path fill="#143889" d="M5 1H51V25H5v-2H3v-2H1V5h2V3h2z"/>
+<path fill="#2856b5" d="M5 1H51v1H5zM51 1h1v24h-1z"/>
+
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="11.5">
+<text x="6" y="17" fill="#daebff" font-weight="500" textLength="40" lengthAdjust="spacingAndGlyphs">Version</text>
+<text x="54" y="17" fill="#f7fbff" font-weight="600" textLength="29" lengthAdjust="spacingAndGlyphs">0.3.0</text>
+</g></svg>

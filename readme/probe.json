@@ -1,0 +1,28 @@
+{
+  "version": "4.8",
+  "seconds": 3,
+  "enemy": {
+    "verdict": "fail",
+    "at_seconds": 3,
+    "a": {
+      "label": "30 fps",
+      "travelled": 180
+    },
+    "b": {
+      "label": "144 fps",
+      "travelled": 864
+    }
+  },
+  "good": {
+    "verdict": "ok",
+    "at_seconds": 3,
+    "a": {
+      "label": "30 fps",
+      "travelled": 359
+    },
+    "b": {
+      "label": "144 fps",
+      "travelled": 360.835
+    }
+  }
+}
