@@ -12,7 +12,30 @@
 // Every position is an offset into the original text, so a rule can point at (or patch)
 // the exact attribute.
 
-import { balanced, unquote } from './godot-config.mjs';
+import { unquote } from './godot-config.mjs';
+
+// Walk the original text once. A multiline value can include CRLF and trailing
+// spaces inside its quotes, so joining trimmed lines loses edit coordinates.
+function readBlockValue(text, start, line) {
+  let depth = 0;
+  let quoted = false;
+  let end = start;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\n') {
+      if (!quoted && depth <= 0) break;
+      line++;
+    }
+    if (quoted) {
+      if (c === '\\' && i + 1 < text.length && text[i + 1] !== '\n') i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    if (quoted || !/\s/.test(c)) end = i + 1;
+  }
+  return { raw: text.slice(start, end), last: line };
+}
 
 /** Offsets where each line starts. */
 export function lineStartsOf(text) {
@@ -142,13 +165,8 @@ export function parseScene(text) {
 
     if (bare.startsWith('[') && /^\[[A-Za-z_]+(?:[\s\]]|$)/.test(bare)) {
       // A block header; it may run over several lines when a value inside it does.
-      let header = bare;
-      let last = li;
-      while (!balanced(header) && last + 1 < lines.length) {
-        last++;
-        header += `\n${lines[last].replace(/\r$/, '')}`;
-      }
       const s = startOffset(li);
+      const { raw: header, last } = readBlockValue(text, s, li);
       const close = header.lastIndexOf(']');
       const tagMatch = /^\[([A-Za-z_]+)/.exec(header);
       const tag = tagMatch[1];
@@ -167,13 +185,10 @@ export function parseScene(text) {
     }
     const key = bare.slice(0, eq).trim();
     const valueStart = eq + 1 + (bare.slice(eq + 1).length - bare.slice(eq + 1).trimStart().length);
-    let raw = bare.slice(valueStart).trimEnd();
     const first = li;
-    while (!balanced(raw) && li + 1 < lines.length) {
-      li++;
-      raw += `\n${lines[li].replace(/\r$/, '')}`;
-    }
     const s = startOffset(first) + valueStart;
+    const { raw, last } = readBlockValue(text, s, li);
+    li = last;
     block.props.set(key, { raw, value: undefined, line: first + 1, s, e: s + raw.length, keyS: startOffset(first) });
     block.lastLine = li + 1;
   }
