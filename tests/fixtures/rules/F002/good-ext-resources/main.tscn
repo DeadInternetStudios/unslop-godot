@@ -18,3 +18,8 @@ texture = ExtResource("3_ghi")
 
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_1")
+
+; Old illustration used ExtResource("removed")
+[node name="Instructions" type="Label" parent="."]
+text = "Use SubResource(3) as an example"
+metadata/examples = ["ExtResource(7)", ExtResource("2_def")]
