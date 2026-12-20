@@ -171,16 +171,28 @@ defineRule({
 
 // ---- F002: references to files and resources that are not there -------------------------------
 
-const REF_RE = /\b(ExtResource|SubResource)\(\s*(?:"([^"]*)"|(\d+))\s*\)/g;
-
-/** Offset ranges of `script/source = "..."` values: GDScript text, not scene syntax. */
-function embeddedSourceRanges(parsed) {
-  const out = [];
-  for (const block of parsed.blocks) {
-    const p = block.props.get('script/source');
-    if (p) out.push([p.s, p.e]);
+// Skip comments and complete string literals (including embedded scripts).
+// Recognize references inside arrays and dictionaries at their source offsets.
+function* resourceReferences(text) {
+  const ref = /\b(ExtResource|SubResource)\(\s*(?:"([^"]*)"|(\d+))\s*\)/y;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ';') {
+      const end = text.indexOf('\n', i);
+      if (end < 0) return;
+      i = end;
+    } else if (text[i] === '"') {
+      while (++i < text.length && text[i] !== '"') {
+        if (text[i] === '\\') i++;
+      }
+    } else if (text[i] === 'E' || text[i] === 'S') {
+      ref.lastIndex = i;
+      const match = ref.exec(text);
+      if (match) {
+        yield match;
+        i = ref.lastIndex - 1;
+      }
+    }
   }
-  return out;
 }
 
 defineRule({
@@ -222,9 +234,7 @@ defineRule({
         facts: { path },
       });
     }
-    const skip = embeddedSourceRanges(parsed);
-    for (const m of file.src.matchAll(REF_RE)) {
-      if (skip.some(([a, b]) => m.index >= a && m.index < b)) continue;
+    for (const m of resourceReferences(file.src)) {
       const id = m[2] ?? m[3];
       const declared = m[1] === 'ExtResource' ? parsed.extResources : parsed.subResources;
       if (declared.has(id)) continue;
