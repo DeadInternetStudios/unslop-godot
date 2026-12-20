@@ -87,6 +87,21 @@ other = 5
   assert.deepEqual(s.errors, []);
 });
 
+test('multiline scene headers and properties retain edit offsets with CRLF and LF', () => {
+  for (const eol of ['\n', '\r\n']) {
+    const text = ['[gd_scene format=3]', '[node name="Root"', 'type="Sprite"]',
+      'metadata/ids = [1,', '2,', '3]', ''].join(eol);
+    const { nodes: [node] } = parseScene(text);
+    const type = node.attrs.get('type');
+    const ids = node.props.get('metadata/ids');
+    assert.equal(text.slice(type.s, type.e), '"Sprite"');
+    assert.equal(text.slice(ids.s, ids.e), ['[1,', '2,', '3]'].join(eol));
+    assert.equal(text.slice(ids.s, ids.e), ids.raw);
+    assert.equal(node.block.lastLine, 6);
+    assert.equal(text.slice(0, type.s) + '"Sprite2D"' + text.slice(type.e), text.replace('"Sprite"', '"Sprite2D"'));
+  }
+});
+
 test('a Godot 3 scene reads too: format 2 and integer resource ids', () => {
   const text = `[gd_scene load_steps=2 format=2]
 
