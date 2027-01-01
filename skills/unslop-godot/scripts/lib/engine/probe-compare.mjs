@@ -24,18 +24,31 @@ const SLACK_TICKS = 2;
 
 export const VERDICTS = ['fail', 'warn', 'unclear', 'ok', 'still'];
 
-const ERROR_RE = /^(?:SCRIPT )?ERROR: ([^\n]*)\n\s+at: ([^\n]*)/gm;
-
 /** The errors the game printed while it ran, once each. */
 export function engineErrors(text) {
   const seen = new Set();
   const errors = [];
-  for (const m of plain(text).matchAll(ERROR_RE)) {
-    const key = `${m[1]}|${m[2]}`;
+  const lines = plain(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const header = /^(?:SCRIPT )?ERROR: (.*)/.exec(lines[i]);
+    if (!header) continue;
+    // push_error() can contain line breaks. Never borrow the next error's location.
+    let message = header[1].trim();
+    let at = '';
+    for (let j = i + 1; j < lines.length; j++) {
+      if (/^(?:(?:SCRIPT )?ERROR|WARNING):/.test(lines[j])) break;
+      const location = /^\s+at: (.*)/.exec(lines[j]);
+      if (!location) continue;
+      at = location[1].trim();
+      if (j > i + 1) message = [message, ...lines.slice(i + 1, j)].join('\n').trim();
+      i = j;
+      break;
+    }
+    const key = `${message}|${at}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const where = /\((res:\/\/[^:)]+):(\d+)\)/.exec(m[2]);
-    errors.push({ message: m[1].trim(), at: m[2].trim(), file: where?.[1] ?? null, line: where ? Number(where[2]) : null });
+    const where = /\((res:\/\/[^:)]+):(\d+)\)/.exec(at);
+    errors.push({ message, at, file: where?.[1] ?? null, line: where ? Number(where[2]) : null });
   }
   return errors;
 }

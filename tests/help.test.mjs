@@ -134,6 +134,23 @@ test('a command that exits 1 for something says what, and one that does not leav
   for (const command of ['scan', 'check', 'probe', 'lookup', 'explain']) assert.match(all, new RegExp(`\\n {2,5}(?:1 {2})?${command}: `), `${command} in the whole help`);
 });
 
+test('starter and playtest help show how to copy a game, inspect it and run steps', () => {
+  const starter = helpFor('new');
+  assert.match(starter, /new <folder> +Copy the bundled Raincut game/);
+  assert.match(starter, /--dry-run /);
+  assert.doesNotMatch(starter, /--project/);
+
+  const playtest = helpFor('playtest');
+  assert.match(playtest, /With no steps, it inspects/);
+  assert.match(playtest, /--timeout <s> +playtest: seconds per engine run, from 5 to 600 \(default 60\)/);
+  for (const example of ['click Draw blade', 'see Hello, world', 'press ui_accept', 'scene res://menu.tscn',
+    'paused true', 'wait 30']) {
+    assert.ok(playtest.includes(example), example);
+  }
+  assert.match(playtest, /\n {2}1 {2}playtest: a failed step or a game error\./);
+  assert.match(playtest, /\n {2}2 {2}Setup failed or the run was incomplete\./);
+});
+
 test('the whole help names the two ways to ask for one command, and an option a command takes by another name', () => {
   assert.match(HELP, /unslop-godot <command> --help/);
   assert.match(HELP, /--only, --rules <ids>/, '--rules is another name for --only, and the row says so');

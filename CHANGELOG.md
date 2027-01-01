@@ -2,6 +2,22 @@
 
 This file lists what changed in each version of unslop-godot. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.4.0 - 2027-01-01
+
+[Raincut](docs/releases/v0.4.0.md) ships with a playtest that beats its three opponents. You can run the same kind of test on a menu, input or scene transition in your own game.
+
+### Added
+
+- `new <folder>` copies the editable Godot 4.8 game into a new or empty folder. One clean hit ends a duel and one life has to carry you through all three. Try Survival or [change a rival's opening move](skills/unslop-godot/assets/raincut/README.md#make-one-change).
+- `playtest` lists the controls on a trusted game's starting screen. Add `--step` or `--plan` to click buttons, send InputMap actions and check text, scenes or pause state. Godot runs on a temporary copy. A failed click can name the control that intercepted it.
+- The `unslop_playtest` MCP tool and `/playtest` command expose the same workflow to agents. The [JSON format](docs/json.md) keeps step evidence separate from static and engine verification.
+
+### Fixed
+
+- Multiline scene values now keep their original edit offsets in CRLF files. F002 skips quoted examples and comments when checking resource references.
+- Engine discovery finds a single `godot` or `godot4` executable on PATH and recognizes the versioned Godot 4.8 application on macOS.
+- The runtime error parser retains multiline messages and errors without a trailing source location.
+
 ## 0.3.0 - 2026-12-16
 
 Version 0.3.0 adds two-release comparisons for Godot 4. Existing installations can update from this checkout with `node skills/unslop-godot/scripts/unslop.mjs init /path/to/game --copy --update`.

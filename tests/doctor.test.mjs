@@ -55,7 +55,7 @@ test('wiredHosts reads the agent settings of a project and names who runs our ho
   }
 });
 
-test('in a project it checks node, the tool, the facts, the probe script, the project, its settings, git, the hooks and the engine', { skip: !posix }, async () => {
+test('in a project it checks node, the tool, the facts, the probe and playtest scripts, the project, its settings, git, the hooks and the engine', { skip: !posix }, async () => {
   const t = project({ 'player.gd': 'extends Node\n', 'level.tscn': '[gd_scene format=3]\n\n[node name="L" type="Node"]\n', '.claude/settings.json': '{"hooks":"unslop"}' });
   const bin = mkdtempSync(join(tmpdir(), 'unslop-doctor-bin-'));
   try {
@@ -67,12 +67,14 @@ test('in a project it checks node, the tool, the facts, the probe script, the pr
     assert.equal(doc.tool, 'unslop-godot');
     assert.match(doc.version, /^\d+\.\d+\.\d+/);
     assert.equal(doc.ok, true);
-    assert.deepEqual(doc.checks.map((c) => c.name).filter((n) => n !== 'engine cache'), ['node', 'tool', 'facts', 'probe script', 'project', 'config', 'git', 'agent hooks', 'agent files', 'engine']); // the engine cache is listed when the machine has one
+    assert.deepEqual(doc.checks.map((c) => c.name).filter((n) => n !== 'engine cache'), ['node', 'tool', 'facts', 'probe script', 'playtest script', 'starter', 'project', 'config', 'git', 'agent hooks', 'agent files', 'engine']); // the engine cache is listed when the machine has one
     const by = named(doc);
     assert.equal(by.node.status, 'ok');
     assert.match(by.tool.detail, /^unslop-godot \d+\.\d+\.\d+, run as: /);
     assert.match(by.facts.detail, /^Godot 4\.0 to 4\.\d+(\.\d+)?, \d+ versions, built by /);
     assert.equal(by['probe script'].status, 'ok');
+    assert.equal(by['playtest script'].status, 'ok');
+    assert.equal(by.starter.status, 'ok');
     assert.match(by.project.detail, /^fixture at .*unslop-doctor-.*: target Godot 4\.2, 1 script, 1 scene$/);
     assert.equal(by.config.detail, 'no .unslop.toml (the defaults apply)');
     assert.equal(by['agent hooks'].detail, 'Claude Code run unslop-godot hooks in this project');
@@ -92,10 +94,11 @@ test('the text lists a status, a name and what it found, then says whether the t
     assert.equal(r.code, 0, 'a missing engine is a warning: scan, fix and lookup work without one');
     const lines = r.out.trimEnd().split('\n');
     assert.match(lines[0], /^ok {4}node {2,}v\d+\./);
-    assert.match(r.out, /^ok {4}probe script {2}bundled, so probe can play a scene$/m);
+    assert.match(r.out, /^ok {4}probe script {2,}bundled, so probe can play a scene$/m);
+    assert.match(r.out, /^ok {4}playtest script {2}bundled, so playtest can inspect and play a scene$/m);
     assert.match(r.out, /^info {2}git {2,}not in a git repository, or git is not installed: fix makes a backup first; scan --changed is not available$/m);
     assert.match(r.out, /^info {2}agent hooks {2,}no agent hook in this project \(init sets one up\)$/m);
-    assert.match(r.out, /^warn {2}engine {2,}no Godot binary found, so check and probe cannot run\./m);
+    assert.match(r.out, /^warn {2}engine {2,}no Godot binary found, so check, probe and playtest cannot run\./m);
     assert.ok(r.out.includes(`The path you named, ${missingEngine()}, is not a file.`), r.out);
     assert.equal(lines.at(-1), 'Ready. Some things are not set up; they are listed above.');
     assert.ok(!/\u001b\[/.test(r.out), 'no colour with --no-color');

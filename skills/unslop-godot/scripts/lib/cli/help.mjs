@@ -13,31 +13,54 @@ const EXIT_ONE = {
   upgrade: 'a new finding at --fail-on or worse, or an incomplete script parse',
   check: 'an engine error',
   probe: 'a node that runs differently',
+  playtest: 'a failed step or a game error',
   lookup: 'a name it does not know',
   explain: "a text with no message of Godot's that it knows",
 };
 
 /** The exit codes of one command, or of all of them. The text of both is written here, from this one table. */
 function exitCodes(command) {
+  if (command === 'playtest') {
+    return [
+      '  0  The steps passed, or the scene was inspected.',
+      `  1  playtest: ${EXIT_ONE.playtest}.`,
+      '  2  Setup failed or the run was incomplete.',
+    ].join('\n');
+  }
   const one = Object.entries(EXIT_ONE).filter(([name]) => !command || name === command).map(([name, text]) => `${name}: ${text}.`);
   return [
     '  0  It ran.',
     ...one.map((row, i) => `${i ? '     ' : '  1  '}${row}`),
     '  2  It could not run, or it refused: a bad option, no project, a fix over uncommitted',
-    '     work, an engine that crashed or timed out.',
+    '     work, an engine that crashed or timed out, or an incomplete playtest.',
   ].join('\n');
 }
 
+const PLAYTEST_STEPS = `Playtest steps:
+  Playtest runs a trusted project on a temporary copy and prints its results.
+  With no steps, it inspects the starting scene and lists visible buttons and labels.
+  Give either repeated --step options or a --plan file, with up to 64 steps of 512 characters each.
+  Plan files can be up to 64 KiB. Relative plan paths start at the current folder.
+  Blank lines and lines starting with # are skipped in plan files.
+
+  click Draw blade      Click a button by exact text or absolute /root/... node path.
+  see Hello, world      Check for exact visible text or a visible Control at a /root/... path.
+  press ui_accept       Press and release an InputMap action.
+  scene res://menu.tscn Check that this is the current scene.
+  paused true           Check whether the scene tree is paused (true or false).
+  wait 30               Wait 1 to 600 frames.`;
+
 export const HELP = `unslop-godot ${packageVersion()}
 
-unslop-godot fixes Godot code. It does not write new features.
-It finds the mistakes AI assistants make in Godot 4 projects. It says why each one
-breaks and shows the exact change.
+unslop-godot finds and fixes mistakes AI assistants make in Godot 4 projects.
+It says why each one breaks and shows the exact change.
 
 Usage: unslop-godot [command] [options]
        unslop-godot <command> --help      the options of one command
 
 Examples:
+  unslop-godot new raincut          copy the bundled Raincut starter game
+  unslop-godot playtest raincut --step "click Draw blade"
   unslop-godot                        scan this project and preview the safe fixes
   unslop-godot fix --dry-run          show the safe fixes as a diff and write nothing
   unslop-godot fix                    write them (git must be clean, or add --backup)
@@ -47,9 +70,11 @@ Examples:
 
 Commands:
   scan [path]       Check a Godot project (default: the current folder)
+  new <folder>      Copy the bundled Raincut game into a new folder
   upgrade [path]    Compare the project with a newer Godot release without editing files
   check [path]      Have a real Godot load the project, on a copy, and say what it printed
   probe [path]      Play a scene under two frame and tick rates, on a copy: what moves differently?
+  playtest [path]   Inspect or test a trusted game on a copy
   fix [path]        Apply the safe fixes, or show them as a diff with --dry-run
   report [path]     Markdown summary to hand over: what changed, what needs you, how it was checked
   backup [path]     Copy the files a fix may change into .unslop/backups
@@ -89,16 +114,16 @@ Options:
   --fail-on <level>      upgrade: new issues only, error (default), warning, advisory or never
 
   --tier <name>          fix: auto (default) or review, which adds the fixes that need a look
-  --dry-run              fix, init: print what would change and change nothing
+  --dry-run              fix, init, new: print what would change
   --allow-dirty          fix: write even when git has uncommitted changes and no backup exists
   --backup               fix: copy the files first when git cannot undo the fix
 
-  --binary <path>        check, probe, version, doctor: the Godot executable to use
+  --binary <path>        check, probe, playtest, version, doctor: the Godot executable to use
   --timeout <s>          check, probe: seconds to wait per engine run (check 120, probe 60)
   --strict               check: also turn on the warnings that find typed-code mistakes
   --deep                 check: also build each scene (runs the _init of attached scripts)
 
-  --scene <res>          probe: the scene to play (default: the main scene)
+  --scene <res>          probe, playtest: the scene to play (default: the main scene)
   --seconds <n>          probe: game time to play (default 3)
   --fps <a,b>            probe: the two frame rates to compare (default 30,144)
   --ticks <a,b>          probe: the two physics tick rates to compare (default 30,120)
@@ -106,6 +131,10 @@ Options:
   --track <names>        probe: follow these nodes (names or classes), not every scripted node
   --raw <folder>         probe: save what each engine run printed, for reading or a bug report
   --fail-on <level>      probe: exit 1 for fail (default), warn or never
+
+  --timeout <s>          playtest: seconds per engine run, from 5 to 600 (default 60)
+  --step <step>          playtest: one step (repeat the option for each step)
+  --plan <file>          playtest: UTF-8 plan with one step per line
 
   --limit <n>            report: list at most n items in each section, and count the rest
   --keep                 report: keep the session open (a report ends it by default)
@@ -125,6 +154,8 @@ Options:
   --list                 mcp: print the tools and exit
   --host <name>          hook: claude or cursor (default: told apart from the JSON)
 
+${PLAYTEST_STEPS}
+
 Exit codes:
 ${exitCodes()}
 
@@ -133,7 +164,7 @@ Files and variables:
                         first scan to the next report, which compares against it) and backups. It
                         ignores itself, so git never lists it. UNSLOP_NO_STATE=1 writes none of it.
   .unslop.toml          The project's settings. init writes one, every line but one commented out.
-  UNSLOP_GODOT, GODOT_BIN  The Godot executable that check and probe use (--binary beats both).
+  UNSLOP_GODOT, GODOT_BIN  Engine for check, probe and playtest (--binary takes priority).
   UNSLOP_LOOSE_LIMIT    In a folder with no project.godot, how many directory entries scan reads
                         (default 20000) before it stops and says so.
 
@@ -141,7 +172,7 @@ What it cannot do: it reads the GDScript, scenes, resources, shaders and project
 It does not read C#, nodes the game makes while it runs, or names built in strings. It does not
 port a Godot 3 project. A class from an addon whose folder is not in the project gets advice, not
 an error. It has run on macOS only. A finding marked (likely) or (context) is a lead to read, not a
-verdict. scan needs no Godot binary. check and probe need one.
+verdict. scan needs no Godot binary. check, probe and playtest need one.
 `;
 
 const ROW = /^ {2}((?:--[a-z-]+(?:, )?)+)(?: <[^>]+>)?\s+(.*)$/;
@@ -209,6 +240,7 @@ export function helpFor(command) {
     'Options:',
     ...options,
     '',
+    ...(command === 'playtest' ? [PLAYTEST_STEPS, ''] : []),
     'Exit codes:',
     exitCodes(command),
     '',

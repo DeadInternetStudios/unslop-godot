@@ -8,8 +8,8 @@
     {
       "name": "unslop-godot",
       "source": "./",
-      "description": "Find and fix AI-generated mistakes across GDScript, scenes and project settings. Check the API for your Godot version, compare two releases, or run the game at different frame rates on a temporary copy.",
-      "version": "0.3.0",
+      "description": "Find and fix AI-generated mistakes across GDScript, scenes and project settings. Check the API for your Godot version, compare releases, or playtest buttons, actions and scene changes on a temporary copy.",
+      "version": "0.4.0",
       "category": "development",
       "tags": [
         "godot",

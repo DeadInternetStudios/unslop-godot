@@ -12,6 +12,8 @@ import { hook } from './commands/hook.mjs';
 import { init } from './commands/init.mjs';
 import { lookup } from './commands/lookup.mjs';
 import { mcp } from './commands/mcp.mjs';
+import { newGame } from './commands/new.mjs';
+import { playtest } from './commands/playtest.mjs';
 import { probe } from './commands/probe.mjs';
 import { report } from './commands/report.mjs';
 import { rules } from './commands/rules.mjs';
@@ -25,7 +27,8 @@ import { io } from './io.mjs';
 export { invocation, packageVersion } from './context.mjs';
 
 const COMMANDS = Object.assign(Object.create(null), {
-  scan, upgrade, check, probe, fix, report, backup, restore, rules, lookup, explain, facts: factsCommand, version, init, doctor, mcp, hook,
+  new: newGame, scan, upgrade, check, probe, playtest, fix, report, backup, restore,
+  rules, lookup, explain, facts: factsCommand, version, init, doctor, mcp, hook,
 });
 
 const HELP_WORDS = new Set(['help', '--help', '-h']);

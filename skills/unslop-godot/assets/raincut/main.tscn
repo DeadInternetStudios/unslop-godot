@@ -1,0 +1,17 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://stage.tscn" id="2_shrine"]
+[ext_resource type="Script" path="res://hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://sparks.gd" id="4_sparks"]
+
+[node name="Raincut" type="Node"]
+script = ExtResource("1_game")
+
+[node name="Stage" parent="." instance=ExtResource("2_shrine")]
+
+[node name="Sparks" type="Node2D" parent="."]
+script = ExtResource("4_sparks")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")

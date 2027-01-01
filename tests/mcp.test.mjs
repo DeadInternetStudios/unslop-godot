@@ -60,7 +60,7 @@ test('initialize answers with the version the client asked for, the tools capabi
   assert.equal(reply.result.serverInfo.name, 'unslop-godot');
   assert.match(reply.result.serverInfo.version, /^\d+\.\d+\.\d+/);
   assert.equal(reply.result.instructions, INSTRUCTIONS);
-  for (const word of ['unslop_version', 'unslop_lookup', 'unslop_scan', 'unslop_fix', 'engine-verified']) assert.ok(INSTRUCTIONS.includes(word), word);
+  for (const word of ['unslop_version', 'unslop_lookup', 'unslop_scan', 'unslop_fix', 'unslop_playtest', 'engine-verified']) assert.ok(INSTRUCTIONS.includes(word), word);
 
   assert.equal((await one(request(2, 'initialize', { protocolVersion: '1999-01-01' }))).result.protocolVersion, rpc.PROTOCOLS[0], 'a version it does not know gets the newest it does');
   assert.equal((await one(request(3, 'initialize'))).result.protocolVersion, rpc.PROTOCOLS[0]);
@@ -70,7 +70,7 @@ test('initialize answers with the version the client asked for, the tools capabi
 test('tools/list names the tools the instructions mention, each with a schema a model can use', async () => {
   const reply = await one(request(1, 'tools/list'));
   const tools = reply.result.tools;
-  assert.deepEqual(tools.map((t) => t.name), ['unslop_version', 'unslop_scan', 'unslop_upgrade', 'unslop_fix', 'unslop_check', 'unslop_probe', 'unslop_lookup', 'unslop_explain', 'unslop_report']);
+  assert.deepEqual(tools.map((t) => t.name), ['unslop_version', 'unslop_scan', 'unslop_upgrade', 'unslop_fix', 'unslop_check', 'unslop_probe', 'unslop_playtest', 'unslop_lookup', 'unslop_explain', 'unslop_report']);
   for (const t of tools) {
     assert.ok(t.description.length > 80, `${t.name} has a description that says when to use it`);
     assert.equal(t.inputSchema.type, 'object');
@@ -93,6 +93,16 @@ test('tools/list names the tools the instructions mention, each with a schema a 
   for (const name of ['unslop_version', 'unslop_upgrade']) {
     assert.equal(hints(name).readOnlyHint, false, `${name} can launch a project-configured executable`);
   }
+  assert.deepEqual(hints('unslop_playtest'), { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }, 'game code can have side effects beyond the temporary copy');
+  const playtest = byName.unslop_playtest.inputSchema.properties;
+  assert.deepEqual(Object.keys(playtest).sort(), ['binary', 'format', 'godot', 'project', 'scene', 'steps', 'timeout']);
+  assert.equal(playtest.steps.type, 'array');
+  assert.equal(playtest.steps.maxItems, 64);
+  assert.equal(playtest.steps.items.maxLength, 512);
+  assert.match(playtest.steps.description, /button emits pressed/);
+  assert.equal(playtest.timeout.minimum, 5);
+  assert.equal(playtest.timeout.maximum, 600);
+  assert.equal(playtest.timeout.default, 60);
   assert.deepEqual(hints('unslop_fix'), { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, 'a fix rewrites files in the project, so a host is told to ask first; the backup is the way back, and the second run does the same');
   assert.match(byName.unslop_fix.description, /first line of the answer names the project/, 'the description says that a write names the project it changed');
   assert.ok('short' in byName.unslop_scan.inputSchema.properties, 'a long scan can be asked for one line a finding');
@@ -124,7 +134,7 @@ test('a batch is answered as one array, in order, without answers for notificati
   const [batch] = await talk([JSON.stringify([request(1, 'ping'), { jsonrpc: '2.0', method: 'notifications/initialized' }, request(2, 'tools/list')])]);
   assert.equal(Array.isArray(batch), true);
   assert.deepEqual(batch.map((r) => r.id), [1, 2]);
-  assert.equal(batch[1].result.tools.length, 9);
+  assert.equal(batch[1].result.tools.length, 10);
   assert.deepEqual(await talk([JSON.stringify([{ jsonrpc: '2.0', method: 'notifications/initialized' }])]), [], 'a batch of notifications gets no answer at all');
 });
 
@@ -230,6 +240,14 @@ test('json comes back as structured content only for an answer that is JSON, and
   assert.equal(result({ code: 0, out: '{"a":1}', err: '' }, 'text').structured, undefined, 'text was asked for');
 });
 
+test('a command that returns JSON on exit code 2 still reports its stderr in text', () => {
+  const done = { code: 2, out: '{"playtest":{"outcome":"incomplete"}}', err: 'engine stopped\n' };
+  assert.deepEqual(result(done, 'json', undefined, { jsonErrorCode: 2 }), {
+    text: 'engine stopped', structured: { playtest: { outcome: 'incomplete' } }, isError: true, code: 2,
+  });
+  assert.deepEqual(result(done, 'text', undefined, { jsonErrorCode: 2 }), { text: 'engine stopped', isError: true, code: 2 });
+});
+
 test('a blank line in the input is not a request, and does not hold up the ones after it', async () => {
   const replies = await talk(['', request(1, 'ping'), '', request(2, 'ping'), '']);
   assert.deepEqual(replies.map((r) => r.id), [1, 2]);
@@ -239,8 +257,9 @@ test('a blank line in the input is not a request, and does not hold up the ones 
 test('mcp --list names the tools without starting a server', async () => {
   const r = await runCli(['mcp', '--list']);
   assert.equal(r.code, 0);
-  assert.equal(r.out.trim().split('\n').length, 9);
+  assert.equal(r.out.trim().split('\n').length, 10);
   assert.match(r.out, /^unslop_scan {2}Scan Godot code for mistakes$/m);
+  assert.match(r.out, /^unslop_playtest {2}Inspect and test a Godot game flow$/m);
 });
 
 // ----- calling tools -----------------------------------------------------------------------------
@@ -616,6 +635,59 @@ test('unslop_probe passes its arguments on as the command takes them', { skip: !
     resetEngineHealth();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('unslop_playtest rejects malformed input and arbitrary plan file arguments', async () => {
+  const invalid = [
+    [{ project: null }, /^project /],
+    [{ godot: 4.2 }, /^godot /],
+    [{ binary: 'bad\0path' }, /^binary /],
+    [{ scene: ' ' }, /^scene /],
+    [{ timeout: '60' }, /^timeout /],
+    [{ timeout: 4.9 }, /^timeout /],
+    [{ timeout: 601 }, /^timeout /],
+    [{ format: 'yaml' }, /^format /],
+    [{ steps: 'click Play' }, /steps needs an array/],
+    [{ steps: [null] }, /step.*string/],
+    [{ steps: [' '] }, /step.*string/],
+    [{ steps: [`see ${'🎉'.repeat(255)}`] }, /512/],
+    [{ steps: Array(65).fill('wait 1') }, /64/],
+    [{ plan: 'plan.json' }, /unknown argument "plan"/],
+  ];
+  const replies = await talk(invalid.map(([args], index) => call(index + 1, 'unslop_playtest', args)));
+  assert.equal(replies.length, invalid.length);
+  for (const [index, reply] of replies.entries()) {
+    assert.equal(reply.result.isError, true);
+    assert.match(text(reply), invalid[index][1]);
+  }
+});
+
+test('unslop_playtest exposes an incomplete run as a structured tool error when asked for JSON', { skip: !posix }, async (t) => {
+  const game = project({ 'main.tscn': '[gd_scene format=3]\n\n[node name="Menu" type="Control"]\n' });
+  t.after(game.cleanup);
+  const bin = mkdtempSync(join(tmpdir(), 'unslop-mcp-playtest-'));
+  t.after(() => {
+    resetEngineHealth();
+    rmSync(bin, { recursive: true, force: true });
+  });
+  const args = { project: game.root, scene: 'res://main.tscn', binary: fakeGodot(bin) };
+
+  const json = await one(call(1, 'unslop_playtest', { ...args, format: 'json' }));
+  assert.equal(json.result.isError, true);
+  const doc = json.result.structuredContent;
+  assert.equal(doc?.playtest.outcome, 'incomplete');
+  assert.match(doc.playtest.notes[0], /stopped before the playtest finished/);
+  assert.deepEqual(JSON.parse(text(json)), doc);
+
+  const plain = await one(call(2, 'unslop_playtest', args));
+  assert.equal(plain.result.isError, true);
+  assert.match(text(plain), /^INCOMPLETE  No verdict\.$/m);
+  assert.equal(plain.result.structuredContent, undefined);
+
+  const missing = await one(call(3, 'unslop_playtest', { ...args, scene: 'res://missing.tscn', format: 'json' }));
+  assert.equal(missing.result.isError, true);
+  assert.match(text(missing), /res:\/\/missing\.tscn is not a scene of this project/);
+  assert.equal(missing.result.structuredContent, undefined);
 });
 
 test('the tools are built fresh each time and none of them touches the network or a key', () => {

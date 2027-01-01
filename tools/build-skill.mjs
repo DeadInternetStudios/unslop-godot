@@ -19,7 +19,7 @@ export const SKILL_DIR = join(ROOT, 'skills', SKILL_NAME);
 export const DEFAULT_OUT = join(ROOT, 'dist', `${SKILL_NAME}.skill`);
 
 // What a machine leaves in a folder is not part of the skill.
-const LEFT_BEHIND = new Set(['.DS_Store', 'Thumbs.db', 'node_modules', '.git', '.unslop']);
+const LEFT_BEHIND = new Set(['.DS_Store', 'Thumbs.db', 'node_modules', '.git', '.unslop', '.godot', '.import', '.mono']);
 const LEFT_BEHIND_SUFFIX = ['.log', '.tmp', '~'];
 
 /** Every file the skill is made of, as `{ name, data, mode }`, in the order they are written. */

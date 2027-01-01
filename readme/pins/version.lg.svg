@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="156" height="30" viewBox="0 0 156 30" role="img" aria-label="version: 0.3.0">
-<title>version: 0.3.0</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="30" viewBox="0 0 156 30" role="img" aria-label="version: 0.4.0">
+<title>version: 0.4.0</title>
 <g shape-rendering="crispEdges">
 <path fill="#4269c9" d="M4 0H152V2H154V4H156V26H154V28H152V30H4V28H2V26H0V4H2V2H4Z"/>
 <path fill="#081943" d="M5 1H151V3H153V5H155V25H153V27H151V29H5V27H3V25H1V5H3V3H5Z"/>
@@ -9,5 +9,5 @@
 </g>
 <g font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="12.5">
 <text x="30" y="19" fill="#daebff" font-weight="500" textLength="47" lengthAdjust="spacingAndGlyphs">Version</text>
-<text x="108.5" y="19" fill="#f7fbff" font-weight="600" textLength="37" lengthAdjust="spacingAndGlyphs">0.3.0</text>
+<text x="108.5" y="19" fill="#f7fbff" font-weight="600" textLength="37" lengthAdjust="spacingAndGlyphs">0.4.0</text>
 </g></svg>

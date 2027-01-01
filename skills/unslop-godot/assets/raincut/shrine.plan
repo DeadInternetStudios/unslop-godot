@@ -1,0 +1,43 @@
+# Start at the title, then play all three duels on one life.
+click Draw blade
+see Ash Guard
+click Pause
+paused true
+click Resume
+paused false
+
+# The Ash Guard commits to a single strike. One counter ends the duel.
+see Parry now
+press parry
+see Cut now
+press cut
+see Duel won
+click Next duel
+
+# The Fox follows the sweep with a slash. Wait for the opening.
+see Pale Fox
+see Dash now
+press dash
+see Parry now
+press parry
+see Cut now
+press cut
+see Duel won
+click Next duel
+
+# Oni King. Two parries, a dash, one last parry, then one cut.
+see Oni King
+see Parry now
+press parry
+see Again now
+press parry
+see Dash now
+press dash
+see Parry now
+press parry
+see Cut now
+press cut
+see Shrine cleared
+see 3 duels. One life.
+click Play again
+see Ash Guard

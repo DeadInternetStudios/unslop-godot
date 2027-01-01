@@ -16,7 +16,7 @@
 # UNSLOP-GODOT
 
 <p align="center">
-<a href="package.json" title="Version 0.3.0"><picture><source media="(min-width: 760px)" srcset="readme/pins/version.lg.svg"><img src="readme/pins/version.sm.svg" alt="Version 0.3.0"></picture></a>
+<a href="package.json" title="Version 0.4.0"><picture><source media="(min-width: 760px)" srcset="readme/pins/version.lg.svg"><img src="readme/pins/version.sm.svg" alt="Version 0.4.0"></picture></a>
 <a href="#quick-start" title="Node ≥ 20"><picture><source media="(min-width: 760px)" srcset="readme/pins/node.lg.svg"><img src="readme/pins/node.sm.svg" alt="Node ≥ 20"></picture></a>
 <a href="LICENSE" title="License MIT"><picture><source media="(min-width: 760px)" srcset="readme/pins/license.lg.svg"><img src="readme/pins/license.sm.svg" alt="License MIT"></picture></a>
 <br>
@@ -29,9 +29,37 @@
 
 **Let your AI hit Play before it says “fixed”**
 
-Unslop Godot lets Codex, Claude Code and Cursor test fixes in a copy of your game. Your agent reads Godot’s errors directly, so you can stop pasting logs into chat.
+Unslop Godot lets Codex, Claude Code and Cursor play through a bug on a copy of your game. Ask your agent to click Resume, check that the game unpauses, fix what went wrong and try again. It can also check your Godot API calls and read engine errors directly.
 
-**[Install](#quick-start)** · [Demo](#try-the-demo) · [Upgrade](#moving-to-godot-48) · [CLI](#commands)
+**[Install](#quick-start)** · [Raincut](#raincut) · [Debug a demo](#try-the-demo) · [Upgrade](#moving-to-godot-48) · [CLI](#commands)
+
+### Raincut
+
+<p align="center">
+  <a href="skills/unslop-godot/assets/raincut/README.md">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="readme/raincut.png">
+      <img src="readme/raincut.webp" width="640" alt="Raincut gameplay. Reed parries the Oni King and lands the final cut on a rain-soaked shrine path.">
+    </picture>
+  </a>
+</p>
+
+**Three duels. One life. One clean cut kills either fighter.** Raincut is a playable katana game built with Wet Pixels. Bait a strike, slip behind a raised blade or time a perfect parry. The included [plain-text playtest](skills/unslop-godot/assets/raincut/shrine.plan) beats the entire campaign with three cuts.
+
+**[Download the offline game](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut.html)** · [Mac app](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut-macOS.zip) · [Godot source](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut-source.zip) · [Gameplay video](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut.mp4)
+
+Open the downloaded HTML file in a browser with WebGL 2. Sound starts after your first click or keypress.
+
+From the tool checkout, create a sibling project and replay its campaign. Raincut targets **Godot 4.8**.
+
+```sh
+node skills/unslop-godot/scripts/unslop.mjs new ../raincut
+node skills/unslop-godot/scripts/unslop.mjs playtest ../raincut --plan ../raincut/shrine.plan
+```
+
+Open `../raincut/project.godot` in Godot and press **F5**. Use **J** to cut, **K** to parry and **Space** to dash. [Change a rival's opening move](skills/unslop-godot/assets/raincut/README.md#make-one-change) and watch the old test catch it.
+
+**Already building a game?** Run `unslop playtest` from its folder to list the starting controls. Try `unslop playtest --step "click Pause" --step "paused true"` with your own button text. Only run trusted projects and engines. [Write a playtest](skills/unslop-godot/references/playtest.md) · [How the artwork was made](tools/raincut/README.md)
 
 ### Two ways to lose a run
 
@@ -118,7 +146,7 @@ Here's the preview for a workspace that already has `.claude/` and `.cursor/`, w
 
 ```
 would create  .unslop.toml  every setting is commented out except the hook
-would create  .agents/skills/unslop-godot  the skill, version 0.3.0
+would create  .agents/skills/unslop-godot  the skill, version 0.4.0
 would create  .claude/skills/unslop-godot  a link to .agents/skills/unslop-godot
 would create  .claude/settings.json  SessionStart and PostToolUse hooks
 would create  .cursor/hooks.json  sessionStart and postToolUse hooks
@@ -234,6 +262,8 @@ alias unslop="node \"$PWD/skills/unslop-godot/scripts/unslop.mjs\""
 
 | What you want to know | Run |
 |---|---|
+| Can I start with a playable game? | `unslop new <folder>` copies Raincut to a new or empty folder |
+| Does my menu work? | `unslop playtest` lists the controls. Add `--plan resume.plan` to replay the interaction |
 | Which Godot version does this project target? | `unslop version` |
 | What's wrong in this game? | `unslop scan` or add `--changed` for uncommitted Git changes |
 | What would the safe fixes change? | `unslop fix --dry-run` |
@@ -251,6 +281,7 @@ alias unslop="node \"$PWD/skills/unslop-godot/scripts/unslop.mjs\""
 
 ## How we test it
 
+- **Raincut** runs on Godot 4.8. The [game tests](tests/raincut.test.mjs) cover one-cut kills, perfect parries, restarting after defeat, pause and survival. [Playtest fixtures](tests/playtest-engine.test.mjs) include a transparent overlay that intercepts a real mouse click.
 - **74 rules** check scripts, scenes, resources, shaders and project settings. API names and signatures come from **27 stable Godot releases**, from 4.0 to 4.8. Browse the [rules and examples](skills/unslop-godot/references/slop-catalog.md).
 - **363 projects** passed [11 checks](readme/measurements.md#comparing-releases) at their own target versions. With Godot 4.8 as the target, the checks flagged the same fullscreen shortcut in three versions of one platformer.
 - An agent tried four broken projects with and without an earlier version of the skill. It couldn’t run Godot in either case. It fixed three projects completely each way and used more tokens with the skill. [Read the results and limitations](docs/evals/bakeoff-2026-12-02.md).

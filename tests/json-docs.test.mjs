@@ -129,6 +129,37 @@ if (posix) {
 
 const doctor = await json(['doctor', '--json'], demo);
 const init = await json(['init', demo, '--dry-run', '--json']);
+
+const { capture } = await lib('mcp/tools.mjs');
+const { newGame } = await lib('cli/commands/new.mjs');
+const newSource = project({ LICENSE: 'starter license\n' });
+const newOutput = await capture(() => newGame([join(scratch, 'new starter'), '--dry-run', '--json'], { source: newSource }));
+assert.equal(newOutput.code, 0, newOutput.err);
+assert.equal(newOutput.err, '');
+const newStarter = JSON.parse(newOutput.out);
+
+const { playtest: playtestCommand } = await lib('cli/commands/playtest.mjs');
+const { playtestProject } = await lib('engine/playtest.mjs');
+const playtestRoot = project({ 'menu.tscn': '[gd_scene format=3]\n\n[node name="Menu" type="Control"]\n' });
+const playtestOutput = await capture(() => playtestCommand([playtestRoot, '--scene', 'menu.tscn', '--step', 'see Ready', '--json'], {
+  findBinaries: () => [{ path: join(scratch, 'godot'), version: '4.3', channel: 'stable' }],
+  play: (project, options) => playtestProject(project, {
+    ...options,
+    run: async (_bin, _args, { env }) => {
+      if (env.UNSLOP_RESULT) writeFileSync(env.UNSLOP_RESULT, JSON.stringify({
+        steps: [{ step: 'see Ready', ok: true, detail: '/root/Menu/Ready', frame: 2 }],
+        screen: { scene: 'res://menu.tscn', paused: false, omitted: 0, controls: [
+          { type: 'Label', path: '/root/Menu/Ready', text: 'Ready', disabled: false },
+        ] },
+      }));
+      return { code: 0, out: env.UNSLOP_RESULT ? engineOutput : '', timedOut: false, crashed: false, refused: false };
+    },
+  }),
+}));
+assert.equal(playtestOutput.code, 1, playtestOutput.err);
+assert.equal(playtestOutput.err, '');
+const playtest = JSON.parse(playtestOutput.out);
+
 const lookups = [];
 for (const name of ['Node2D', 'move_and_slide', 'Node2D.position', 'OS.window_size', 'KinematicBody2D', '@export', 'PI', 'nothing_by_this_name', 'yield']) lookups.push(await json(['lookup', name, '--json'], demo));
 const explain = await json(['explain', 'V013', '--json']);
@@ -171,8 +202,8 @@ test('docs/json.md has the sections the tests below look for, and every table ro
 });
 
 test('the envelope, and what each command adds to it', () => {
-  const extras = { scan: ['internal_errors', 'unused_suppressions'], report: ['report'], check: ['engine'], probe: ['probe'] };
-  const docs = { scan, report, check, probe };
+  const extras = { scan: ['internal_errors', 'unused_suppressions'], report: ['report'], check: ['engine'], probe: ['probe'], playtest: ['playtest'] };
+  const docs = { scan, report, check, probe, playtest };
   for (const [name, doc] of Object.entries(docs)) {
     if (!doc) continue;
     const own = Object.fromEntries(Object.entries(doc).filter(([k]) => !extras[name].includes(k)));
@@ -184,13 +215,13 @@ test('the envelope, and what each command adds to it', () => {
 });
 
 test('target, binary, counts, stats and suppressed', () => {
-  matches('target', [scan.target, scanConfigured.target]);
-  matches('counts', [scan.counts]);
+  matches('target', [scan.target, scanConfigured.target, playtest.target]);
+  matches('counts', [scan.counts, playtest.counts]);
   matches('stats', [scan.stats, scanConfigured.stats]);
   matches('stats config', [scanConfigured.stats.config]);
   matches('suppressed', scanConfigured.suppressed);
   matches('unused suppressions', scanConfigured.unused_suppressions);
-  matches('binary', [check.binary, probe?.binary]);
+  matches('binary', [check.binary, probe?.binary, playtest.binary]);
 });
 
 test('upgrade, both endpoints, the two types of changes and engine coverage', () => {
@@ -232,6 +263,20 @@ test('probe and the parts of it', { skip: !posix }, () => {
   matches('probe population side', p.populations.flatMap((x) => [x.a, x.b]));
   matches('probe summary', [p.summary]);
   matches('probe control', [p.control]);
+});
+
+test('playtest and the parts of it', () => {
+  const run = playtest.playtest;
+  matches('playtest', [run]);
+  matches('playtest step', run.steps);
+  matches('playtest screen', [run.screen]);
+  matches('playtest control', run.screen.controls);
+  matches('playtest engine error', run.engine_errors);
+});
+
+test('new', () => {
+  matches('new', [newStarter]);
+  assert.equal(newStarter.template, 'raincut');
 });
 
 test('report', () => {
@@ -313,7 +358,7 @@ function misspelt(value, path, out = []) {
 }
 
 test('every field of every document is snake_case', () => {
-  const docs = { scan, upgrade, comparison, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, explain, explainMessage, rules, facts, lookups, check, probe, version };
+  const docs = { scan, upgrade, comparison, report, fixDry, fixRefused, fixReverted, fixSkipped, scanConfigured, doctor, init, newStarter, explain, explainMessage, rules, facts, lookups, check, probe, playtest, version };
   const bad = Object.entries(docs).flatMap(([name, doc]) => (doc ? misspelt(doc, name) : []));
   assert.deepEqual(bad, []);
 });

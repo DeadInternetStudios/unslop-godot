@@ -1,5 +1,5 @@
 // A small argument parser: `--flag`, `--key value`, `--key=value`, `-k value`,
-// repeated keys collect into arrays, everything else is positional.
+// list and repeatable options collect into arrays, everything else is positional.
 
 // Every command takes these, so a model that adds `--no-color` to any of them is not refused.
 export const EVERYWHERE = ['no_color', 'color'];
@@ -55,14 +55,17 @@ function tooMany(spec, words, afterList) {
 
 export function parseArgs(argv, spec = {}) {
   const flags = new Set([...(spec.flags ?? []), ...EVERYWHERE]);
-  const known = spec.known ? [...spec.known, ...(spec.multi ?? []), ...EVERYWHERE] : null;
+  const known = spec.known ? [...spec.known, ...(spec.multi ?? []), ...(spec.repeat ?? []), ...EVERYWHERE] : null;
   const multi = new Set(spec.multi ?? []);
+  const repeat = new Set(spec.repeat ?? []);
   const short = spec.short ?? {};
   const afterList = new Map(); // position of a word -> the list option whose value came just before it
   const out = { _: [], opts: {}, afterList };
   let lastList = null;
   const set = (key, value) => {
+    if (spec.once?.includes(key) && Object.hasOwn(out.opts, key)) throw new Error(`--${key.replace(/_/g, '-')} can only be used once.`);
     if (multi.has(key)) (out.opts[key] ??= []).push(...String(value).split(',').filter(Boolean));
+    else if (repeat.has(key)) (out.opts[key] ??= []).push(value);
     else out.opts[key] = value;
     lastList = multi.has(key) ? key : null;
   };
@@ -85,6 +88,7 @@ export function parseArgs(argv, spec = {}) {
       if (flags.has(key)) { out.opts[key] = true; continue; }
       refuseUnknown();
       const next = argv[i + 1];
+      if (next === '' && wantsValue()) throw new Error(missingValue(key, spec));
       if (next === undefined || (next.startsWith('--') && next.length > 2)) {
         if (wantsValue()) throw new Error(missingValue(key, spec));
         out.opts[key] = true;

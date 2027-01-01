@@ -7,6 +7,7 @@ import { check } from '../cli/commands/check.mjs';
 import { explain } from '../cli/commands/explain.mjs';
 import { fix } from '../cli/commands/fix.mjs';
 import { lookup } from '../cli/commands/lookup.mjs';
+import { playtest } from '../cli/commands/playtest.mjs';
 import { probe } from '../cli/commands/probe.mjs';
 import { report } from '../cli/commands/report.mjs';
 import { scan } from '../cli/commands/scan.mjs';
@@ -48,6 +49,13 @@ const PROJECT = { type: 'string', description: 'The Godot project folder (the on
 const GODOT = { type: 'string', description: 'Answer for this Godot version, for example "4.3". Default: the version in project.godot.' };
 const FORMAT = { type: 'string', enum: ['text', 'json'], description: 'text (default) is written to be read. json is the same answer as a document for a program to parse, and it is longer: ask for one of the two, not both.' };
 const TIMEOUT = { type: 'number', description: 'Seconds to wait for each engine run. Default: 120 for check, 60 for probe.' };
+const PLAYTEST_TIMEOUT = { type: 'number', minimum: 5, maximum: 600, default: 60, description: 'Seconds to wait for each engine run. Default: 60.' };
+const PLAYTEST_STEPS = {
+  type: 'array',
+  items: { type: 'string', minLength: 1, maxLength: 512 },
+  maxItems: 64,
+  description: 'Ordered steps. Use "click Play" or "see Hello, world" with exact text or an absolute /root/... Control path, "press ui_accept" for an InputMap action, "scene res://menu.tscn" to check the current scene, "paused true" or "paused false", and "wait 30" for 1 to 600 frames at 60 FPS. Pair a click, which checks that the button emits pressed, with a later outcome assertion. Omit steps or pass [] to inspect the scene, visible text and buttons.',
+};
 const MESSAGE_LIMIT = 2_000_000;
 const BINARY = { type: 'string', description: 'The Godot executable to use. Default: the one that matches the project.' };
 
@@ -63,13 +71,13 @@ const AS_CALLS = 'The commands above are calls here, not shell lines: scan is un
 const printsCommands = (text) => text.includes(`${invocation()} `);
 
 /** Turn a finished command into a tool result. Exit codes 0 and 1 are answers; 2 is a failure. `meaning` says what 1 means for this command. */
-export function result(done, format, meaning = 'the command found something') {
+export function result(done, format, meaning = 'the command found something', { jsonErrorCode } = {}) {
   const failed = done.code !== 0 && done.code !== 1;
   const text = inToolWords(printable((failed ? (done.err || done.out) : done.out).trim() || (done.err.trim() || '(nothing was printed)'))); // a host may show this on a terminal
-  if (format === 'json' && !failed) {
+  if (format === 'json' && (!failed || (jsonErrorCode !== undefined && done.code === jsonErrorCode))) {
     try {
       const structured = JSON.parse(done.out);
-      return { text: done.out.trim(), structured, isError: false, code: done.code };
+      return { text: failed ? text : done.out.trim(), structured, isError: failed, code: done.code };
     } catch {
       // not JSON after all: fall through to the text
     }
@@ -121,7 +129,7 @@ function projectLine(args) {
   return `Project: ${findProjectRoot(folder) ?? start}\n`;
 }
 
-function tool(spec, build, command, { budget = 0 } = {}) {
+function tool(spec, build, command, { budget = 0, jsonErrorCode } = {}) {
   return {
     ...spec,
     annotations: { title: spec.title, ...spec.annotations },
@@ -133,10 +141,38 @@ function tool(spec, build, command, { budget = 0 } = {}) {
       if (argv.error) return { text: argv.error, isError: true };
       let done = await capture(() => command([...argv, ...(format === 'json' ? ['--json'] : [])]));
       if (budget && format === 'text' && !args.short && done.out.length > budget) done = await asList(done, () => command([...argv, '--short']), budget);
-      const answer = result(done, format, spec.exitOne);
+      const answer = result(done, format, spec.exitOne, { jsonErrorCode });
       return !answer.structured && spec.namesProject?.(args, done) ? { ...answer, text: `${projectLine(args)}${answer.text}` } : answer;
     },
   };
+}
+
+function playtestArgs(args) {
+  const argv = [];
+  for (const key of ['project', 'godot', 'binary', 'scene']) {
+    const value = args[key];
+    if (value === undefined) continue;
+    if (!str(value) || value.includes('\0')) return { error: `${key} needs a nonempty string without NUL characters.` };
+    argv.push(`--${key}=${value}`);
+  }
+  const { timeout, steps, format } = args;
+  if (timeout !== undefined) {
+    const { minimum, maximum } = PLAYTEST_TIMEOUT;
+    if (!Number.isFinite(timeout) || timeout < minimum || timeout > maximum) return { error: `timeout needs a number of seconds from ${minimum} to ${maximum}.` };
+    argv.push(`--timeout=${timeout}`);
+  }
+  if (format !== undefined && !FORMAT.enum.includes(format)) return { error: 'format takes "text" or "json".' };
+  if (steps !== undefined) {
+    const { maxItems, items } = PLAYTEST_STEPS;
+    if (!Array.isArray(steps) || steps.length > maxItems) return { error: `steps needs an array of up to ${maxItems} strings.` };
+    for (const step of steps) {
+      if (!str(step) || step.length > items.maxLength || step.includes('\0')) {
+        return { error: `Each step in steps needs a nonempty string of up to ${items.maxLength} characters without NUL characters.` };
+      }
+      argv.push(`--step=${step}`);
+    }
+  }
+  return argv;
 }
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -277,6 +313,27 @@ export function buildTools() {
         '--fail-on', 'never',
       ];
     }, probe),
+
+    tool({
+      name: 'unslop_playtest',
+      title: 'Inspect and test a Godot game flow',
+      description: 'Use only with trusted projects and engines. The engine executes game code on a temporary copy. Inspect the current scene, visible text and buttons, or run ordered UI steps and assertions. Use it to verify a flow such as starting a game from its menu. Leaves report history alone.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: PROJECT,
+          godot: GODOT,
+          binary: BINARY,
+          timeout: PLAYTEST_TIMEOUT,
+          scene: { type: 'string', description: 'The scene to start in, for example res://menu.tscn. Default: the main scene.' },
+          steps: PLAYTEST_STEPS,
+          format: FORMAT,
+        },
+        additionalProperties: false,
+      },
+      exitOne: 'a step failed or the game reported an error',
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    }, playtestArgs, playtest, { jsonErrorCode: 2 }),
 
     tool({
       name: 'unslop_lookup',

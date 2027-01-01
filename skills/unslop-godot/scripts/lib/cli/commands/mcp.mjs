@@ -15,6 +15,7 @@ export const INSTRUCTIONS = [
   'For migration questions use unslop_upgrade with to set to the destination release. If the project already moved, also give from. Only request engine loads for trusted projects.',
   'After you edit .gd, .tscn, .tres or .gdshader files, run unslop_scan with the files you changed, and unslop_fix to see the safe fixes (nothing is written until apply is true).',
   'unslop_check and unslop_probe start a real Godot on a copy of the project; they need a Godot binary, which unslop_version reports.',
+  'Use unslop_playtest to inspect visible controls and text or check a flow with ordered steps. Run it only on an existing, trusted project with a trusted Godot executable. Pair a click with an assertion about its outcome.',
   'When the game or the editor prints an error or a warning you do not understand, pass the text to unslop_explain as message: it says what the text means, what usually causes it and what to change.',
   'Say which check ran when you report: engine-verified, statically-verified or unverified.',
 ].join(' ');

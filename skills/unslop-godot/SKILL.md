@@ -4,12 +4,12 @@ description: >-
   Find and fix the mistakes AI assistants make in Godot code against the project's own Godot version. Use it when debugging a Godot game, checking AI edits, reviewing or unslopping GDScript,
   scenes, resources, shaders and project settings, or assessing a Godot 4 upgrade such as 4.7 to 4.8. Handles pasted errors and symptoms without logs ("the player falls through the floor",
   "a button does nothing", "a sound plays twice", "Alt+Enter stopped working", "it breaks when exported"). Finds Godot 3 leftovers, invented APIs, type errors, delta bugs, missing paths and
-  signals, store build problems and silent changes after upgrading. Can compare two releases without editing the project. It repairs existing code. It does not write new features.
+  signals, store build problems and silent changes after upgrading. Can compare two releases, replay a menu or combat sequence, or copy the bundled Raincut starter on request. It repairs existing code. It does not write new features.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   facts: "4.0-4.8"
-  compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional for static checks.
+  compatibility: Godot 4.0+ projects and GDScript. Needs Node.js 20 or later. A Godot binary is optional for static checks. Raincut targets Godot 4.8.
 allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *)
 ---
 
@@ -18,6 +18,8 @@ allowed-tools: Read Grep Glob Bash(node ${CLAUDE_SKILL_DIR}/scripts/unslop.mjs *
 Repair existing Godot code. Keep the user's scope and style. You do not write new features. For a review or an upgrade assessment, leave the code unchanged.
 
 `unslop` below means `node "<skill folder>/scripts/unslop.mjs"` from the project directory. The skill folder holds this file (`${CLAUDE_SKILL_DIR}` in Claude Code). Use Node.js 20+ and add `--no-color` for text. With MCP, use the corresponding `unslop_*` tool. Without either, read `references/no-shell-mode.md`.
+
+For a starter or a hands-on demo, `unslop new <folder>` copies Raincut to a new or empty folder. Use it only when requested. The 4.8 project includes three katana duels, survival mode and a playable test plan. Read `references/playtest.md` before using it or testing an interaction.
 
 ## 1. Pin the version
 
@@ -70,6 +72,12 @@ For speed or frame-rate symptoms and after a delta fix, compare at two frame rat
 unslop probe
 unslop probe --scene res://level.tscn --actions move_right:0-2,jump:0.5
 ```
+
+## When a click, input or scene change fails
+
+On a trusted game, run `unslop playtest` to list the starting controls. Reproduce the user's steps with the exact button text or path and check the intended result. For example, `unslop playtest --step "click Pause" --step "paused true" --step "click Resume" --step "paused false"`. With MCP use `unslop_playtest`. A successful input alone says nothing about the next screen.
+
+Repeat the same steps on the repair. Report the first failing step and the actual receiver when available. A headless run can observe the scene tree and input dispatch. Check rendering, audio and physical controls separately. Read `references/playtest.md` for plans, limits and exit codes.
 
 ## When Godot printed a message
 

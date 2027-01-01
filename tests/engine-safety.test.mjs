@@ -2,16 +2,18 @@
 // or leave anything behind. These tests run `runGodot` against a stand-in program, never the engine.
 
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import childProcess, { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import fs, { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, test } from 'node:test';
-import { CLI, LIB, lib } from './helpers.mjs';
+import { CLI, FIXTURES, LIB, lib } from './helpers.mjs';
 
 const { SAFE_FLAGS, findGodotBinaries, isolatedEnv, resetEngineHealth, runGodot } = await lib('engine/oracle.mjs');
+const { chooseBinary } = await lib('version.mjs');
 
 const posix = process.platform !== 'win32';
 const dirs = [];
@@ -160,6 +162,88 @@ test('a file that is not an engine is reported, not dropped without a word', { s
   const found = findGodotBinaries({ explicit: bin, search: false, onSkip: (path, why) => skipped.push([path, why]) });
   assert.ok(!found.some((b) => b.path === bin));
   assert.deepEqual(skipped.filter(([p]) => p === bin).map(([, why]) => why), ['--version exited with 3']);
+});
+
+function discover(t, { platform = 'linux', pathEntries = {}, engines }) {
+  const savedEnv = process.env;
+  const savedPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+  t.after(() => {
+    process.env = savedEnv;
+    Object.defineProperty(process, 'platform', savedPlatform);
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  process.env = { ...savedEnv };
+  for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) delete process.env[key];
+  Object.defineProperty(process, 'platform', { value: platform });
+
+  const lookup = platform === 'win32' ? 'where' : 'which';
+  const lineEnding = platform === 'win32' ? '\r\n' : '\n';
+  t.mock.method(fs, 'existsSync', (path) => Object.hasOwn(engines, path));
+  t.mock.method(childProcess, 'spawnSync', (program, args) => {
+    if (program === lookup) {
+      const paths = args.flatMap((name) => pathEntries[name] ?? []);
+      return {
+        status: args.every((name) => pathEntries[name]?.length) ? 0 : 1,
+        stdout: paths.map((path) => path + lineEnding).join(''),
+      };
+    }
+    assert.ok(Object.hasOwn(engines, program), `unexpected program ${program}`);
+    assert.deepEqual(args, ['--version']);
+    return { status: 0, stdout: engines[program] + lineEnding };
+  });
+  syncBuiltinESMExports();
+  return findGodotBinaries();
+}
+
+for (const name of ['godot', 'godot4']) {
+  test(`discovers ${name} when it is the only one on PATH`, (t) => {
+    const path = `/path with spaces/${name}`;
+    const found = discover(t, {
+      pathEntries: { [name]: [path] },
+      engines: { [path]: '4.7.2.stable.official' },
+    });
+    assert.deepEqual(found.map((binary) => binary.path), [path]);
+  });
+}
+
+test('discovers Windows paths from where output with CRLF line endings', (t) => {
+  const godot = String.raw`C:\Program Files\Godot\godot.exe`;
+  const godot4 = String.raw`C:\Tools\godot4.exe`;
+  const found = discover(t, {
+    platform: 'win32',
+    pathEntries: { godot: [godot], godot4: [godot4] },
+    engines: { [godot]: '4.7.2.stable.official', [godot4]: '4.8.rc1.official' },
+  });
+  assert.deepEqual(found.map((binary) => binary.path), [godot, godot4]);
+});
+
+test('finds the standard and version-labelled macOS bundles and matches the target', (t) => {
+  const standard = '/Applications/Godot.app/Contents/MacOS/Godot';
+  const labelled = '/Applications/Godot 4.8.app/Contents/MacOS/Godot';
+  const found = discover(t, {
+    platform: 'darwin',
+    engines: { [standard]: '4.7.2.stable.official', [labelled]: '4.8.rc1.official' },
+  });
+  assert.deepEqual(found.map((binary) => binary.path), [standard, labelled]);
+  const picked = chooseBinary(found, '4.8');
+  assert.equal(picked.relation, 'same');
+  assert.equal(picked.binary.path, labelled);
+});
+
+test('playtest setup failure exits 2 with stderr and no JSON at the CLI entry point', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unslop-playtest-'));
+  dirs.push(dir);
+  const project = join(dir, 'Game with spaces');
+  cpSync(join(FIXTURES, 'playtest'), project, { recursive: true });
+  const result = spawnSync(process.execPath, [CLI, 'playtest', project, '--json', '--binary', join(dir, 'missing-godot')], {
+    encoding: 'utf8', timeout: 10_000,
+    env: { ...process.env, UNSLOP_GODOT: '', GODOT_BIN: '', GODOT: '', GODOT4: '' },
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /^unslop-godot: No Godot 4 binary was found\..*missing-godot, is not a file.*\n$/);
 });
 
 // The tool itself is stopped while the engine runs, the way a person ends it with Ctrl-C or a closed

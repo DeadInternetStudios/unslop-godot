@@ -144,7 +144,7 @@ test('the commands the skill shows run against a project', async () => {
     for (const line of lines) {
       if (line.includes('<')) continue; // a placeholder: `explain <ID>`, `restore <stamp>`
       const argv = line.split(/\s+/).slice(1);
-      if (['check', 'probe', 'mcp'].includes(argv[0])) continue; // the first two start a real Godot, the third waits for a client
+      if (['check', 'probe', 'playtest', 'mcp'].includes(argv[0])) continue; // engine commands and the server have separate tests
       if (argv[0] === 'fix' && !argv.includes('--dry-run')) argv.push('--dry-run'); // nothing is written by a test
       const { code, out, err } = await runCli(argv, { cwd: root });
       assert.notEqual(code, 2, `${line} failed: ${(err || out).split('\n')[0]}`);

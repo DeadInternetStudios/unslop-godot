@@ -79,13 +79,18 @@ export function findGodotBinaries({ explicit, onSkip, search = true } = {}) {
   if (explicit) { paths.push(explicit); named.add(explicit); }
   for (const key of ['UNSLOP_GODOT', 'GODOT_BIN', 'GODOT', 'GODOT4']) if (process.env[key]) { paths.push(process.env[key]); named.add(process.env[key]); }
   if (search) {
-    const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['godot', 'godot4'], { encoding: 'utf8' });
-    if (which.status === 0) paths.push(...which.stdout.split('\n').filter(Boolean));
+    const lookup = process.platform === 'win32' ? 'where' : 'which';
+    // A lookup for both names can print one path and still exit with a failure.
+    for (const name of ['godot', 'godot4']) {
+      const match = spawnSync(lookup, [name], { encoding: 'utf8' });
+      if (match.status === 0) paths.push(...match.stdout.split(/\r?\n/).filter(Boolean));
+    }
     paths.push(...CANDIDATES);
     const cache = join(homedir(), '.cache', 'unslop-godot', 'godot');
     if (existsSync(cache)) {
       for (const d of readdirSync(cache)) paths.push(join(cache, d, 'Godot.app', 'Contents', 'MacOS', 'Godot'), join(cache, d, 'godot'));
     }
+    if (process.platform === 'darwin') paths.push('/Applications/Godot 4.8.app/Contents/MacOS/Godot');
   }
   const found = [];
   const seen = new Set();

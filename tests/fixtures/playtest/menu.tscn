@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://menu.gd" id="1"]
+
+[node name="Menu" type="Control"]
+script = ExtResource("1")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Play" type="Button" parent="."]
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 180.0
+offset_bottom = 100.0
+text = "Play"
+
+[node name="Glass" type="ColorRect" parent="."]
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 180.0
+offset_bottom = 100.0
+color = Color(1, 1, 1, 0)

@@ -74,6 +74,13 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
   }
 
   add('probe script', present('scripts', 'probe', 'unslop_probe.gd') ? 'ok' : 'fail', present('scripts', 'probe', 'unslop_probe.gd') ? 'bundled, so probe can play a scene' : 'scripts/probe/unslop_probe.gd is missing, so probe cannot play a scene');
+  const playtestScript = present('scripts', 'probe', 'unslop_playtest.gd');
+  add('playtest script', playtestScript ? 'ok' : 'fail', playtestScript ? 'bundled, so playtest can inspect and play a scene' : 'scripts/probe/unslop_playtest.gd is missing, so playtest cannot run');
+  const missingGame = ['project.godot', 'main.tscn', 'stage.tscn', 'shrine.plan', 'LICENSE']
+    .filter((name) => !present('assets', 'raincut', name));
+  add('starter', missingGame.length ? 'fail' : 'ok', missingGame.length
+    ? `Raincut is missing ${missingGame.join(', ')}. Reinstall the complete skill.`
+    : 'Raincut and its campaign plan are bundled');
 
   const root = findProjectRoot(args._[0] ?? args.opts.project ?? start);
   let project = null;
@@ -116,7 +123,7 @@ export function doctorChecks(args, start = process.cwd(), { node = process.versi
   const binaries = findGodotBinaries({ explicit: named, search: !named, onSkip: (path, why) => skipped.push({ path, why }) });
   if (!binaries.length) {
     const namedSentences = namedSkipSentences(skipped);
-    add('engine', 'warn', `no Godot binary found, so check and probe cannot run.${namedSentences.length ? ` ${namedSentences.join(' ')}` : ''} Set GODOT_BIN or pass --binary <path>. scan, fix and lookup work without one.`);
+    add('engine', 'warn', `no Godot binary found, so check, probe and playtest cannot run.${namedSentences.length ? ` ${namedSentences.join(' ')}` : ''} Set GODOT_BIN or pass --binary <path>. scan, fix and lookup work without one.`);
   } else {
     const found = resolveVersions({ project, binaries });
     const list = found.binaries.map(binaryName).join(', ');

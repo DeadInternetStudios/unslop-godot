@@ -2,13 +2,14 @@
 // time, and a skill that runs when it is unpacked into an empty folder.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { buildSkill, cli, skillEntries, zip } from '../tools/build-skill.mjs';
+import { appArchive, sourceArchive } from '../tools/build-raincut.mjs';
 import { git } from '../tools/lib/engine-source.mjs';
 import { projectGodot } from './harness.mjs';
 import { ROOT, SKILL } from './helpers.mjs';
@@ -67,7 +68,10 @@ test('the package holds every file of the skill folder, byte for byte, and the l
   assert.deepEqual([...files.keys()].sort(), [...onDisk.map((p) => `unslop-godot/${p}`), 'unslop-godot/LICENSE'].sort());
   for (const rel of onDisk) assert.deepEqual(files.get(`unslop-godot/${rel}`).data, readFileSync(join(SKILL, rel)), rel);
   assert.deepEqual(files.get('unslop-godot/LICENSE').data, readFileSync(join(ROOT, 'LICENSE')));
-  for (const must of ['SKILL.md', 'scripts/unslop.mjs', 'scripts/probe/unslop_probe.gd', 'facts/manifest.json', 'references/slop-catalog.md']) assert.ok(files.has(`unslop-godot/${must}`), must);
+  for (const must of ['SKILL.md', 'scripts/unslop.mjs', 'scripts/probe/unslop_probe.gd', 'scripts/probe/unslop_playtest.gd',
+    'assets/raincut/project.godot', 'assets/raincut/shrine.plan', 'facts/manifest.json', 'references/slop-catalog.md']) {
+    assert.ok(files.has(`unslop-godot/${must}`), must);
+  }
   assert.ok([...files.keys()].every((n) => n.startsWith('unslop-godot/')), 'one folder at the top, so it unpacks into a single place');
 });
 
@@ -76,6 +80,37 @@ test('nothing from the rest of the repository gets in', () => {
   assert.deepEqual(names.filter((n) => /(^|\/)(tests|tools|docs|examples|evals|\.github|\.git|\.100x|node_modules|dist)\//.test(n)), []);
   assert.deepEqual(names.filter((n) => /\.DS_Store$|\.log$|~$|\.tmp$/.test(n)), []);
   assert.deepEqual(names.filter((n) => /package\.json$/.test(n)), [], 'the skill has no package file, it needs nothing installed');
+});
+
+test('the editable Raincut download contains exactly the same project as the skill', () => {
+  const project = join(SKILL, 'assets', 'raincut');
+  const files = unzip(sourceArchive());
+  const names = walk(project).map((path) => relative(project, path).split(sep).join('/')).sort();
+  assert.deepEqual([...files.keys()], names.map((name) => 'Raincut/' + name));
+  for (const name of names) {
+    assert.doesNotMatch(name, /(?:^|\/)\.godot\/|\.(?:aseprite|ase|zip|log|import|uid)$/i);
+    assert.deepEqual(files.get('Raincut/' + name).data, readFileSync(join(project, name)), name);
+  }
+});
+
+test('the Mac packer keeps the executable bit and the notices outside the signed bundle', { skip: process.platform === 'win32' }, (t) => {
+  const { root, cleanup } = scratch();
+  t.after(cleanup);
+  const binary = 'Raincut.app/Contents/MacOS/Raincut';
+  const signature = 'Raincut.app/Contents/_CodeSignature/CodeResources';
+  mkdirSync(dirname(join(root, binary)), { recursive: true });
+  mkdirSync(dirname(join(root, signature)), { recursive: true });
+  writeFileSync(join(root, binary), Buffer.from([0, 3, 5, 255]));
+  chmodSync(join(root, binary), 0o755);
+  assert.throws(() => appArchive(root, 'notices'), /Incomplete Mac export/);
+  writeFileSync(join(root, signature), 'signed resources');
+  const files = unzip(appArchive(root, 'notices'));
+  assert.deepEqual([...files.keys()], ['Licenses.txt', binary, signature]);
+  assert.equal(files.get(binary).mode, 0o100755);
+  assert.equal(files.get(signature).mode, 0o100644);
+  assert.deepEqual(files.get(binary).data, readFileSync(join(root, binary)));
+  assert.equal(files.get(signature).data.toString(), 'signed resources');
+  assert.equal(files.get('Licenses.txt').data.toString(), 'notices');
 });
 
 test('names are sorted, the time is fixed and a script keeps the right to run', () => {
@@ -104,7 +139,7 @@ test('what a machine leaves in a folder is not packed, and a skill without a lic
   const t = scratch();
   try {
     const skill = join(t.root, 'skill');
-    for (const [rel, body] of Object.entries({ 'SKILL.md': 'a', 'scripts/unslop.mjs': 'b', '.DS_Store': 'junk', 'scripts/.DS_Store': 'junk', 'node_modules/y/index.js': 'c', 'scripts/run.log': 'd', 'notes.md~': 'e', '.git/config': 'f' })) {
+    for (const [rel, body] of Object.entries({ 'SKILL.md': 'a', 'scripts/unslop.mjs': 'b', '.DS_Store': 'junk', 'scripts/.DS_Store': 'junk', 'node_modules/y/index.js': 'c', 'scripts/run.log': 'd', 'notes.md~': 'e', '.git/config': 'f', 'assets/raincut/.godot/editor/layout.cfg': 'cached' })) {
       mkdirSync(join(skill, rel, '..'), { recursive: true });
       writeFileSync(join(skill, rel), body);
     }

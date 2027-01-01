@@ -1,0 +1,9 @@
+config_version=5
+
+[application]
+config/name="Click test"
+config/features=PackedStringArray("4.2")
+run/main_scene="res://menu.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

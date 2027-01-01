@@ -9,12 +9,12 @@
 - Field names are `snake_case`. A key that starts with a capital letter is a Godot class name.
 - A line or a column starts at 1. A field that does not apply is `null`, never left out.
 - `file` is how Godot names the file (`res://scripts/player.gd`). `path` is the same file relative to the project folder, for a tool that opens it.
-- `schema` is `1`. A new field does not change it. Renaming a field, dropping it or giving it another meaning raises it.
+- Where present, `schema` is `1`. A new field does not change it. Renaming a field, dropping it or giving it another meaning raises it.
 - Exit codes: `scan` returns 1 when a finding reaches `--fail-on` (default `error`). `check` returns 1 when the engine printed an error, and `probe` returns 1 when a node ran differently. All three return 2 when the run did not happen or did not finish. `fix` returns 2 when it refused to write. `lookup` returns 1 when the facts do not have a name (for a target newer than the facts, that does not mean Godot lacks it, and the sentence says so), and `explain` returns 1 when a text of Godot's holds no message it knows. A command that could not start (a bad option, no project) returns 2 and prints one line on standard error, with no document.
 
 ## The envelope
 
-`scan`, `check`, `probe` and `report` print the same envelope. Each adds one field or two of its own.
+`scan`, `check`, `probe`, `playtest` and `report` print the same envelope. Each adds one field or two of its own.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -23,15 +23,15 @@
 | `schema` | number | The version of this format. |
 | `project` | string | The project folder, as an absolute path. |
 | `target` | object | The Godot version the answers are for. |
-| `binary` | object or null | The engine that ran. `null` for `scan` and `report`. |
-| `verification` | string | `engine-verified` when a check ran on the files as they are now and the engine printed no error, with an engine that is not older than the project. Anything else is `statically-verified`. |
+| `binary` | object or null | The selected engine. `null` for `scan` and `report`. |
+| `verification` | string | `engine-verified` when a check ran on the files as they are now and the engine printed no error, with an engine that is not older than the project. `statically-verified` when a scan ran and the check did not meet those conditions. Always `unverified` for `playtest`. |
 | `findings` | array | What the run found, in file and line order. Engine findings come after the scan's. |
 | `counts` | object | How many findings of each severity. |
 | `suppressed` | array | What was set aside on purpose: comments in the code, and engine messages that cannot apply. |
 | `timing_ms` | number | How long the command took. |
-| `stats` | object | What the scan looked at. |
+| `stats` | object or null | What the scan looked at. `null` for `playtest`. |
 
-`scan` adds `internal_errors` and `unused_suppressions`. `check` adds `engine`, `probe` adds `probe`, and `report` adds `report`.
+`scan` adds `internal_errors` and `unused_suppressions`. `check` adds `engine`, `probe` adds `probe`, `playtest` adds `playtest`, and `report` adds `report`.
 
 ### target
 
@@ -390,6 +390,65 @@ Each entry is [a finding](#a-finding). Both comparisons match file, line, severi
 | `label` | string | Like `30 fps, again`. |
 | `unstable` | number | How many nodes differed from themselves. |
 
+## playtest
+
+`playtest` imports and plays a selected `.tscn` scene on a temporary copy. It runs only import and gameplay, so the envelope has `verification: "unverified"`, `stats: null`, empty `findings` and `suppressed` arrays, and zeroes in `counts`. `playtest.outcome` describes the result for this scene, plan and selected engine. `timing_ms` includes preparation, import, play and cleanup.
+
+- `inspect` exits 0 when a run without steps captures the screen and reports no engine errors.
+- `pass` exits 0 when every requested step succeeds and there are no engine errors. Input steps can pass on their own. Use `see`, `scene` or `paused` to assert what happened afterward.
+- `fail` exits 1 when the driver returns a valid result and either a step fails or Godot reports an error. The plan stops at its first failed step.
+- `incomplete` exits 2 and still prints the document if import or play times out, crashes, is refused after an earlier crash, or exits with a nonzero code. A missing or invalid driver result also gives this outcome. `steps` is empty and `screen` is `null`. Parsed errors and notes can still be available.
+
+Setup errors such as invalid arguments, a missing scene or no usable Godot 4 binary also exit 2, with a diagnostic on standard error and no JSON.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `outcome` | string | `inspect`, `pass`, `fail` or `incomplete`. |
+| `scene` | string | The `res://` path of the scene selected at startup. |
+| `requested` | number | Number of steps in the plan. `0` for inspection. |
+| `steps` | array | Executed steps in plan order, through the first failed step if there is one. Empty for inspection or an incomplete run. |
+| `screen` | object or null | Scene and controls at the end of the run. `null` for an incomplete run. |
+| `engine_errors` | array | Parsed Godot errors from import and play, once per message and location. |
+| `notes` | array | Strings about the run, including engine version differences and reasons it stopped. |
+| `timed_out` | boolean | Import or play ran past the per-run `--timeout`. |
+| `crashed` | boolean | Godot crashed during import or play. |
+
+### playtest step
+
+| Field | Type | Meaning |
+|---|---|---|
+| `step` | string | The verb and value joined by a space, such as `click Play` or `see Ready`. |
+| `ok` | boolean | Whether the step succeeded. |
+| `detail` | string | What happened, such as the path of a Control found by `see`. |
+| `frame` | number | Process frames elapsed since the playtest driver started, counted when the step ends. |
+
+### playtest screen
+
+| Field | Type | Meaning |
+|---|---|---|
+| `scene` | string | The current scene's `res://` path. Empty if there is no current scene or the scene has no saved path. |
+| `paused` | boolean | Whether the scene tree is paused. |
+| `controls` | array | Up to 24 buttons, labels and rich text labels that are visible in Godot's scene tree in the main viewport. |
+| `omitted` | number | The number of additional controls beyond the limit. |
+
+### playtest control
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | The Godot class, such as `Button` or `Label`. |
+| `path` | string | The absolute node path in the running scene tree, such as `/root/Menu/Play`. |
+| `text` | string | Displayed text, up to 160 characters including the ellipsis when truncated. Controls without text use an empty string. |
+| `disabled` | boolean | Whether the control is a disabled button. |
+
+### playtest engine error
+
+| Field | Type | Meaning |
+|---|---|---|
+| `message` | string | The Godot error message. |
+| `at` | string | The location from the diagnostic, including the file and line when Godot prints them. |
+| `file` | string or null | The `res://` path when the location names a project file. |
+| `line` | number or null | The source line when the location names a project file and line. |
+
 ## report: report
 
 | Field | Type | Meaning |
@@ -583,6 +642,18 @@ An entry of `skipped`.
 | `path` | string | The file. |
 | `action` | string | `created`, `updated`, `unchanged`, `skipped`, `would create` or `would update`. |
 | `note` | string | What the file is for. |
+
+## new
+
+`new --json` prints the fields below. A successful copy or dry run exits 0. An invalid destination or a copy failure exits 2 with a diagnostic on standard error and no JSON.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `project` | string | Absolute destination folder, with existing parent links resolved. |
+| `template` | string | Always `raincut`. |
+| `dry_run` | boolean | `true` when the command lists the proposed copy without creating files or folders. |
+| `files` | array | Sorted paths of files copied or planned, relative to `project` and joined with `/`. |
+| `project_file` | string | Absolute path to the copied or planned `project.godot`. |
 
 ## lookup
 
