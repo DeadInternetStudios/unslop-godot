@@ -36,7 +36,7 @@ Unslop Godot lets Codex, Claude Code and Cursor play through a bug on a copy of 
 ### Raincut
 
 <p align="center">
-  <a href="skills/unslop-godot/assets/raincut/README.md">
+  <a href="https://deadinternetstudios.github.io/unslop-godot/raincut/">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="readme/raincut.png">
       <img src="readme/raincut.webp" width="640" alt="Raincut gameplay. Reed parries the Oni King and lands the final cut on a rain-soaked shrine path.">
@@ -44,9 +44,13 @@ Unslop Godot lets Codex, Claude Code and Cursor play through a bug on a copy of 
   </a>
 </p>
 
+<p align="center">
+  <a href="https://deadinternetstudios.github.io/unslop-godot/raincut/"><img src="readme/art/play-now.svg" width="204" alt="Play Now — Raincut in your browser"></a>
+</p>
+
 **Three duels. One life. One clean cut kills either fighter.** Raincut is a playable katana game built with Wet Pixels. Bait a strike, slip behind a raised blade or time a perfect parry. The included [plain-text playtest](skills/unslop-godot/assets/raincut/shrine.plan) beats the entire campaign with three cuts.
 
-To play right away, open the [bundled project](skills/unslop-godot/assets/raincut/project.godot) in Godot 4.8 and press **F5**. The [release notes](docs/releases/v0.4.0.md) cover the standalone game and controls.
+To edit Raincut, open the [bundled project](skills/unslop-godot/assets/raincut/project.godot) in Godot 4.8 and press **F5**. The [release notes](docs/releases/v0.4.0.md) cover the standalone game and controls.
 
 From the tool checkout, create a sibling project and replay its campaign. Raincut targets **Godot 4.8**.
 
