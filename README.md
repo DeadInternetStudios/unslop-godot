@@ -46,9 +46,7 @@ Unslop Godot lets Codex, Claude Code and Cursor play through a bug on a copy of 
 
 **Three duels. One life. One clean cut kills either fighter.** Raincut is a playable katana game built with Wet Pixels. Bait a strike, slip behind a raised blade or time a perfect parry. The included [plain-text playtest](skills/unslop-godot/assets/raincut/shrine.plan) beats the entire campaign with three cuts.
 
-**[Download the offline game](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut.html)** · [Mac app](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut-macOS.zip) · [Godot source](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut-source.zip) · [Gameplay video](https://github.com/DeadInternetStudios/unslop-godot/releases/download/v0.4.0/Raincut.mp4)
-
-Open the downloaded HTML file in a browser with WebGL 2. Sound starts after your first click or keypress.
+To play right away, open the [bundled project](skills/unslop-godot/assets/raincut/project.godot) in Godot 4.8 and press **F5**. The [release notes](docs/releases/v0.4.0.md) cover the standalone game and controls.
 
 From the tool checkout, create a sibling project and replay its campaign. Raincut targets **Godot 4.8**.
 
